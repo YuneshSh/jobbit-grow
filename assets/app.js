@@ -253,8 +253,11 @@ async function topicView(id, jumpTo) {
   const label = (it) => (it.id === 'intro' ? 'START' : `LESSON ${it.id}`);
   const answeredIn = (it) => it.qa.filter((q) => state.answers[q.id]?.revealed).length;
 
+  const ICON_VID = '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M5 3.5v9l7.5-4.5z"/></svg>';
   const outlineHTML = () => items.map((it) => `<li><a href="#/t/${id}/${it.id}" data-go="${it.id}" class="${state.done[it.id] ? 'done' : ''} ${it.id === current ? 'cur' : ''}">
-      <span class="n">${it.id === 'intro' ? '★' : esc(it.id)}</span><span>${esc(it.title)}</span><span class="tm">${minutes(it)}m</span></a></li>`).join('');
+      <span class="n">${it.id === 'intro' ? '★' : esc(it.id)}</span><span>${esc(it.title)}</span><span class="tm">${minutes(it)}m</span></a>${it.video
+        ? `<a class="vid" href="${esc(it.video)}" target="_blank" rel="noopener" title="Watch the ${esc(it.title)} video" aria-label="Watch the ${esc(it.title)} video">${ICON_VID}</a>`
+        : `<span class="vid off" title="Video coming soon" aria-label="${esc(it.title)} video coming soon" role="img">${ICON_VID}</span>`}</li>`).join('');
 
   const codeHTML = (it) => it.snippet ? `<figure class="code">
       <div class="code-h"><a href="${esc(topic.repo)}/blob/main/${esc(it.snippet.file)}" target="_blank" rel="noopener">${esc(it.snippet.file)}</a>${copyBtn('code', it.id)}</div>
@@ -395,7 +398,7 @@ async function topicView(id, jumpTo) {
     state.answers[qid] = { ...(state.answers[qid] || {}), text: ta.value, ts: Date.now() };
     save(id, state);
     const has = !!ta.value.trim();
-    const btn = app.querySelector(`button[data-reveal="${qid}"]`); if (btn) btn.disabled = !has;
+    const btn = app.querySelector(`button[data-reveal="${qid}"]`); if (btn) setFill(btn, ta.value);
     const cp = ta.parentElement.querySelector('.copy'); if (cp) cp.disabled = !has;
   };
 
@@ -417,7 +420,7 @@ async function topicView(id, jumpTo) {
       if (text.trim()) await copyText(text, t);
     } else if (t.dataset.reveal) {
       const qid = t.dataset.reveal; const a = state.answers[qid];
-      if (!a?.text?.trim()) return;
+      if (fillOf(a?.text) < 1) return;
       a.revealed = true; save(id, state); logActivity();
       const q = allQ.find((x) => x.id === qid);
       if (dict && dict.btn.closest('.q') === t.closest('.q')) stopDictation();
@@ -603,6 +606,24 @@ function voiceBar(q) {
   return `<div class="voice">${play}${mic}</div>`;
 }
 
+// "Show model answer" unlocks once the learner has written a real attempt.
+// The button fills like liquid from left to right as they type, then glows when full.
+const UNLOCK_CHARS = 30;
+const fillOf = (text) => Math.min(1, (text || '').trim().length / UNLOCK_CHARS);
+function setFill(btn, text) {
+  const f = fillOf(text), was = btn.classList.contains('ready');
+  btn.style.setProperty('--fill', f.toFixed(3));
+  btn.disabled = f < 1;
+  btn.classList.toggle('ready', f >= 1);
+  btn.classList.toggle('empty', f === 0);
+  btn.setAttribute('aria-label', f >= 1 ? 'Show model answer' : `Show model answer, unlocks after ${UNLOCK_CHARS} characters (${Math.round(f * 100)}% written)`);
+  if (f >= 1 && !was) { btn.classList.remove('pop'); void btn.offsetWidth; btn.classList.add('pop'); }
+}
+function revealBtn(q, a) {
+  const f = fillOf(a.text);
+  return `<button class="reveal ${f >= 1 ? 'ready' : ''} ${f === 0 ? 'empty' : ''}" data-reveal="${q.id}" style="--fill:${f.toFixed(3)}" ${f >= 1 ? '' : 'disabled'}><span class="liquid" aria-hidden="true"></span><span class="txt">Show model answer</span></button>`;
+}
+
 function qHTML(q, a = {}, n = '') {
   const has = !!a.text?.trim();
   return `<div class="q" data-qbox="${q.id}" data-n="${n}">
@@ -619,10 +640,9 @@ function qHTML(q, a = {}, n = '') {
       <span class="ask" hidden><button type="button" class="vbtn on" data-dict="continue">Continue</button><button type="button" class="vbtn" data-dict="stop">Stop</button></span>
     </div>
     ${a.revealed
-      ? `<div class="answer"><span class="label">Model answer</span>${ulHTML(q.a)}${copyBtn('model', q.id)}${TTS ? `<button type="button" class="vbtn" data-say="a" data-ref="${q.id}" data-label="Listen" aria-label="Listen to the model answer">${ICON_PLAY}<span>Listen</span></button>` : ''}</div>
+      ? `<div class="answer"><div class="ans-h"><span class="label">Model answer</span><span class="ans-tools">${TTS ? `<button type="button" class="vbtn" data-say="a" data-ref="${q.id}" data-label="Listen to answer" aria-label="Listen to the model answer">${ICON_PLAY}<span>Listen to answer</span></button>` : ''}${copyBtn('model', q.id)}</span></div>${ulHTML(q.a)}</div>
          ${a.grade ? `<div class="answer"><span class="label">Score ${esc(a.grade.score)}/10</span>${md(a.grade.feedback || '')}</div>` : ''}`
-      : `<div class="row"><span class="hint">Write your answer first, then compare.</span>
-         <button class="btn sm primary" data-reveal="${q.id}" ${has ? '' : 'disabled'}>Show model answer</button></div>`}
+      : `<div class="row"><span class="hint">Write at least a sentence, then compare.</span>${revealBtn(q, a)}</div>`}
   </div>`;
 }
 
