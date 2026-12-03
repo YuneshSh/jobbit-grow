@@ -71,7 +71,7 @@ function stats(topic, state) {
 const R = 27, C = 2 * Math.PI * R;
 function meterHTML(s) {
   return `<div class="meter" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${s.pct}" aria-label="Progress">
-      <svg class="ring" viewBox="0 0 64 64"><defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8B7CFF"/><stop offset="1" stop-color="#34D399"/></linearGradient></defs>
+      <svg class="ring" viewBox="0 0 64 64">
         <circle class="t" cx="32" cy="32" r="${R}"/><circle class="f" cx="32" cy="32" r="${R}" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - s.pct / 100)}"/>
         <text x="32" y="37" text-anchor="middle">${s.pct}%</text></svg>
       <div><b>${s.done} of ${s.items} lessons done</b><small>${s.answered} of ${s.qs} questions answered</small></div>
@@ -170,7 +170,7 @@ async function topicView(id) {
       <div class="body">
         <p class="sum">${md(it.summary)}</p>
         <div class="links">
-          ${it.code.map((c) => `<a class="btn ghost sm" href="${esc(c.url)}" target="_blank" rel="noopener"><span style="font-family:var(--mono)">{ }</span> ${esc(c.label)}</a>`).join('')}
+          ${it.code.map((c) => `<a class="btn ghost sm" href="${esc(c.url)}" target="_blank" rel="noopener"><code>{ }</code> ${esc(c.label)}</a>`).join('')}
           ${it.video ? `<a class="btn sm" href="${esc(it.video)}" target="_blank" rel="noopener">▶ Watch video</a>` : `<span class="btn ghost sm off" title="The video is being made">▶ Video coming soon</span>`}
         </div>
         ${it.qa.map((q, n) => qHTML(q, state.answers[q.id], n + 1)).join('')}
