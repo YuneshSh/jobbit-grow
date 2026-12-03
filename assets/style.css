@@ -30,6 +30,66 @@
   color-scheme: light;
 }
 
+/* calm reading palettes (all body text and labels meet WCAG AA) */
+:root[data-look="sage"] {
+  --bg: #e9efe6; --surface: #f3f6f0; --raise: #f8faf6; --line: #d6dfd2; --line2: #c3cfbe;
+  --ink: #24302a; --mute: #4c5a51; --dim: #5f6c63;
+  --acc: #a9c9a4; --acc-ink: #1d2a21; --acc-t: #3f6b4a; --acc-soft: #a9c9a440;
+  --glass: rgba(233,239,230,.85); --code-bg: #e2e9de; --code-line: #d3dccf;
+  --tk-kw: #6d4a8a; --tk-str: #3f6b2a; --tk-com: #7d8a80; --tk-fn: #2f5f80; --tk-num: #9a5a24; --tk-key: #2f5f80;
+  color-scheme: light;
+}
+:root[data-look="mist"] {
+  --bg: #e8edf1; --surface: #f2f5f8; --raise: #f8fafc; --line: #d5dde4; --line2: #c1ccd6;
+  --ink: #25303a; --mute: #4d5b67; --dim: #5f6d79;
+  --acc: #a8c4d8; --acc-ink: #1b2832; --acc-t: #38617f; --acc-soft: #a8c4d840;
+  --glass: rgba(232,237,241,.85); --code-bg: #e0e7ed; --code-line: #d0d9e1;
+  --tk-kw: #6a4c93; --tk-str: #3d6b30; --tk-com: #7c8893; --tk-fn: #2c5d86; --tk-num: #9b5627; --tk-key: #2c5d86;
+  color-scheme: light;
+}
+:root[data-look="lavender"] {
+  --bg: #eeebf4; --surface: #f6f4fa; --raise: #fbfafd; --line: #dfdae9; --line2: #cdc6dc;
+  --ink: #2c2838; --mute: #575069; --dim: #6b6480;
+  --acc: #c3b6e6; --acc-ink: #241d36; --acc-t: #5e4f8f; --acc-soft: #c3b6e640;
+  --glass: rgba(238,235,244,.85); --code-bg: #e7e3ef; --code-line: #d8d2e4;
+  --tk-kw: #7a3f8f; --tk-str: #3f6a3a; --tk-com: #857e95; --tk-fn: #33588c; --tk-num: #9a5530; --tk-key: #33588c;
+  color-scheme: light;
+}
+:root[data-look="dusk"] {
+  --bg: #1e2633; --surface: #252e3d; --raise: #2a3444; --line: #323d4f; --line2: #3e4a5e;
+  --ink: #d5dce6; --mute: #a9b4c2; --dim: #8a95a5;
+  --acc: #7fa8c9; --acc-ink: #142030; --acc-t: #9cc3e0; --acc-soft: #7fa8c926;
+  --glass: rgba(30,38,51,.85); --code-bg: #1a212d; --code-line: #323d4f;
+  --tk-kw: #c3a6e0; --tk-str: #a8cf8e; --tk-com: #7d8898; --tk-fn: #8fbde0; --tk-num: #e0a77f; --tk-key: #8fbde0;
+  color-scheme: dark;
+}
+.pal { position: relative; }
+.pal-btn { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 999px; border: 1px solid var(--line2); background: transparent; color: var(--ink); cursor: pointer; }
+.pal-btn svg { width: 16px; height: 16px; }
+.pal-btn:hover, .pal-btn[aria-expanded="true"] { border-color: var(--mute); }
+.pal-menu { position: absolute; right: 0; top: calc(100% + 8px); z-index: 60; width: 240px; padding: 8px; border-radius: 14px; border: 1px solid var(--line2); background: var(--surface); box-shadow: 0 18px 50px #0000002e; display: grid; gap: 2px; }
+.pal-menu[hidden] { display: none; }
+.pal-h { font: 500 11.5px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--dim); padding: 4px 8px 6px; }
+.pal-menu button { display: grid; grid-template-columns: 22px 1fr auto; gap: 10px; align-items: center; padding: 8px; border-radius: 9px; border: 0; background: transparent; color: var(--ink); font: 500 14.5px var(--display); text-align: left; cursor: pointer; }
+.pal-menu button:hover, .pal-menu button:focus-visible { background: var(--acc-soft); }
+.pal-menu button[aria-checked="true"]::after { content: "✓"; color: var(--acc-t); font-weight: 700; }
+.pal-menu button[aria-checked="true"] small { display: none; }
+.pal-menu i { width: 22px; height: 22px; border-radius: 50%; border: 5px solid; box-shadow: 0 0 0 1px #0000001f; }
+.pal-menu small { font: 11px var(--mono); color: var(--dim); }
+
+/* voice controls */
+.voice { display: flex; flex-wrap: wrap; gap: 6px; margin: -4px 0 10px; }
+.vbtn { display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px; border-radius: 999px; border: 1px solid var(--line2); background: transparent; color: var(--mute); font: 500 13px var(--display); cursor: pointer; transition: border-color .2s, color .2s, background .2s; }
+.vbtn svg { width: 14px; height: 14px; }
+.vbtn:hover { color: var(--ink); border-color: var(--mute); }
+.vbtn:disabled { opacity: .45; cursor: not-allowed; }
+.vbtn.on { background: var(--acc); border-color: var(--acc); color: var(--acc-ink); }
+.vbtn.rec.on { animation: rec 1.4s ease-in-out infinite; }
+@keyframes rec { 50% { box-shadow: 0 0 0 5px var(--acc-soft); } }
+.answer .vbtn { position: absolute; top: 42px; right: 8px; padding: 4px 9px; font-size: 12px; }
+.interim { color: var(--dim); font-style: italic; font-size: .9em; margin-top: 6px; min-height: 0; }
+@media (max-width: 640px) { .pal-menu { right: -60px; } }
+
 * { box-sizing: border-box; }
 html, body { margin: 0; }
 html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; overflow-x: clip; scroll-padding-top: 84px; }

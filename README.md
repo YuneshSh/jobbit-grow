@@ -67,12 +67,13 @@ To add a YouTube link, put it in `VIDEOS` in that script (for example `"01": "ht
 
 ## Study features
 
-- Light, sepia and dark themes, and A−/A+ text size (both remembered per browser)
+- Light, sepia and dark themes plus calm reading palettes (soft sage, morning mist, muted lavender, dusk blue), all WCAG AA for text, and A−/A+ text size (remembered per browser)
+- Voice, using the browser's Web Speech API (no AI model): "Listen" reads a question or model answer aloud; "Answer by voice" dictates into the answer box. Chrome and Edge send dictated audio to their speech service; Safari runs it on the device; Firefox has no voice typing, so the button shows as unavailable
 - Sidebar outline with ticks, time estimates and "Continue where you left off"
 - Reading mode: one lesson at a time with previous/next
 - Daily streak (a day counts when you reveal an answer or complete a lesson)
 - Code snippet per lesson with highlighting and a copy button (`snippet` in the topic JSON)
-- Search plus keyboard shortcuts: `/` search, `j`/`k` next/previous, `r` reading mode, `c` continue, `t` theme, `+`/`-` text size, `?` help
+- Search plus keyboard shortcuts: `/` search, `j`/`k` next/previous, `r` reading mode, `c` continue, `t` next palette, `p` palette menu, `+`/`-` text size, `?` help
 
 ## Answer grading (planned)
 

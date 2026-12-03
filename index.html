@@ -14,7 +14,7 @@
   (function () {
     var d = document.documentElement, look, fs;
     try { look = localStorage.getItem('grow-look'); fs = localStorage.getItem('grow-fs'); } catch (e) {}
-    if (look !== 'light' && look !== 'dark' && look !== 'sepia') look = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    if (['light','sepia','dark','sage','lavender','mist','dusk'].indexOf(look) < 0) look = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
     d.setAttribute('data-look', look);
     if (fs) d.style.setProperty('--fs', fs + 'px');
   })();
@@ -44,6 +44,19 @@
         <button type="button" role="radio" data-look="sepia" aria-label="Sepia theme for long reading" title="Sepia (easy on the eyes)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M2 3.5c2-.8 4-.8 6 .6 2-1.4 4-1.4 6-.6v9c-2-.8-4-.8-6 .6-2-1.4-4-1.4-6-.6z"/><path d="M8 4.1v9"/></svg></button>
         <button type="button" role="radio" data-look="dark" aria-label="Dark theme" title="Dark"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M13.5 9.6A5.6 5.6 0 0 1 6.4 2.5a5.6 5.6 0 1 0 7.1 7.1Z"/></svg></button>
       </div>
+      <div class="pal">
+        <button type="button" class="pal-btn" aria-haspopup="true" aria-expanded="false" aria-controls="pal-menu" aria-label="Colour palettes" title="Colour palettes (p)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 1.5a6.5 6.5 0 1 0 0 13c.9 0 1.4-.6 1.4-1.3 0-.9-.7-1.1-.7-1.9 0-.6.5-1.1 1.1-1.1h1.6c1.7 0 3.1-1.4 3.1-3.1C14.5 4 11.6 1.5 8 1.5Z"/><circle cx="4.8" cy="7.4" r=".9" fill="currentColor"/><circle cx="7.2" cy="4.6" r=".9" fill="currentColor"/><circle cx="10.4" cy="5.2" r=".9" fill="currentColor"/></svg></button>
+        <div class="pal-menu" id="pal-menu" role="menu" hidden>
+          <p class="pal-h">Reading palettes</p>
+          <button role="menuitemradio" data-look="light"><i style="background:#f5f6f2;border-color:#c6f432"></i>Light<small>default</small></button>
+          <button role="menuitemradio" data-look="sepia"><i style="background:#f4ecdb;border-color:#b9d23a"></i>Warm paper<small>sepia</small></button>
+          <button role="menuitemradio" data-look="sage"><i style="background:#e9efe6;border-color:#7fae86"></i>Soft sage<small>calm</small></button>
+          <button role="menuitemradio" data-look="mist"><i style="background:#e8edf1;border-color:#7ea3be"></i>Morning mist<small>calm</small></button>
+          <button role="menuitemradio" data-look="lavender"><i style="background:#eeebf4;border-color:#a596d3"></i>Muted lavender<small>calm</small></button>
+          <button role="menuitemradio" data-look="dusk"><i style="background:#1e2633;border-color:#7fa8c9"></i>Dusk blue<small>dim</small></button>
+          <button role="menuitemradio" data-look="dark"><i style="background:#07080a;border-color:#c6f432"></i>Dark<small>high contrast</small></button>
+        </div>
+      </div>
       <button type="button" class="kbd-btn" data-help aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)">?</button>
     </div>
   </div>
@@ -58,7 +71,8 @@
     <dt><kbd>j</kbd> <kbd>k</kbd></dt><dd>Next / previous lesson</dd>
     <dt><kbd>r</kbd></dt><dd>Reading mode on / off</dd>
     <dt><kbd>c</kbd></dt><dd>Continue where you left off</dd>
-    <dt><kbd>t</kbd></dt><dd>Switch theme (light, sepia, dark)</dd>
+    <dt><kbd>t</kbd></dt><dd>Next colour palette</dd>
+    <dt><kbd>p</kbd></dt><dd>Open the palette menu</dd>
     <dt><kbd>+</kbd> <kbd>−</kbd></dt><dd>Text size</dd>
     <dt><kbd>Esc</kbd></dt><dd>Close search or this panel</dd>
   </dl>

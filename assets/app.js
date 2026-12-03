@@ -126,13 +126,31 @@ function progHTML(s) {
 }
 
 // ---------- global UI: theme, font size, sticky nav, help ----------
-const LOOKS = ['light', 'sepia', 'dark'];
-function setLook(look) {
+const LOOKS = ['light', 'sepia', 'sage', 'mist', 'lavender', 'dusk', 'dark'];
+const LOOK_NAMES = { light: 'Light', sepia: 'Warm paper', sage: 'Soft sage', mist: 'Morning mist', lavender: 'Muted lavender', dusk: 'Dusk blue', dark: 'Dark' };
+function setLook(look, announce = false) {
+  if (!LOOKS.includes(look)) look = 'light';
   root.setAttribute('data-look', look); ls.set('grow-look', look);
-  document.querySelectorAll('.looks [data-look]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.look === look)));
+  document.querySelectorAll('[data-look]:not(html)').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.look === look)));
+  if (announce) toast(LOOK_NAMES[look]);
 }
 setLook(root.getAttribute('data-look') || 'light');
 document.querySelector('.looks').addEventListener('click', (e) => { const b = e.target.closest('[data-look]'); if (b) setLook(b.dataset.look); });
+
+// palette menu
+const palBtn = document.querySelector('.pal-btn'), palMenu = document.getElementById('pal-menu');
+const openPal = (open) => {
+  palMenu.hidden = !open; palBtn.setAttribute('aria-expanded', String(open));
+  if (open) (palMenu.querySelector('[aria-checked="true"]') || palMenu.querySelector('button')).focus();
+};
+palBtn.addEventListener('click', () => openPal(palMenu.hidden));
+palMenu.addEventListener('click', (e) => { const b = e.target.closest('[data-look]'); if (b) { setLook(b.dataset.look); openPal(false); palBtn.focus(); } });
+palMenu.addEventListener('keydown', (e) => {
+  const items = [...palMenu.querySelectorAll('button')]; const i = items.indexOf(document.activeElement);
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); items[(i + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length].focus(); }
+  if (e.key === 'Escape') { e.stopPropagation(); openPal(false); palBtn.focus(); }
+});
+document.addEventListener('click', (e) => { if (!palMenu.hidden && !e.target.closest('.pal')) openPal(false); });
 
 function setFont(delta) {
   const cur = parseFloat(getComputedStyle(root).getPropertyValue('--fs')) || 18;
@@ -173,7 +191,8 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') { if (typing) e.target.blur(); view.escape?.(); return; }
   if (typing) return;
   if (e.key === '?') { e.preventDefault(); help.open ? help.close() : help.showModal(); return; }
-  if (e.key === 't') { setLook(LOOKS[(LOOKS.indexOf(root.getAttribute('data-look')) + 1) % LOOKS.length]); return; }
+  if (e.key === 't') { setLook(LOOKS[(LOOKS.indexOf(root.getAttribute('data-look')) + 1) % LOOKS.length], true); return; }
+  if (e.key === 'p') { e.preventDefault(); openPal(palMenu.hidden); return; }
   if (e.key === '+' || e.key === '=') { setFont(1); return; }
   if (e.key === '-' || e.key === '_') { setFont(-1); return; }
   const fn = { '/': view.search, j: view.next, k: view.prev, r: view.reading, c: view.resume }[e.key];
@@ -383,6 +402,11 @@ async function topicView(id, jumpTo) {
   app.onclick = async (e) => {
     const t = e.target.closest('button, a[data-go]'); if (!t) return;
     if (t.dataset.go) { e.preventDefault(); if (t.closest('#results')) openResult(t); else goTo(t.dataset.go); return; }
+    if (t.dataset.say) {
+      const q = allQ.find((x) => x.id === t.dataset.ref);
+      speak(t.dataset.say === 'q' ? plain(q.q) : bullets(q.a).map(plain).join(' '), t); return;
+    }
+    if (t.dataset.dictate) { dictate(t.dataset.dictate, t); return; }
     if (t.dataset.copy) {
       const ref = t.dataset.ref; let text = '';
       if (t.dataset.copy === 'code') text = items[idx(ref)].snippet.code;
@@ -394,6 +418,7 @@ async function topicView(id, jumpTo) {
       if (!a?.text?.trim()) return;
       a.revealed = true; save(id, state); logActivity();
       const q = allQ.find((x) => x.id === qid);
+      if (recBtn && recBtn.closest('.q') === t.closest('.q')) stopDictation();
       const box = t.closest('.q'); box.outerHTML = qHTML(q, a, box.dataset.n);
       $(`[data-count="${q.lesson.id}"]`).textContent = `${answeredIn(q.lesson)}/${q.lesson.qa.length} answered`;
       refreshSide();
@@ -445,16 +470,81 @@ async function topicView(id, jumpTo) {
   else window.scrollTo(0, 0);
 }
 
+// ---------- voice (browser Web Speech API, no AI model) ----------
+// Listening uses speechSynthesis (on-device voices). Voice typing uses SpeechRecognition,
+// which Chrome and Edge run on their speech servers; Safari runs it on the device. Firefox has none.
+const TTS = 'speechSynthesis' in window;
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const ICON_PLAY = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M2.5 6v4h2.5l3.5 3V3L5 6z"/><path d="M11 5.5a3.5 3.5 0 0 1 0 5M12.8 3.6a6 6 0 0 1 0 8.8" stroke-linecap="round"/></svg>';
+const ICON_MIC = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><rect x="5.5" y="1.5" width="5" height="8.5" rx="2.5"/><path d="M3 7.5a5 5 0 0 0 10 0M8 12.5v2"/></svg>';
+const ICON_MIC_OFF = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><rect x="5.5" y="1.5" width="5" height="8.5" rx="2.5"/><path d="M3 7.5a5 5 0 0 0 10 0M8 12.5v2"/><path d="M2 2l12 12" stroke-width="1.8"/></svg>';
+const NO_SR_TIP = /firefox/i.test(navigator.userAgent)
+  ? "Voice answers aren't supported in Firefox. Try Chrome, Edge or Safari."
+  : "Voice answers aren't supported in this browser. Try Chrome, Edge or Safari.";
+let speakingBtn = null;
+function speak(text, btn) {
+  if (!TTS) return;
+  const again = speakingBtn === btn;
+  speechSynthesis.cancel();
+  if (speakingBtn) { speakingBtn.classList.remove('on'); speakingBtn.lastChild.textContent = speakingBtn.dataset.label; }
+  speakingBtn = null;
+  if (again) return; // second click stops
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'en-US'; u.rate = 0.98;
+  const v = speechSynthesis.getVoices().find((x) => /^en(-|_)/i.test(x.lang) && /natural|google|samantha|daniel|aria|jenny/i.test(x.name));
+  if (v) u.voice = v;
+  u.onend = u.onerror = () => { if (speakingBtn === btn) { btn.classList.remove('on'); btn.lastChild.textContent = btn.dataset.label; speakingBtn = null; } };
+  speakingBtn = btn; btn.classList.add('on'); btn.lastChild.textContent = 'Stop';
+  speechSynthesis.speak(u);
+}
+let rec = null, recBtn = null;
+function stopDictation() { if (rec) { rec.onend = null; rec.stop(); rec = null; } if (recBtn) { recBtn.classList.remove('on'); recBtn.lastChild.textContent = 'Answer by voice'; recBtn.closest('.q')?.querySelector('.interim')?.replaceChildren(); recBtn = null; } }
+function dictate(qid, btn) {
+  if (!SR) return;
+  if (recBtn === btn) { stopDictation(); return; }
+  stopDictation();
+  const ta = document.querySelector(`textarea[data-q="${qid}"]`);
+  const interim = btn.closest('.q').querySelector('.interim');
+  rec = new SR(); rec.lang = 'en-US'; rec.continuous = true; rec.interimResults = true;
+  rec.onresult = (e) => {
+    let live = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const r = e.results[i];
+      if (r.isFinal) {
+        const t = r[0].transcript.trim(); if (!t) continue;
+        const sep = ta.value && !/\s$/.test(ta.value) ? ' ' : '';
+        ta.value += sep + t.charAt(0).toUpperCase() + t.slice(1) + (/[.?!]$/.test(t) ? '' : '.');
+        ta.dispatchEvent(new Event('input', { bubbles: true }));
+      } else live += r[0].transcript;
+    }
+    interim.textContent = live ? `Hearing: ${live}` : '';
+  };
+  rec.onerror = (e) => { toast(e.error === 'not-allowed' ? 'Microphone access was blocked' : 'Voice typing stopped'); stopDictation(); };
+  rec.onend = () => stopDictation();
+  try { rec.start(); } catch { stopDictation(); return; }
+  recBtn = btn; btn.classList.add('on'); btn.lastChild.textContent = 'Stop recording';
+  toast('Listening… speak your answer');
+}
+function voiceBar(q) {
+  const play = TTS ? `<button type="button" class="vbtn" data-say="q" data-ref="${q.id}" data-label="Listen">${ICON_PLAY}<span>Listen</span></button>` : '';
+  const mic = SR
+    ? `<button type="button" class="vbtn rec" data-dictate="${q.id}">${ICON_MIC}<span>Answer by voice</span></button>`
+    : `<button type="button" class="vbtn" disabled title="${NO_SR_TIP}" aria-label="Answer by voice is not available. ${NO_SR_TIP}">${ICON_MIC_OFF}<span>Answer by voice</span></button>`;
+  return `<div class="voice">${play}${mic}</div>`;
+}
+
 function qHTML(q, a = {}, n = '') {
   const has = !!a.text?.trim();
   return `<div class="q" data-qbox="${q.id}" data-n="${n}">
     <h3><span class="qn">Q${n}</span><span>${md(q.q)}</span></h3>
+    ${voiceBar(q)}
     <div class="box">
       <textarea data-q="${q.id}" placeholder="Type your answer in your own words…" aria-label="Your answer">${esc(a.text || '')}</textarea>
       ${copyBtn('mine', q.id, !has)}
     </div>
+    <p class="interim" aria-live="polite"></p>
     ${a.revealed
-      ? `<div class="answer"><span class="label">Model answer</span>${ulHTML(q.a)}${copyBtn('model', q.id)}</div>
+      ? `<div class="answer"><span class="label">Model answer</span>${ulHTML(q.a)}${copyBtn('model', q.id)}${TTS ? `<button type="button" class="vbtn" data-say="a" data-ref="${q.id}" data-label="Listen" aria-label="Listen to the model answer">${ICON_PLAY}<span>Listen</span></button>` : ''}</div>
          ${a.grade ? `<div class="answer"><span class="label">Score ${esc(a.grade.score)}/10</span>${md(a.grade.feedback || '')}</div>` : ''}`
       : `<div class="row"><span class="hint">Write your answer first, then compare.</span>
          <button class="btn sm primary" data-reveal="${q.id}" ${has ? '' : 'disabled'}>Show model answer</button></div>`}
@@ -528,6 +618,8 @@ async function downloadPDF(topic, state) {
 // ---------- router ----------
 let lastRoute = '';
 async function route() {
+  if (TTS) speechSynthesis.cancel();
+  stopDictation();
   const m = location.hash.match(/^#\/t\/([\w-]+)(?:\/([\w-]+))?/);
   const routeKey = m ? `t:${m[1]}` : 'home';
   if (routeKey === lastRoute && m) return; // in-topic hash changes are handled by the view
