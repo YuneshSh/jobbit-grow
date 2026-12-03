@@ -19,7 +19,7 @@ python3 -m http.server 8000   # then open http://localhost:8000
 ```
 index.html                 page shell
 assets/app.js              router, progress tracking, Q&A, downloads, grading hook
-assets/style.css           styles (light + dark)
+assets/style.css           styles: jobbit.me palette, light + dark themes with a toggle
 assets/vendor/jspdf…js     jsPDF 2.5.2 (MIT), loaded only when someone downloads a PDF
 topics/index.json          list of topics shown on the home page
 topics/<id>.json           one file per topic
@@ -44,7 +44,7 @@ docs/DEPLOY.md             Cloudflare Pages + grow.jobbit.me setup
       "summary": "How to find elements reliably.",
       "code": [{ "label": "LocatorsTest.java", "url": "https://github.com/..." }],
       "video": null,
-      "qa": [{ "id": "01-1", "q": "Which locator is most stable?", "a": "An ID or a dedicated test attribute..." }]
+      "qa": [{ "id": "01-1", "q": "Which locator is most stable?", "a": ["An ID or a dedicated test attribute.", "Avoid long CSS/XPath chains."] }]
     }
   ]
 }
@@ -53,7 +53,7 @@ docs/DEPLOY.md             Cloudflare Pages + grow.jobbit.me setup
 2. Add it to `topics/index.json` with `"status": "live"` (or `"soon"` to show it as Coming soon).
 3. Commit and push. Cloudflare deploys it automatically.
 
-Rules: question `id`s must be unique within a topic and should never change, because saved answers and progress are keyed by them. Answers support `inline code` and **bold**.
+Rules: question `id`s must be unique within a topic and should never change, because saved answers and progress are keyed by them. Model answers are a list of bullet points (`a` is an array of strings; a single string also works) and support `inline code` and **bold**.
 
 ### Playwright topic
 

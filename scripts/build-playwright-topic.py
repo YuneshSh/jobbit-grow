@@ -29,6 +29,11 @@ ITEMS = [
 ]
 VIDEOS = {}  # e.g. "01": "https://www.youtube.com/watch?v=..."
 
+def bullets(text):
+    """Model answers are shown as bullet points: one sentence per bullet."""
+    parts = re.split(r"(?<=[.!?])\s+(?=[A-Z`(*])", " ".join(text.split()))
+    return [p.strip() for p in parts if p.strip()]
+
 def section_id(heading):
     m = re.search(r"\((\d\d)\)", heading)
     if m: return m.group(1)
@@ -47,7 +52,7 @@ def parse(readme):
         for para in re.split(r"\n\s*\n", body):
             m = re.match(r"\*\*(.+?)\*\*\s*(.*)", para.strip(), re.S)
             if not m: continue
-            qa.setdefault(sid, []).append({"q": m.group(1).strip(), "a": m.group(2).strip()})
+            qa.setdefault(sid, []).append({"q": m.group(1).strip(), "a": bullets(m.group(2))})
     return qa
 
 def main():
