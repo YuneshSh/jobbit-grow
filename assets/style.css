@@ -87,7 +87,22 @@
 .vbtn.rec.on { animation: rec 1.4s ease-in-out infinite; }
 @keyframes rec { 50% { box-shadow: 0 0 0 5px var(--acc-soft); } }
 .answer .vbtn { position: absolute; top: 42px; right: 8px; padding: 4px 9px; font-size: 12px; }
-.interim { color: var(--dim); font-style: italic; font-size: .9em; margin-top: 6px; min-height: 0; }
+/* listening strip: sits below the answer box so it never covers typed text */
+.listen { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin-top: 8px; padding: 8px 12px; border-radius: 12px; border: 1px solid var(--acc); background: var(--acc-soft); font-size: 14px; }
+.listen[hidden] { display: none; }
+.lvl { display: flex; align-items: center; gap: 3px; height: 26px; flex: none; }
+.lvl i { width: 3px; height: 100%; border-radius: 2px; background: var(--acc-t); transform: scaleY(.12); transition: transform .08s linear; }
+.listen.nolevel .lvl i { animation: eq 1s ease-in-out infinite; }
+.listen.nolevel .lvl i:nth-child(3n) { animation-delay: -.3s; } .listen.nolevel .lvl i:nth-child(3n+1) { animation-delay: -.6s; }
+@keyframes eq { 0%, 100% { transform: scaleY(.15); } 50% { transform: scaleY(.8); } }
+.listen .state { font-weight: 600; color: var(--ink); }
+.listen .off-txt, .listen.paused .on-txt { display: none; }
+.listen.paused .off-txt { display: inline; }
+.listen.paused { border-color: var(--line2); background: var(--surface); }
+.listen.paused .lvl i { animation: none; transform: scaleY(.12); }
+.listen .heard { flex: 1 1 160px; min-width: 0; color: var(--mute); font-style: italic; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.listen .ask { display: inline-flex; gap: 6px; }
+.listen .ask[hidden] { display: none; }
 @media (max-width: 640px) { .pal-menu { right: -60px; } }
 
 * { box-sizing: border-box; }

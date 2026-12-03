@@ -407,6 +407,8 @@ async function topicView(id, jumpTo) {
       speak(t.dataset.say === 'q' ? plain(q.q) : bullets(q.a).map(plain).join(' '), t); return;
     }
     if (t.dataset.dictate) { dictate(t.dataset.dictate, t); return; }
+    if (t.dataset.dict === 'continue') { resumeDictation(); return; }
+    if (t.dataset.dict === 'stop') { stopDictation(); return; }
     if (t.dataset.copy) {
       const ref = t.dataset.ref; let text = '';
       if (t.dataset.copy === 'code') text = items[idx(ref)].snippet.code;
@@ -418,7 +420,7 @@ async function topicView(id, jumpTo) {
       if (!a?.text?.trim()) return;
       a.revealed = true; save(id, state); logActivity();
       const q = allQ.find((x) => x.id === qid);
-      if (recBtn && recBtn.closest('.q') === t.closest('.q')) stopDictation();
+      if (dict && dict.btn.closest('.q') === t.closest('.q')) stopDictation();
       const box = t.closest('.q'); box.outerHTML = qHTML(q, a, box.dataset.n);
       $(`[data-count="${q.lesson.id}"]`).textContent = `${answeredIn(q.lesson)}/${q.lesson.qa.length} answered`;
       refreshSide();
@@ -497,33 +499,101 @@ function speak(text, btn) {
   speakingBtn = btn; btn.classList.add('on'); btn.lastChild.textContent = 'Stop';
   speechSynthesis.speak(u);
 }
-let rec = null, recBtn = null;
-function stopDictation() { if (rec) { rec.onend = null; rec.stop(); rec = null; } if (recBtn) { recBtn.classList.remove('on'); recBtn.lastChild.textContent = 'Answer by voice'; recBtn.closest('.q')?.querySelector('.interim')?.replaceChildren(); recBtn = null; } }
-function dictate(qid, btn) {
-  if (!SR) return;
-  if (recBtn === btn) { stopDictation(); return; }
-  stopDictation();
-  const ta = document.querySelector(`textarea[data-q="${qid}"]`);
-  const interim = btn.closest('.q').querySelector('.interim');
-  rec = new SR(); rec.lang = 'en-US'; rec.continuous = true; rec.interimResults = true;
+// Dictation session: SpeechRecognition for the words, plus a live mic level meter
+// (getUserMedia + AnalyserNode) for the "listening" animation and silence detection.
+const SILENCE_MS = 6000;
+let dict = null; // { qid, btn, ta, strip, rec, stream, ctx, raf, lastSound, paused }
+function stopDictation() {
+  const d = dict; if (!d) return; dict = null;
+  if (d.rec) { d.rec.onend = null; try { d.rec.stop(); } catch {} }
+  cancelAnimationFrame(d.raf);
+  d.stream?.getTracks().forEach((t) => t.stop());
+  d.ctx?.close().catch(() => {});
+  d.btn.classList.remove('on'); d.btn.lastChild.textContent = 'Answer by voice';
+  if (d.strip.isConnected) { d.strip.hidden = true; d.strip.classList.remove('paused', 'nolevel'); d.strip.querySelector('.ask').hidden = true; d.strip.querySelector('.heard').textContent = ''; }
+}
+function startRec(d) {
+  const rec = new SR(); rec.lang = 'en-US'; rec.continuous = true; rec.interimResults = true;
   rec.onresult = (e) => {
     let live = '';
     for (let i = e.resultIndex; i < e.results.length; i++) {
       const r = e.results[i];
       if (r.isFinal) {
         const t = r[0].transcript.trim(); if (!t) continue;
-        const sep = ta.value && !/\s$/.test(ta.value) ? ' ' : '';
-        ta.value += sep + t.charAt(0).toUpperCase() + t.slice(1) + (/[.?!]$/.test(t) ? '' : '.');
-        ta.dispatchEvent(new Event('input', { bubbles: true }));
+        const sep = d.ta.value && !/\s$/.test(d.ta.value) ? ' ' : '';
+        d.ta.value += sep + t.charAt(0).toUpperCase() + t.slice(1) + (/[.?!]$/.test(t) ? '' : '.');
+        d.ta.dispatchEvent(new Event('input', { bubbles: true }));
+        d.ta.scrollTop = d.ta.scrollHeight;
       } else live += r[0].transcript;
+      d.lastSound = performance.now();
     }
-    interim.textContent = live ? `Hearing: ${live}` : '';
+    d.strip.querySelector('.heard').textContent = live;
   };
-  rec.onerror = (e) => { toast(e.error === 'not-allowed' ? 'Microphone access was blocked' : 'Voice typing stopped'); stopDictation(); };
-  rec.onend = () => stopDictation();
-  try { rec.start(); } catch { stopDictation(); return; }
-  recBtn = btn; btn.classList.add('on'); btn.lastChild.textContent = 'Stop recording';
-  toast('Listening… speak your answer');
+  rec.onerror = (e) => {
+    if (e.error === 'no-speech' || e.error === 'aborted') return; // handled by onend / silence prompt
+    toast(e.error === 'not-allowed' ? 'Microphone access was blocked' : 'Voice typing stopped');
+    stopDictation();
+  };
+  // Browsers end recognition after a pause; keep going unless we paused on purpose.
+  rec.onend = () => { if (dict === d && !d.paused) { try { rec.start(); } catch { startRec(d); } } };
+  d.rec = rec;
+  try { rec.start(); } catch { stopDictation(); }
+}
+function pauseForSilence(d) {
+  d.paused = true;
+  if (d.rec) { d.rec.onend = null; try { d.rec.stop(); } catch {} d.rec = null; }
+  d.strip.classList.add('paused');
+  d.strip.querySelector('.heard').textContent = '';
+  const ask = d.strip.querySelector('.ask'); ask.hidden = false; ask.querySelector('[data-dict="continue"]').focus({ preventScroll: true });
+}
+function resumeDictation() {
+  const d = dict; if (!d) return;
+  d.paused = false; d.lastSound = performance.now();
+  d.strip.classList.remove('paused'); d.strip.querySelector('.ask').hidden = true;
+  startRec(d);
+}
+async function dictate(qid, btn) {
+  if (!SR) return;
+  if (dict?.btn === btn) { stopDictation(); return; }
+  stopDictation();
+  const box = btn.closest('.q');
+  const d = { qid, btn, ta: box.querySelector('textarea'), strip: box.querySelector('.listen'), lastSound: performance.now(), paused: false };
+  dict = d;
+  btn.classList.add('on'); btn.lastChild.textContent = 'Stop recording';
+  d.strip.hidden = false;
+  const bars = [...d.strip.querySelectorAll('.lvl i')];
+  startRec(d);
+  try {
+    d.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+    if (dict !== d) { d.stream.getTracks().forEach((t) => t.stop()); return; }
+    d.ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const an = d.ctx.createAnalyser(); an.fftSize = 256; an.smoothingTimeConstant = 0.75;
+    d.ctx.createMediaStreamSource(d.stream).connect(an);
+    const freq = new Uint8Array(an.frequencyBinCount), wave = new Uint8Array(an.fftSize);
+    const tick = () => {
+      if (dict !== d) return;
+      an.getByteFrequencyData(freq); an.getByteTimeDomainData(wave);
+      let sum = 0; for (const v of wave) sum += (v - 128) * (v - 128);
+      const rms = Math.sqrt(sum / wave.length) / 128;
+      if (rms > 0.035) d.lastSound = performance.now();
+      bars.forEach((b, i) => {
+        const v = d.paused ? 0 : freq[2 + i * 2] / 255; // voice range bins
+        b.style.transform = `scaleY(${(0.12 + v * 0.88).toFixed(3)})`;
+      });
+      if (!d.paused && performance.now() - d.lastSound > SILENCE_MS) pauseForSilence(d);
+      d.raf = requestAnimationFrame(tick);
+    };
+    tick();
+  } catch {
+    // No level meter (mic denied for metering or unsupported): animate with CSS and detect silence from results.
+    d.strip.classList.add('nolevel');
+    const watch = () => {
+      if (dict !== d) return;
+      if (!d.paused && performance.now() - d.lastSound > SILENCE_MS + 2000) pauseForSilence(d);
+      d.raf = requestAnimationFrame(watch);
+    };
+    watch();
+  }
 }
 function voiceBar(q) {
   const play = TTS ? `<button type="button" class="vbtn" data-say="q" data-ref="${q.id}" data-label="Listen">${ICON_PLAY}<span>Listen</span></button>` : '';
@@ -542,7 +612,12 @@ function qHTML(q, a = {}, n = '') {
       <textarea data-q="${q.id}" placeholder="Type your answer in your own words…" aria-label="Your answer">${esc(a.text || '')}</textarea>
       ${copyBtn('mine', q.id, !has)}
     </div>
-    <p class="interim" aria-live="polite"></p>
+    <div class="listen" hidden aria-live="polite">
+      <div class="lvl" aria-hidden="true">${'<i></i>'.repeat(16)}</div>
+      <span class="state"><span class="on-txt">Listening…</span><span class="off-txt">Still there? No sound for a few seconds.</span></span>
+      <span class="heard"></span>
+      <span class="ask" hidden><button type="button" class="vbtn on" data-dict="continue">Continue</button><button type="button" class="vbtn" data-dict="stop">Stop</button></span>
+    </div>
     ${a.revealed
       ? `<div class="answer"><span class="label">Model answer</span>${ulHTML(q.a)}${copyBtn('model', q.id)}${TTS ? `<button type="button" class="vbtn" data-say="a" data-ref="${q.id}" data-label="Listen" aria-label="Listen to the model answer">${ICON_PLAY}<span>Listen</span></button>` : ''}</div>
          ${a.grade ? `<div class="answer"><span class="label">Score ${esc(a.grade.score)}/10</span>${md(a.grade.feedback || '')}</div>` : ''}`
