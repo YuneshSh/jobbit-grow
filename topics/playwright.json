@@ -19,17 +19,30 @@
       "qa": [
         {
           "q": "What is Playwright and why choose it over Selenium or Cypress?",
-          "a": "An open-source end-to-end testing framework from Microsoft. It drives Chromium, Firefox and WebKit through one API, talking to browsers over a direct protocol (CDP / custom protocols) instead of WebDriver HTTP calls, which makes it fast. Compared with Selenium: built-in auto-waiting, web-first assertions, test runner, parallelism, tracing, network mocking and API testing out of the box. Compared with Cypress: real multi-tab, multi-origin and iframe support, runs out of process (not inside the browser), supports Safari engine (WebKit), free parallelism and sharding, multiple languages (TS/JS, Python, Java, .NET).",
+          "a": [
+            "An open-source end-to-end testing framework from Microsoft.",
+            "It drives Chromium, Firefox and WebKit through one API, talking to browsers over a direct protocol (CDP / custom protocols) instead of WebDriver HTTP calls, which makes it fast.",
+            "Compared with Selenium: built-in auto-waiting, web-first assertions, test runner, parallelism, tracing, network mocking and API testing out of the box.",
+            "Compared with Cypress: real multi-tab, multi-origin and iframe support, runs out of process (not inside the browser), supports Safari engine (WebKit), free parallelism and sharding, multiple languages (TS/JS, Python, Java, .NET)."
+          ],
           "id": "g-1"
         },
         {
           "q": "What is the difference between Browser, BrowserContext and Page?",
-          "a": "`Browser` is one launched browser process. A `BrowserContext` is an isolated, incognito-like session inside it with its own cookies, storage and permissions. A `Page` is one tab inside a context. Playwright creates a new context per test, which gives full isolation at almost no cost.",
+          "a": [
+            "`Browser` is one launched browser process.",
+            "A `BrowserContext` is an isolated, incognito-like session inside it with its own cookies, storage and permissions.",
+            "A `Page` is one tab inside a context.",
+            "Playwright creates a new context per test, which gives full isolation at almost no cost."
+          ],
           "id": "g-2"
         },
         {
           "q": "Playwright library vs Playwright Test?",
-          "a": "`playwright` is the automation library (launch browsers, click things). `@playwright/test` is the test runner built on top: fixtures, assertions, parallel workers, retries, reporters, config, projects.",
+          "a": [
+            "`playwright` is the automation library (launch browsers, click things).",
+            "`@playwright/test` is the test runner built on top: fixtures, assertions, parallel workers, retries, reporters, config, projects."
+          ],
           "id": "g-3"
         }
       ]
@@ -45,25 +58,42 @@
         }
       ],
       "video": null,
+      "snippet": {
+        "file": "playwright.config.ts",
+        "lang": "ts",
+        "code": "const PORT = Number(process.env.PORT || 3000);\nconst BASE_URL = process.env.BASE_URL || `http://localhost:${PORT}`;\n\nexport default defineConfig({\n  // Where the spec files live, and which files count as tests.\n  testDir: './tests',\n\n  // Run *tests inside a file* in parallel too (by default only files run in parallel).\n  fullyParallel: true,\n\n  // Fail the CI build if someone accidentally commits `test.only`.\n  forbidOnly: !!process.env.CI,\n\n  // Retry flaky tests on CI only. Locally you want to see failures immediately.\n  retries: process.env.CI ? 2 : 0,\n\n  // Number of parallel worker processes. undefined = half of the CPU cores.\n  workers: process.env.CI ? 2 : undefined,\n\n  // Max time for ONE test (including hooks and fixtures). Default is 30s.\n  timeout: 30_000,\n\n  // Settings for expect(): web-first assertions retry until this timeout.\n  expect: {\n    timeout: 5_000,\n    toHaveScreenshot: { maxDiffPixelRatio: 0.01, animations: 'disabled' },\n  },"
+      },
       "qa": [
         {
           "q": "What is a project?",
-          "a": "A named set of options (browser, device, baseURL, storageState, retries, grep...). The same tests run once per project. Used for cross-browser, mobile, environments, user roles, and setup projects.",
+          "a": [
+            "A named set of options (browser, device, baseURL, storageState, retries, grep...).",
+            "The same tests run once per project.",
+            "Used for cross-browser, mobile, environments, user roles, and setup projects."
+          ],
           "id": "00-1"
         },
         {
           "q": "How do you run the app before tests?",
-          "a": "The `webServer` option starts a command, waits for a URL to respond, and stops it after the run. `reuseExistingServer` reuses a running server locally.",
+          "a": [
+            "The `webServer` option starts a command, waits for a URL to respond, and stops it after the run.",
+            "`reuseExistingServer` reuses a running server locally."
+          ],
           "id": "00-2"
         },
         {
           "q": "What is the order of precedence for options?",
-          "a": "CLI flags > `test.use()` in a file/describe > project `use` > top-level `use`.",
+          "a": [
+            "CLI flags > `test.use()` in a file/describe > project `use` > top-level `use`."
+          ],
           "id": "00-3"
         },
         {
           "q": "Where do you set timeouts?",
-          "a": "`timeout` (per test, default 30s), `expect.timeout` (assertions, 5s), `use.actionTimeout`, `use.navigationTimeout`, `globalTimeout` (whole run). Per test: `test.setTimeout()` or `test.slow()`.",
+          "a": [
+            "`timeout` (per test, default 30s), `expect.timeout` (assertions, 5s), `use.actionTimeout`, `use.navigationTimeout`, `globalTimeout` (whole run).",
+            "Per test: `test.setTimeout()` or `test.slow()`."
+          ],
           "id": "00-4"
         }
       ]
@@ -79,30 +109,49 @@
         }
       ],
       "video": null,
+      "snippet": {
+        "file": "tests/01-locators-autowait.spec.ts",
+        "lang": "ts",
+        "code": "test('built-in user-facing locators', async ({ page }) => {\n  // By ARIA role + accessible name. The best default choice.\n  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();\n  await expect(page.getByRole('button', { name: 'Log in' })).toBeEnabled();\n\n  // By the <label> text associated with an input.\n  await page.getByLabel('Username').fill('standard_user');\n\n  // By data-testid (configurable with `testIdAttribute` in the config).\n  await expect(page.getByTestId('login-error')).toBeEmpty();\n\n  // By text. Substring and case-insensitive by default; use exact for strict.\n  await expect(page.getByText('Sign in', { exact: true })).toBeVisible();\n});"
+      },
       "qa": [
         {
           "q": "Which locator strategy do you prefer and why?",
-          "a": "User-facing ones: `getByRole` first, then `getByLabel`, `getByPlaceholder`, `getByText`, and `getByTestId` as a stable contract with developers. CSS/XPath are a last resort because they depend on DOM structure.",
+          "a": [
+            "User-facing ones: `getByRole` first, then `getByLabel`, `getByPlaceholder`, `getByText`, and `getByTestId` as a stable contract with developers.",
+            "CSS/XPath are a last resort because they depend on DOM structure."
+          ],
           "id": "01-1"
         },
         {
           "q": "What is auto-waiting?",
-          "a": "Before an action, Playwright waits until the element is attached, visible, stable, enabled and able to receive events. This removes the need for explicit waits and sleeps.",
+          "a": [
+            "Before an action, Playwright waits until the element is attached, visible, stable, enabled and able to receive events.",
+            "This removes the need for explicit waits and sleeps."
+          ],
           "id": "01-2"
         },
         {
           "q": "What is strict mode?",
-          "a": "An action on a locator that matches several elements throws a \"strict mode violation\". You make the locator more specific with `filter()`, chaining, `first()` or `nth()`.",
+          "a": [
+            "An action on a locator that matches several elements throws a \"strict mode violation\".",
+            "You make the locator more specific with `filter()`, chaining, `first()` or `nth()`."
+          ],
           "id": "01-3"
         },
         {
           "q": "Why are locators better than ElementHandles?",
-          "a": "Locators are lazy and re-resolved every time, so they never go stale. ElementHandles point to one DOM node that can be detached after a re-render.",
+          "a": [
+            "Locators are lazy and re-resolved every time, so they never go stale.",
+            "ElementHandles point to one DOM node that can be detached after a re-render."
+          ],
           "id": "01-4"
         },
         {
           "q": "How do you handle dynamic lists?",
-          "a": "`locator.filter({ hasText })`, `filter({ has: otherLocator })`, `hasNot`, `hasNotText`, and combinators `and()` / `or()`.",
+          "a": [
+            "`locator.filter({ hasText })`, `filter({ has: otherLocator })`, `hasNot`, `hasNotText`, and combinators `and()` / `or()`."
+          ],
           "id": "01-5"
         }
       ]
@@ -118,25 +167,41 @@
         }
       ],
       "video": null,
+      "snippet": {
+        "file": "tests/02-assertions.spec.ts",
+        "lang": "ts",
+        "code": "test('the most used ones', async ({ page }) => {\n  await page.goto('/shop.html');\n\n  await expect(page).toHaveTitle('Shop | Demo Store');\n  await expect(page).toHaveURL(/\\/shop\\.html$/);\n\n  const status = page.getByRole('status');\n  await expect(status).toBeVisible();\n  await expect(status).toHaveText('4 products'); // full text (string = exact after trim)\n  await expect(status).toContainText('products'); // substring\n  await expect(status).toHaveText(/\\d+ products/); // regex\n\n  const cards = page.getByTestId('product-card');\n  await expect(cards).toHaveCount(4);\n  // Array form checks every element's text in order\n  await expect(cards.getByRole('heading')).toHaveText(['Backpack', 'Bike Light', 'Bolt T-Shirt', 'Fleece Jacket']);\n\n  const soldOut = page.getByRole('button', { name: 'Sold out' });\n  await expect(soldOut).toBeDisabled();\n  await expect(soldOut).toHaveAttribute('disabled', '');\n  await expect(cards.first()).toHaveClass('card');\n  await expect(cards.first()).toHaveCSS('border-radius', '8px');\n});"
+      },
       "qa": [
         {
           "q": "Web-first vs generic assertions?",
-          "a": "Web-first assertions (`await expect(locator).toHaveText()`) retry until they pass or time out. Generic ones (`expect(value).toBe()`) check once. Reading text with `textContent()` and then using `toBe()` is a classic cause of flaky tests.",
+          "a": [
+            "Web-first assertions (`await expect(locator).toHaveText()`) retry until they pass or time out.",
+            "Generic ones (`expect(value).toBe()`) check once.",
+            "Reading text with `textContent()` and then using `toBe()` is a classic cause of flaky tests."
+          ],
           "id": "02-1"
         },
         {
           "q": "What is a soft assertion?",
-          "a": "`expect.soft()` records the failure but lets the test continue, so you see all failures in one run. The test is still marked failed.",
+          "a": [
+            "`expect.soft()` records the failure but lets the test continue, so you see all failures in one run.",
+            "The test is still marked failed."
+          ],
           "id": "02-2"
         },
         {
           "q": "How do you wait for something that is not on the page?",
-          "a": "`expect.poll(() => apiCall()).toBe(...)` retries a function; `expect(async () => {...}).toPass()` retries a whole block.",
+          "a": [
+            "`expect.poll(() => apiCall()).toBe(...)` retries a function; `expect(async () => {...}).toPass()` retries a whole block."
+          ],
           "id": "02-3"
         },
         {
           "q": "Can you create your own assertion?",
-          "a": "Yes, with `expect.extend({ myMatcher() {...} })`.",
+          "a": [
+            "Yes, with `expect.extend({ myMatcher() {...} })`."
+          ],
           "id": "02-4"
         }
       ]
@@ -152,25 +217,41 @@
         }
       ],
       "video": null,
+      "snippet": {
+        "file": "tests/03-hooks-and-grouping.spec.ts",
+        "lang": "ts",
+        "code": "test('starts empty', async ({ page }) => {\n  await expect(page.getByTestId('todo-item')).toHaveCount(0);\n  await expect(page.getByTestId('todo-count')).toHaveText('0 items left');\n});"
+      },
       "qa": [
         {
           "q": "Which hooks exist?",
-          "a": "`beforeAll`, `beforeEach`, `afterEach`, `afterAll`, scoped to the file or a `describe`.",
+          "a": [
+            "`beforeAll`, `beforeEach`, `afterEach`, `afterAll`, scoped to the file or a `describe`."
+          ],
           "id": "03-1"
         },
         {
           "q": "Does `beforeAll` run once for the whole suite?",
-          "a": "No. It runs once per **worker** process. For one-time global setup use a setup project (dependencies) or `globalSetup`.",
+          "a": [
+            "No.",
+            "It runs once per **worker** process.",
+            "For one-time global setup use a setup project (dependencies) or `globalSetup`."
+          ],
           "id": "03-2"
         },
         {
           "q": "Hooks or fixtures?",
-          "a": "Fixtures for anything reused across files: they are on-demand, composable, typed, and teardown is next to setup. Hooks are fine for setup local to one file.",
+          "a": [
+            "Fixtures for anything reused across files: they are on-demand, composable, typed, and teardown is next to setup.",
+            "Hooks are fine for setup local to one file."
+          ],
           "id": "03-3"
         },
         {
           "q": "What is `test.step`?",
-          "a": "It groups actions into named steps that show up in the report and trace, making long tests readable.",
+          "a": [
+            "It groups actions into named steps that show up in the report and trace, making long tests readable."
+          ],
           "id": "03-4"
         }
       ]
@@ -190,35 +271,56 @@
         }
       ],
       "video": null,
+      "snippet": {
+        "file": "tests/04-fixtures.spec.ts",
+        "lang": "ts",
+        "code": "test('page, context and browserName', async ({ page, context, browserName }) => {\n  await page.goto('/');\n  // context owns cookies, permissions, storage... page is one tab inside it.\n  expect(context.pages()).toContain(page);\n  expect(['chromium', 'firefox', 'webkit']).toContain(browserName);\n});"
+      },
       "qa": [
         {
           "q": "What is a fixture?",
-          "a": "A named, reusable setup/teardown unit that a test requests in its argument list (`async ({ page, todoPage }) => ...`). Playwright builds only the fixtures the test uses, in dependency order, and tears them down in reverse.",
+          "a": [
+            "A named, reusable setup/teardown unit that a test requests in its argument list (`async ({ page, todoPage }) => ...`).",
+            "Playwright builds only the fixtures the test uses, in dependency order, and tears them down in reverse."
+          ],
           "id": "04-1"
         },
         {
           "q": "Name the built-in fixtures.",
-          "a": "`page`, `context`, `browser`, `browserName`, `request`, `playwright` (plus options like `baseURL`, `storageState`, `viewport`).",
+          "a": [
+            "`page`, `context`, `browser`, `browserName`, `request`, `playwright` (plus options like `baseURL`, `storageState`, `viewport`)."
+          ],
           "id": "04-2"
         },
         {
           "q": "Test scope vs worker scope?",
-          "a": "Test-scoped fixtures are created for each test (like `page`). Worker-scoped ones are created once per worker and shared (like `browser`): use them for expensive setup like a DB connection or a test account per worker.",
+          "a": [
+            "Test-scoped fixtures are created for each test (like `page`).",
+            "Worker-scoped ones are created once per worker and shared (like `browser`): use them for expensive setup like a DB connection or a test account per worker."
+          ],
           "id": "04-3"
         },
         {
           "q": "What is an auto fixture?",
-          "a": "`{ auto: true }` runs it for every test even if not requested. Example in this repo: fail any test that logs a browser console error.",
+          "a": [
+            "`{ auto: true }` runs it for every test even if not requested.",
+            "Example in this repo: fail any test that logs a browser console error."
+          ],
           "id": "04-4"
         },
         {
           "q": "What is an option fixture?",
-          "a": "`{ option: true }` makes a value configurable from the config (per project) or `test.use()`. Example: `username`, which `authedRequest` depends on.",
+          "a": [
+            "`{ option: true }` makes a value configurable from the config (per project) or `test.use()`.",
+            "Example: `username`, which `authedRequest` depends on."
+          ],
           "id": "04-5"
         },
         {
           "q": "How do you write setup and teardown in a fixture?",
-          "a": "Code before `await use(value)` is setup, code after it is teardown and runs even if the test failed.",
+          "a": [
+            "Code before `await use(value)` is setup, code after it is teardown and runs even if the test failed."
+          ],
           "id": "04-6"
         }
       ]
@@ -238,20 +340,34 @@
         }
       ],
       "video": null,
+      "snippet": {
+        "file": "tests/05-page-object-model.spec.ts",
+        "lang": "ts",
+        "code": "test('valid user lands on the dashboard', async ({ page }) => {\n  const loginPage = new LoginPage(page);\n  const dashboard = new DashboardPage(page);\n\n  await loginPage.goto();\n  await loginPage.login('standard_user', 'secret_sauce');\n\n  await expect(page).toHaveURL(/dashboard/);\n  await expect(dashboard.heading).toHaveText('Welcome, Standard User!');\n  await expect(dashboard.adminPanel).toBeHidden();\n});"
+      },
       "qa": [
         {
           "q": "What is POM and why use it?",
-          "a": "A class per page/component that holds locators and intent-level methods. It centralises selectors (one place to update), makes tests readable and removes duplication.",
+          "a": [
+            "A class per page/component that holds locators and intent-level methods.",
+            "It centralises selectors (one place to update), makes tests readable and removes duplication."
+          ],
           "id": "05-1"
         },
         {
           "q": "Should page objects contain assertions?",
-          "a": "Mostly keep assertions in tests so each test states what it verifies. Small reusable checks (`expectError`) in the page object are acceptable.",
+          "a": [
+            "Mostly keep assertions in tests so each test states what it verifies.",
+            "Small reusable checks (`expectError`) in the page object are acceptable."
+          ],
           "id": "05-2"
         },
         {
           "q": "How do you combine POM and fixtures?",
-          "a": "Create page objects in fixtures so tests just request `loginPage`. See `fixtures/index.ts`.",
+          "a": [
+            "Create page objects in fixtures so tests just request `loginPage`.",
+            "See `fixtures/index.ts`."
+          ],
           "id": "05-3"
         }
       ]
@@ -267,25 +383,42 @@
         }
       ],
       "video": null,
+      "snippet": {
+        "file": "tests/06-api-testing.api.spec.ts",
+        "lang": "ts",
+        "code": "test('GET with the built-in request fixture', async ({ request }) => {\n  const res = await request.get('/api/products');\n\n  // toBeOK() passes for any 2xx status and prints the body when it fails.\n  await expect(res).toBeOK();\n  expect(res.status()).toBe(200);\n  expect(res.headers()['content-type']).toContain('application/json');\n\n  const products = await res.json();\n  expect(products).toHaveLength(4);\n  // Validate the \"shape\" (a lightweight contract/schema check)\n  for (const p of products) {\n    expect(p).toEqual({\n      id: expect.any(Number),\n      name: expect.any(String),\n      price: expect.any(Number),\n      stock: expect.any(Number),\n    });\n  }\n});"
+      },
       "qa": [
         {
           "q": "How do you test APIs in Playwright?",
-          "a": "With `APIRequestContext`: the `request` fixture, `request.newContext({ baseURL, extraHTTPHeaders })` or `page.request`. You can `get/post/put/patch/delete`, then assert status, headers and JSON. `await expect(response).toBeOK()` checks for 2xx.",
+          "a": [
+            "With `APIRequestContext`: the `request` fixture, `request.newContext({ baseURL, extraHTTPHeaders })` or `page.request`.",
+            "You can `get/post/put/patch/delete`, then assert status, headers and JSON.",
+            "`await expect(response).toBeOK()` checks for 2xx."
+          ],
           "id": "06-1"
         },
         {
           "q": "Why mix API and UI tests?",
-          "a": "Use the API to create/clean up data quickly and log in, then test only the UI behaviour that matters. Tests are faster and more stable.",
+          "a": [
+            "Use the API to create/clean up data quickly and log in, then test only the UI behaviour that matters.",
+            "Tests are faster and more stable."
+          ],
           "id": "06-2"
         },
         {
           "q": "`request` vs `page.request`?",
-          "a": "`page.request` shares cookies with the browser context, so it is authenticated when the page is.",
+          "a": [
+            "`page.request` shares cookies with the browser context, so it is authenticated when the page is."
+          ],
           "id": "06-3"
         },
         {
           "q": "What is serial mode and when is it OK?",
-          "a": "`test.describe.serial` runs tests in order in one worker and skips the rest after a failure. Acceptable for a CRUD flow; avoid it in general because tests should be independent.",
+          "a": [
+            "`test.describe.serial` runs tests in order in one worker and skips the rest after a failure.",
+            "Acceptable for a CRUD flow; avoid it in general because tests should be independent."
+          ],
           "id": "06-4"
         }
       ]
@@ -301,30 +434,46 @@
         }
       ],
       "video": null,
+      "snippet": {
+        "file": "tests/07-network-mocking.spec.ts",
+        "lang": "ts",
+        "code": "test('fulfill with fake JSON', async ({ page, shopPage }) => {\n  await page.route('**/api/products', (route) =>\n    route.fulfill({\n      status: 200,\n      contentType: 'application/json',\n      body: JSON.stringify([{ id: 99, name: 'Mocked Mug', price: 5, stock: 1 }]),\n      // or simply: json: [{ ... }]\n    }),\n  );\n\n  await shopPage.goto();\n  await expect(shopPage.productCards).toHaveCount(1);\n  await expect(shopPage.product('Mocked Mug')).toContainText('$5.00');\n});"
+      },
       "qa": [
         {
           "q": "How do you mock an API response?",
-          "a": "`page.route('**/api/products', route => route.fulfill({ json: [...] }))`.",
+          "a": [
+            "`page.route('**/api/products', route => route.fulfill({ json: [...] }))`."
+          ],
           "id": "07-1"
         },
         {
           "q": "What can a route handler do?",
-          "a": "`fulfill` (fake response), `continue` (modify request and send it), `fetch` (get the real response then modify it), `abort` (simulate network failure).",
+          "a": [
+            "`fulfill` (fake response), `continue` (modify request and send it), `fetch` (get the real response then modify it), `abort` (simulate network failure)."
+          ],
           "id": "07-2"
         },
         {
           "q": "How do you wait for a network call?",
-          "a": "Start `page.waitForResponse(predicate)` before the action, then await it. Also `page.on('request'|'response')` to observe traffic.",
+          "a": [
+            "Start `page.waitForResponse(predicate)` before the action, then await it.",
+            "Also `page.on('request'|'response')` to observe traffic."
+          ],
           "id": "07-3"
         },
         {
           "q": "What is HAR replay?",
-          "a": "`page.routeFromHAR()` records traffic into a HAR file and later serves responses from it, so tests run without the backend.",
+          "a": [
+            "`page.routeFromHAR()` records traffic into a HAR file and later serves responses from it, so tests run without the backend."
+          ],
           "id": "07-4"
         },
         {
           "q": "page.route vs context.route?",
-          "a": "`context.route` applies to every page in the context, including popups.",
+          "a": [
+            "`context.route` applies to every page in the context, including popups."
+          ],
           "id": "07-5"
         }
       ]
@@ -344,25 +493,40 @@
         }
       ],
       "video": null,
+      "snippet": {
+        "file": "tests/08-authentication.spec.ts",
+        "lang": "ts",
+        "code": "test('goes straight to the dashboard, no login form', async ({ page }) => {\n  await page.goto('/dashboard.html');\n  await expect(page.getByRole('heading', { name: 'Welcome, Standard User!' })).toBeVisible();\n});"
+      },
       "qa": [
         {
           "q": "How do you avoid logging in in every test?",
-          "a": "Log in once in a setup project, save `context.storageState({ path })`, and load it with `use: { storageState }`. Browser projects declare `dependencies: ['setup']`.",
+          "a": [
+            "Log in once in a setup project, save `context.storageState({ path })`, and load it with `use: { storageState }`.",
+            "Browser projects declare `dependencies: ['setup']`."
+          ],
           "id": "08-1"
         },
         {
           "q": "What does storageState contain?",
-          "a": "Cookies and localStorage per origin (and optionally IndexedDB). Not sessionStorage.",
+          "a": [
+            "Cookies and localStorage per origin (and optionally IndexedDB).",
+            "Not sessionStorage."
+          ],
           "id": "08-2"
         },
         {
           "q": "How do you test with two users at once?",
-          "a": "Create two contexts with different `storageState` files in one test.",
+          "a": [
+            "Create two contexts with different `storageState` files in one test."
+          ],
           "id": "08-3"
         },
         {
           "q": "How do you make one test logged out when the project is logged in?",
-          "a": "`test.use({ storageState: { cookies: [], origins: [] } })`.",
+          "a": [
+            "`test.use({ storageState: { cookies: [], origins: [] } })`."
+          ],
           "id": "08-4"
         }
       ]
@@ -378,25 +542,43 @@
         }
       ],
       "video": null,
+      "snippet": {
+        "file": "tests/09-parallelism-retries.spec.ts",
+        "lang": "ts",
+        "code": "test(`independent test #${i}`, async ({ page }, testInfo) => {\n  await page.goto('/');\n  // See which worker picked up which test in the report annotations.\n  testInfo.annotations.push({ type: 'worker', description: `parallelIndex=${testInfo.parallelIndex}` });\n  await expect(page).toHaveTitle('Demo Store');\n});"
+      },
       "qa": [
         {
           "q": "How does Playwright run tests in parallel?",
-          "a": "Several worker processes (`workers`). By default files run in parallel; `fullyParallel: true` also splits tests inside a file. Each worker has its own browser.",
+          "a": [
+            "Several worker processes (`workers`).",
+            "By default files run in parallel; `fullyParallel: true` also splits tests inside a file.",
+            "Each worker has its own browser."
+          ],
           "id": "09-1"
         },
         {
           "q": "Workers vs shards?",
-          "a": "Workers parallelise on one machine's CPU cores. Shards (`--shard=1/4`) split the suite across machines, then `merge-reports` combines the blob reports.",
+          "a": [
+            "Workers parallelise on one machine's CPU cores.",
+            "Shards (`--shard=1/4`) split the suite across machines, then `merge-reports` combines the blob reports."
+          ],
           "id": "09-2"
         },
         {
           "q": "What is a flaky test and how do you deal with it?",
-          "a": "A test that passes and fails without code changes. Retries (`retries: 2`) surface it as \"flaky\" in the report. Fix the cause: use web-first assertions, avoid `waitForTimeout`, isolate data, mock unstable dependencies, and inspect the trace from the retry.",
+          "a": [
+            "A test that passes and fails without code changes.",
+            "Retries (`retries: 2`) surface it as \"flaky\" in the report.",
+            "Fix the cause: use web-first assertions, avoid `waitForTimeout`, isolate data, mock unstable dependencies, and inspect the trace from the retry."
+          ],
           "id": "09-3"
         },
         {
           "q": "How do you avoid data clashes in parallel tests?",
-          "a": "Unique test data per test (`testInfo.workerIndex`/`parallelIndex`, timestamps), API setup/teardown per test, and never share state between tests.",
+          "a": [
+            "Unique test data per test (`testInfo.workerIndex`/`parallelIndex`, timestamps), API setup/teardown per test, and never share state between tests."
+          ],
           "id": "09-4"
         }
       ]
@@ -412,20 +594,34 @@
         }
       ],
       "video": null,
+      "snippet": {
+        "file": "tests/10-tags-annotations.spec.ts",
+        "lang": "ts",
+        "code": "test('home page loads', { tag: '@smoke' }, async ({ page }) => {\n  await page.goto('/');\n  await expect(page).toHaveTitle('Demo Store');\n});"
+      },
       "qa": [
         {
           "q": "How do you run only smoke tests?",
-          "a": "Tag with `{ tag: '@smoke' }` and run `--grep @smoke` (or `grep` in a project). `--grep-invert` excludes.",
+          "a": [
+            "Tag with `{ tag: '@smoke' }` and run `--grep @smoke` (or `grep` in a project).",
+            "`--grep-invert` excludes."
+          ],
           "id": "10-1"
         },
         {
           "q": "`skip` vs `fixme` vs `fail`?",
-          "a": "`skip`: do not run (optionally by condition, e.g. browser). `fixme`: known broken, do not run. `fail`: run it, it is expected to fail; the build fails if it unexpectedly passes.",
+          "a": [
+            "`skip`: do not run (optionally by condition, e.g. browser).",
+            "`fixme`: known broken, do not run.",
+            "`fail`: run it, it is expected to fail; the build fails if it unexpectedly passes."
+          ],
           "id": "10-2"
         },
         {
           "q": "How do you stop `test.only` reaching CI?",
-          "a": "`forbidOnly: !!process.env.CI`.",
+          "a": [
+            "`forbidOnly: !!process.env.CI`."
+          ],
           "id": "10-3"
         }
       ]
@@ -441,15 +637,25 @@
         }
       ],
       "video": null,
+      "snippet": {
+        "file": "tests/11-data-driven.spec.ts",
+        "lang": "ts",
+        "code": "test(`adds todo \"${title}\"`, async ({ page }) => {\n  await page.goto('/todos.html');\n  await page.getByPlaceholder('What needs to be done?').fill(title);\n  await page.keyboard.press('Enter');\n  await expect(page.getByTestId('todo-item')).toContainText(title.trim());\n});"
+      },
       "qa": [
         {
           "q": "How do you parameterise tests?",
-          "a": "Loop over data (array, JSON, CSV) and call `test()` inside the loop with a unique title. For running the same suite with different configuration use projects with option fixtures.",
+          "a": [
+            "Loop over data (array, JSON, CSV) and call `test()` inside the loop with a unique title.",
+            "For running the same suite with different configuration use projects with option fixtures."
+          ],
           "id": "11-1"
         },
         {
           "q": "How do you handle environments?",
-          "a": "Environment variables (`BASE_URL`, `.env` via `dotenv`) read in the config, or one project per environment.",
+          "a": [
+            "Environment variables (`BASE_URL`, `.env` via `dotenv`) read in the config, or one project per environment."
+          ],
           "id": "11-2"
         }
       ]
@@ -465,30 +671,46 @@
         }
       ],
       "video": null,
+      "snippet": {
+        "file": "tests/12-debugging-artifacts.spec.ts",
+        "lang": "ts",
+        "code": "test('trace, video and screenshot are recorded for this test', async ({ page }) => {\n  await page.goto('/todos.html');\n  await page.getByPlaceholder('What needs to be done?').fill('Inspect me in the trace viewer');\n  await page.keyboard.press('Enter');\n  await expect(page.getByTestId('todo-item')).toHaveCount(1);\n});"
+      },
       "qa": [
         {
           "q": "What is the Trace Viewer?",
-          "a": "A recording of a test with DOM snapshots before/after every action, network, console, source and errors. Enable with `trace: 'on-first-retry'` and open with `npx playwright show-trace trace.zip`.",
+          "a": [
+            "A recording of a test with DOM snapshots before/after every action, network, console, source and errors.",
+            "Enable with `trace: 'on-first-retry'` and open with `npx playwright show-trace trace.zip`."
+          ],
           "id": "12-1"
         },
         {
           "q": "How do you debug a failing test locally?",
-          "a": "`--ui` (UI mode with time travel), `--debug` (Inspector), `--headed`, `page.pause()`, and the trace.",
+          "a": [
+            "`--ui` (UI mode with time travel), `--debug` (Inspector), `--headed`, `page.pause()`, and the trace."
+          ],
           "id": "12-2"
         },
         {
           "q": "Which reporters exist?",
-          "a": "`list`, `line`, `dot`, `html`, `json`, `junit`, `blob`, `github`, plus custom reporters (implement the `Reporter` interface) and third-party ones like Allure.",
+          "a": [
+            "`list`, `line`, `dot`, `html`, `json`, `junit`, `blob`, `github`, plus custom reporters (implement the `Reporter` interface) and third-party ones like Allure."
+          ],
           "id": "12-3"
         },
         {
           "q": "How do you add evidence to the report?",
-          "a": "`testInfo.attach()` with a file or buffer, `screenshot: 'only-on-failure'`, `video: 'retain-on-failure'`.",
+          "a": [
+            "`testInfo.attach()` with a file or buffer, `screenshot: 'only-on-failure'`, `video: 'retain-on-failure'`."
+          ],
           "id": "12-4"
         },
         {
           "q": "What is codegen?",
-          "a": "`npx playwright codegen <url>` records your actions and writes test code with recommended locators.",
+          "a": [
+            "`npx playwright codegen <url>` records your actions and writes test code with recommended locators."
+          ],
           "id": "12-5"
         }
       ]
@@ -504,20 +726,32 @@
         }
       ],
       "video": null,
+      "snippet": {
+        "file": "tests/13-visual-comparison.visual.spec.ts",
+        "lang": "ts",
+        "code": "test('login page looks right', async ({ page }) => {\n  await page.goto('/login.html');\n  await expect(page).toHaveScreenshot('login-page.png');\n});"
+      },
       "qa": [
         {
           "q": "How does visual comparison work?",
-          "a": "`await expect(page).toHaveScreenshot()` compares with a stored baseline; on mismatch the report shows expected, actual and diff. Update with `--update-snapshots`.",
+          "a": [
+            "`await expect(page).toHaveScreenshot()` compares with a stored baseline; on mismatch the report shows expected, actual and diff.",
+            "Update with `--update-snapshots`."
+          ],
           "id": "13-1"
         },
         {
           "q": "How do you make it stable?",
-          "a": "Mask dynamic areas, disable animations, set `maxDiffPixels`/`threshold`, and generate and compare baselines on the same OS and browser (usually Linux in Docker).",
+          "a": [
+            "Mask dynamic areas, disable animations, set `maxDiffPixels`/`threshold`, and generate and compare baselines on the same OS and browser (usually Linux in Docker)."
+          ],
           "id": "13-2"
         },
         {
           "q": "What is an ARIA snapshot?",
-          "a": "`toMatchAriaSnapshot` compares the accessibility tree as YAML: catches structural changes without pixel brittleness.",
+          "a": [
+            "`toMatchAriaSnapshot` compares the accessibility tree as YAML: catches structural changes without pixel brittleness."
+          ],
           "id": "13-3"
         }
       ]
@@ -533,25 +767,40 @@
         }
       ],
       "video": null,
+      "snippet": {
+        "file": "tests/14-tabs-frames-dialogs-files.spec.ts",
+        "lang": "ts",
+        "code": "test('handle a link that opens a new tab', async ({ page, context }) => {\n  const newTabPromise = context.waitForEvent('page'); // or page.waitForEvent('popup')\n  await page.getByRole('link', { name: 'Open help center' }).click();\n  const newTab = await newTabPromise;\n\n  await newTab.waitForLoadState();\n  await expect(newTab).toHaveTitle('Help Center | Demo Store');\n  await expect(newTab.getByRole('heading')).toHaveText('Help Center');\n\n  expect(context.pages()).toHaveLength(2);\n  await newTab.close();\n  await page.bringToFront(); // continue on the original tab\n  await expect(page).toHaveTitle(/Widgets/);\n});"
+      },
       "qa": [
         {
           "q": "How do you handle a new tab?",
-          "a": "`const p = context.waitForEvent('page')` (or `page.waitForEvent('popup')`), click, then `await p`.",
+          "a": [
+            "`const p = context.waitForEvent('page')` (or `page.waitForEvent('popup')`), click, then `await p`."
+          ],
           "id": "14-1"
         },
         {
           "q": "How do you work inside an iframe?",
-          "a": "`page.frameLocator('iframe[title=...]')` or `locator.contentFrame()`, then use normal locators.",
+          "a": [
+            "`page.frameLocator('iframe[title=...]')` or `locator.contentFrame()`, then use normal locators."
+          ],
           "id": "14-2"
         },
         {
           "q": "How are alerts handled?",
-          "a": "Dialogs are auto-dismissed by default. Register `page.on('dialog', d => d.accept())` before triggering to accept or read `d.message()`.",
+          "a": [
+            "Dialogs are auto-dismissed by default.",
+            "Register `page.on('dialog', d => d.accept())` before triggering to accept or read `d.message()`."
+          ],
           "id": "14-3"
         },
         {
           "q": "Downloads and uploads?",
-          "a": "`page.waitForEvent('download')` then `download.saveAs()`. `locator.setInputFiles(path | buffers)` or the `filechooser` event for uploads.",
+          "a": [
+            "`page.waitForEvent('download')` then `download.saveAs()`.",
+            "`locator.setInputFiles(path | buffers)` or the `filechooser` event for uploads."
+          ],
           "id": "14-4"
         }
       ]
@@ -567,20 +816,32 @@
         }
       ],
       "video": null,
+      "snippet": {
+        "file": "tests/15-emulation-clock.spec.ts",
+        "lang": "ts",
+        "code": "test('has a phone sized viewport and touch', async ({ page, isMobile, browserName }) => {\n  // Pixel 7 is an Android (Chromium) device. Firefox does not support isMobile,\n  // and WebKit's touch emulation on Linux is unreliable, so we only run it on Chromium.\n  // For Safari on iPhone use devices['iPhone 15'] in a WebKit project instead.\n  test.skip(browserName !== 'chromium', 'Android device emulation is Chromium only here');\n  await page.goto('/shop.html');\n  const size = page.viewportSize()!;\n  expect(size.width).toBeLessThan(500);\n  expect(isMobile).toBe(true);\n  // tap() needs hasTouch: true\n  await page.getByTestId('product-card').first().getByRole('button').tap();\n  await expect(page.getByTestId('cart-count')).toHaveText('1');\n});"
+      },
       "qa": [
         {
           "q": "How do you test mobile?",
-          "a": "Use `devices['Pixel 7']` / `devices['iPhone 15']` in a project or `test.use()`: viewport, user agent, touch, device scale factor. It is emulation, not a real device.",
+          "a": [
+            "Use `devices['Pixel 7']` / `devices['iPhone 15']` in a project or `test.use()`: viewport, user agent, touch, device scale factor.",
+            "It is emulation, not a real device."
+          ],
           "id": "15-1"
         },
         {
           "q": "What else can you emulate?",
-          "a": "Geolocation + permissions, locale, timezone, color scheme, offline mode, viewport.",
+          "a": [
+            "Geolocation + permissions, locale, timezone, color scheme, offline mode, viewport."
+          ],
           "id": "15-2"
         },
         {
           "q": "How do you test time-dependent features?",
-          "a": "`page.clock`: `setFixedTime`, `install` + `runFor`/`fastForward` instead of waiting real time.",
+          "a": [
+            "`page.clock`: `setFixedTime`, `install` + `runFor`/`fastForward` instead of waiting real time."
+          ],
           "id": "15-3"
         }
       ]
@@ -596,10 +857,20 @@
         }
       ],
       "video": null,
+      "snippet": {
+        "file": ".github/workflows/playwright.yml",
+        "lang": "yaml",
+        "code": "name: Playwright Tests\n\non:\n  push:\n    branches: [main]\n  pull_request:\n    branches: [main]\n  workflow_dispatch: # allows a manual run from the Actions tab\n\njobs:\n  test:\n    timeout-minutes: 30\n    runs-on: ubuntu-latest\n    strategy:\n      fail-fast: false\n      matrix:\n        shardIndex: [1, 2]\n        shardTotal: [2]\n    steps:\n      - uses: actions/checkout@v4\n\n      - uses: actions/setup-node@v4\n        with:\n          node-version: 22\n          cache: npm\n\n      - name: Install dependencies\n        run: npm ci"
+      },
       "qa": [
         {
           "q": "How do you run Playwright in CI?",
-          "a": "`npm ci`, `npx playwright install --with-deps`, `npx playwright test`, upload the HTML report and traces as artifacts. Use sharding for speed and `merge-reports` for one report. With `CI=true` the config enables retries and `forbidOnly`. The official Docker image (`mcr.microsoft.com/playwright`) gives a consistent environment.",
+          "a": [
+            "`npm ci`, `npx playwright install --with-deps`, `npx playwright test`, upload the HTML report and traces as artifacts.",
+            "Use sharding for speed and `merge-reports` for one report.",
+            "With `CI=true` the config enables retries and `forbidOnly`.",
+            "The official Docker image (`mcr.microsoft.com/playwright`) gives a consistent environment."
+          ],
           "id": "16-1"
         }
       ]

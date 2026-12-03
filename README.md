@@ -19,7 +19,7 @@ python3 -m http.server 8000   # then open http://localhost:8000
 ```
 index.html                 page shell
 assets/app.js              router, progress tracking, Q&A, downloads, grading hook
-assets/style.css           styles (light + dark)
+assets/style.css           styles: light, sepia and dark themes, reading mode, code blocks
 assets/vendor/jspdf…js     jsPDF 2.5.2 (MIT), loaded only when someone downloads a PDF
 topics/index.json          list of topics shown on the home page
 topics/<id>.json           one file per topic
@@ -44,7 +44,7 @@ docs/DEPLOY.md             Cloudflare Pages + grow.jobbit.me setup
       "summary": "How to find elements reliably.",
       "code": [{ "label": "LocatorsTest.java", "url": "https://github.com/..." }],
       "video": null,
-      "qa": [{ "id": "01-1", "q": "Which locator is most stable?", "a": "An ID or a dedicated test attribute..." }]
+      "qa": [{ "id": "01-1", "q": "Which locator is most stable?", "a": ["An ID or a dedicated test attribute.", "Avoid long CSS/XPath chains."] }]
     }
   ]
 }
@@ -53,7 +53,7 @@ docs/DEPLOY.md             Cloudflare Pages + grow.jobbit.me setup
 2. Add it to `topics/index.json` with `"status": "live"` (or `"soon"` to show it as Coming soon).
 3. Commit and push. Cloudflare deploys it automatically.
 
-Rules: question `id`s must be unique within a topic and should never change, because saved answers and progress are keyed by them. Answers support `inline code` and **bold**.
+Rules: question `id`s must be unique within a topic and should never change, because saved answers and progress are keyed by them. Model answers are a list of bullet points (`a` is an array of strings; a single string also works) and support `inline code` and **bold**.
 
 ### Playwright topic
 
@@ -64,6 +64,16 @@ python3 scripts/build-playwright-topic.py ../playwright-class/README.md
 ```
 
 To add a YouTube link, put it in `VIDEOS` in that script (for example `"01": "https://youtu.be/..."`) and re-run it. Lessons with no video show "Video coming soon".
+
+## Study features
+
+- Light, sepia and dark themes plus calm reading palettes (soft sage, morning mist, muted lavender, dusk blue), all WCAG AA for text, and A−/A+ text size (remembered per browser)
+- Voice, using the browser's Web Speech API (no AI model): "Listen" reads a question or model answer aloud; "Answer by voice" dictates into the answer box. Chrome and Edge send dictated audio to their speech service; Safari runs it on the device; Firefox has no voice typing, so the button shows as unavailable
+- Sidebar outline with ticks, time estimates and "Continue where you left off"
+- Reading mode: one lesson at a time with previous/next
+- Daily streak (a day counts when you reveal an answer or complete a lesson)
+- Code snippet per lesson with highlighting and a copy button (`snippet` in the topic JSON)
+- Search plus keyboard shortcuts: `/` search, `j`/`k` next/previous, `r` reading mode, `c` continue, `t` next palette, `p` palette menu, `+`/`-` text size, `?` help
 
 ## Answer grading (planned)
 
