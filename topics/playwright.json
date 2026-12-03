@@ -108,7 +108,7 @@
           "url": "https://github.com/YuneshSh/playwright-class/blob/main/tests/01-locators-autowait.spec.ts"
         }
       ],
-      "video": null,
+      "video": "https://youtu.be/JhmRqgZKOMM",
       "snippet": {
         "file": "tests/01-locators-autowait.spec.ts",
         "lang": "ts",
@@ -166,7 +166,7 @@
           "url": "https://github.com/YuneshSh/playwright-class/blob/main/tests/02-assertions.spec.ts"
         }
       ],
-      "video": null,
+      "video": "https://youtu.be/kwuqE2hiqQU",
       "snippet": {
         "file": "tests/02-assertions.spec.ts",
         "lang": "ts",
@@ -216,7 +216,7 @@
           "url": "https://github.com/YuneshSh/playwright-class/blob/main/tests/03-hooks-and-grouping.spec.ts"
         }
       ],
-      "video": null,
+      "video": "https://youtu.be/ukWj9VEOO78",
       "snippet": {
         "file": "tests/03-hooks-and-grouping.spec.ts",
         "lang": "ts",

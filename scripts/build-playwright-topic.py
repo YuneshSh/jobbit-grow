@@ -27,7 +27,11 @@ ITEMS = [
  ("15", "Emulation & clock", "Emulate phones, location, locale and time zone, and control time with page.clock.", [("15-emulation-clock.spec.ts", BLOB+"tests/15-emulation-clock.spec.ts")]),
  ("16", "CI with GitHub Actions", "Run the suite on every push with sharding, reports and artifacts.", [("playwright.yml", BLOB+".github/workflows/playwright.yml")]),
 ]
-VIDEOS = {}  # e.g. "01": "https://www.youtube.com/watch?v=..."
+VIDEOS = {
+    "01": "https://youtu.be/JhmRqgZKOMM",
+    "02": "https://youtu.be/kwuqE2hiqQU",
+    "03": "https://youtu.be/ukWj9VEOO78",
+}
 
 def bullets(text):
     """Model answers are shown as bullet points: one sentence per bullet."""
