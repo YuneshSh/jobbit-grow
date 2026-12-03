@@ -155,7 +155,10 @@ a.card:hover .go::after { transform: translateX(4px); }
 .lesson h2 { font-size: clamp(26px, 3.2vw, 38px); line-height: 1.12; margin: 8px 0 12px; }
 .lesson .sum { color: var(--mute); max-width: var(--measure); font-size: 1.05em; }
 .lesson .links { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 8px; }
-.done-badge { flex: none; font-family: var(--mono); font-size: 12px; padding: 5px 12px; border-radius: 999px; border: 1px solid var(--line2); color: var(--dim); white-space: nowrap; }
+.done-badge { flex: none; font-family: var(--mono); font-size: 12px; padding: 5px 12px; border-radius: 999px; border: 1px solid var(--line2); background: transparent; color: var(--dim); white-space: nowrap; cursor: pointer; transition: border-color .2s, background .2s, color .2s; }
+.done-badge:hover { border-color: var(--mute); color: var(--ink); }
+.lesson.done .done-badge:hover { background: transparent; border-color: var(--line2); color: var(--mute); }
+.lesson.done .done-badge:hover::before { content: "↺ "; }
 .lesson.done .done-badge { background: var(--acc); border-color: var(--acc); color: var(--acc-ink); }
 .lesson-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 24px; flex-wrap: wrap; }
 .pager { display: none; }

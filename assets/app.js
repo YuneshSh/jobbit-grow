@@ -236,7 +236,7 @@ async function topicView(id, jumpTo) {
     <article class="lesson ${state.done[it.id] ? 'done' : ''} ${it.id === current ? 'current' : ''}" id="l-${it.id}" data-lesson="${it.id}">
       <div class="lesson-h">
         <div class="kicker">${label(it)} <span>≈ ${minutes(it)} min</span> <span data-count="${it.id}">${it.qa.length ? `${answeredIn(it)}/${it.qa.length} answered` : ''}</span></div>
-        <span class="done-badge">${state.done[it.id] ? '✓ done' : 'to do'}</span>
+        <button type="button" class="done-badge" data-toggle="${it.id}" title="${state.done[it.id] ? 'Mark as not done' : 'Mark lesson complete'}">${state.done[it.id] ? '✓ done' : 'to do'}</button>
       </div>
       <h2>${esc(it.title)}</h2>
       <p class="sum">${md(it.summary)}</p>
@@ -247,7 +247,7 @@ async function topicView(id, jumpTo) {
       ${codeHTML(it)}
       ${it.qa.length ? `<p class="qs-h">Interview questions</p>${it.qa.map((q, n) => qHTML(q, state.answers[q.id], n + 1)).join('')}` : ''}
       <div class="lesson-foot">
-        <button class="btn ${state.done[it.id] ? '' : 'primary'}" data-toggle="${it.id}">${state.done[it.id] ? 'Mark as not done' : '✓ Mark lesson complete'}</button>
+        <button class="btn foot-toggle ${state.done[it.id] ? '' : 'primary'}" data-toggle="${it.id}">${state.done[it.id] ? 'Mark as not done' : '✓ Mark lesson complete'}</button>
       </div>
       <div class="pager">
         ${i > 0 ? `<button class="btn sm" data-go="${items[i - 1].id}">← ${esc(items[i - 1].title)}</button>` : '<span></span>'}
@@ -396,15 +396,19 @@ async function topicView(id, jumpTo) {
       save(id, state);
       const art = $(`#l-${lid}`);
       art.classList.toggle('done', !!state.done[lid]);
-      art.querySelector('.done-badge').textContent = state.done[lid] ? '✓ done' : 'to do';
-      t.textContent = state.done[lid] ? 'Mark as not done' : '✓ Mark lesson complete';
-      t.classList.toggle('primary', !state.done[lid]);
+      const badge = art.querySelector('.done-badge');
+      badge.textContent = state.done[lid] ? '✓ done' : 'to do';
+      badge.title = state.done[lid] ? 'Mark as not done' : 'Mark lesson complete';
+      const foot = art.querySelector('.foot-toggle');
+      foot.textContent = state.done[lid] ? 'Mark as not done' : '✓ Mark lesson complete';
+      foot.classList.toggle('primary', !state.done[lid]);
+      if (!state.done[lid]) toast('Marked as not done');
       outline.querySelector(`[data-go="${lid}"]`).classList.toggle('done', !!state.done[lid]);
       if (state.done[lid]) {
         logActivity();
         const s = stats(topic, state);
         toast(s.done === s.items ? `🎉 You finished ${topic.title}!` : `Nice! ${s.done} of ${s.items} lessons done`);
-        const i = idx(lid); if (i < items.length - 1) setTimeout(() => goTo(items[i + 1].id), 500);
+        const i = idx(lid); if (t === foot && i < items.length - 1) setTimeout(() => goTo(items[i + 1].id), 500);
       }
       refreshSide(); $('#resume-title').textContent = nextTodo().title;
     } else if (t.hasAttribute('data-resume')) { view.resume();
