@@ -58,6 +58,11 @@
         }
       ],
       "video": null,
+      "snippet": {
+        "file": "playwright.config.ts",
+        "lang": "ts",
+        "code": "const PORT = Number(process.env.PORT || 3000);\nconst BASE_URL = process.env.BASE_URL || `http://localhost:${PORT}`;\n\nexport default defineConfig({\n  // Where the spec files live, and which files count as tests.\n  testDir: './tests',\n\n  // Run *tests inside a file* in parallel too (by default only files run in parallel).\n  fullyParallel: true,\n\n  // Fail the CI build if someone accidentally commits `test.only`.\n  forbidOnly: !!process.env.CI,\n\n  // Retry flaky tests on CI only. Locally you want to see failures immediately.\n  retries: process.env.CI ? 2 : 0,\n\n  // Number of parallel worker processes. undefined = half of the CPU cores.\n  workers: process.env.CI ? 2 : undefined,\n\n  // Max time for ONE test (including hooks and fixtures). Default is 30s.\n  timeout: 30_000,\n\n  // Settings for expect(): web-first assertions retry until this timeout.\n  expect: {\n    timeout: 5_000,\n    toHaveScreenshot: { maxDiffPixelRatio: 0.01, animations: 'disabled' },\n  },"
+      },
       "qa": [
         {
           "q": "What is a project?",
@@ -104,6 +109,11 @@
         }
       ],
       "video": null,
+      "snippet": {
+        "file": "tests/01-locators-autowait.spec.ts",
+        "lang": "ts",
+        "code": "test('built-in user-facing locators', async ({ page }) => {\n  // By ARIA role + accessible name. The best default choice.\n  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();\n  await expect(page.getByRole('button', { name: 'Log in' })).toBeEnabled();\n\n  // By the <label> text associated with an input.\n  await page.getByLabel('Username').fill('standard_user');\n\n  // By data-testid (configurable with `testIdAttribute` in the config).\n  await expect(page.getByTestId('login-error')).toBeEmpty();\n\n  // By text. Substring and case-insensitive by default; use exact for strict.\n  await expect(page.getByText('Sign in', { exact: true })).toBeVisible();\n});"
+      },
       "qa": [
         {
           "q": "Which locator strategy do you prefer and why?",
@@ -157,6 +167,11 @@
         }
       ],
       "video": null,
+      "snippet": {
+        "file": "tests/02-assertions.spec.ts",
+        "lang": "ts",
+        "code": "test('the most used ones', async ({ page }) => {\n  await page.goto('/shop.html');\n\n  await expect(page).toHaveTitle('Shop | Demo Store');\n  await expect(page).toHaveURL(/\\/shop\\.html$/);\n\n  const status = page.getByRole('status');\n  await expect(status).toBeVisible();\n  await expect(status).toHaveText('4 products'); // full text (string = exact after trim)\n  await expect(status).toContainText('products'); // substring\n  await expect(status).toHaveText(/\\d+ products/); // regex\n\n  const cards = page.getByTestId('product-card');\n  await expect(cards).toHaveCount(4);\n  // Array form checks every element's text in order\n  await expect(cards.getByRole('heading')).toHaveText(['Backpack', 'Bike Light', 'Bolt T-Shirt', 'Fleece Jacket']);\n\n  const soldOut = page.getByRole('button', { name: 'Sold out' });\n  await expect(soldOut).toBeDisabled();\n  await expect(soldOut).toHaveAttribute('disabled', '');\n  await expect(cards.first()).toHaveClass('card');\n  await expect(cards.first()).toHaveCSS('border-radius', '8px');\n});"
+      },
       "qa": [
         {
           "q": "Web-first vs generic assertions?",
@@ -202,6 +217,11 @@
         }
       ],
       "video": null,
+      "snippet": {
+        "file": "tests/03-hooks-and-grouping.spec.ts",
+        "lang": "ts",
+        "code": "test('starts empty', async ({ page }) => {\n  await expect(page.getByTestId('todo-item')).toHaveCount(0);\n  await expect(page.getByTestId('todo-count')).toHaveText('0 items left');\n});"
+      },
       "qa": [
         {
           "q": "Which hooks exist?",
@@ -251,6 +271,11 @@
         }
       ],
       "video": null,
+      "snippet": {
+        "file": "tests/04-fixtures.spec.ts",
+        "lang": "ts",
+        "code": "test('page, context and browserName', async ({ page, context, browserName }) => {\n  await page.goto('/');\n  // context owns cookies, permissions, storage... page is one tab inside it.\n  expect(context.pages()).toContain(page);\n  expect(['chromium', 'firefox', 'webkit']).toContain(browserName);\n});"
+      },
       "qa": [
         {
           "q": "What is a fixture?",
@@ -315,6 +340,11 @@
         }
       ],
       "video": null,
+      "snippet": {
+        "file": "tests/05-page-object-model.spec.ts",
+        "lang": "ts",
+        "code": "test('valid user lands on the dashboard', async ({ page }) => {\n  const loginPage = new LoginPage(page);\n  const dashboard = new DashboardPage(page);\n\n  await loginPage.goto();\n  await loginPage.login('standard_user', 'secret_sauce');\n\n  await expect(page).toHaveURL(/dashboard/);\n  await expect(dashboard.heading).toHaveText('Welcome, Standard User!');\n  await expect(dashboard.adminPanel).toBeHidden();\n});"
+      },
       "qa": [
         {
           "q": "What is POM and why use it?",
@@ -353,6 +383,11 @@
         }
       ],
       "video": null,
+      "snippet": {
+        "file": "tests/06-api-testing.api.spec.ts",
+        "lang": "ts",
+        "code": "test('GET with the built-in request fixture', async ({ request }) => {\n  const res = await request.get('/api/products');\n\n  // toBeOK() passes for any 2xx status and prints the body when it fails.\n  await expect(res).toBeOK();\n  expect(res.status()).toBe(200);\n  expect(res.headers()['content-type']).toContain('application/json');\n\n  const products = await res.json();\n  expect(products).toHaveLength(4);\n  // Validate the \"shape\" (a lightweight contract/schema check)\n  for (const p of products) {\n    expect(p).toEqual({\n      id: expect.any(Number),\n      name: expect.any(String),\n      price: expect.any(Number),\n      stock: expect.any(Number),\n    });\n  }\n});"
+      },
       "qa": [
         {
           "q": "How do you test APIs in Playwright?",
@@ -399,6 +434,11 @@
         }
       ],
       "video": null,
+      "snippet": {
+        "file": "tests/07-network-mocking.spec.ts",
+        "lang": "ts",
+        "code": "test('fulfill with fake JSON', async ({ page, shopPage }) => {\n  await page.route('**/api/products', (route) =>\n    route.fulfill({\n      status: 200,\n      contentType: 'application/json',\n      body: JSON.stringify([{ id: 99, name: 'Mocked Mug', price: 5, stock: 1 }]),\n      // or simply: json: [{ ... }]\n    }),\n  );\n\n  await shopPage.goto();\n  await expect(shopPage.productCards).toHaveCount(1);\n  await expect(shopPage.product('Mocked Mug')).toContainText('$5.00');\n});"
+      },
       "qa": [
         {
           "q": "How do you mock an API response?",
@@ -453,6 +493,11 @@
         }
       ],
       "video": null,
+      "snippet": {
+        "file": "tests/08-authentication.spec.ts",
+        "lang": "ts",
+        "code": "test('goes straight to the dashboard, no login form', async ({ page }) => {\n  await page.goto('/dashboard.html');\n  await expect(page.getByRole('heading', { name: 'Welcome, Standard User!' })).toBeVisible();\n});"
+      },
       "qa": [
         {
           "q": "How do you avoid logging in in every test?",
@@ -497,6 +542,11 @@
         }
       ],
       "video": null,
+      "snippet": {
+        "file": "tests/09-parallelism-retries.spec.ts",
+        "lang": "ts",
+        "code": "test(`independent test #${i}`, async ({ page }, testInfo) => {\n  await page.goto('/');\n  // See which worker picked up which test in the report annotations.\n  testInfo.annotations.push({ type: 'worker', description: `parallelIndex=${testInfo.parallelIndex}` });\n  await expect(page).toHaveTitle('Demo Store');\n});"
+      },
       "qa": [
         {
           "q": "How does Playwright run tests in parallel?",
@@ -544,6 +594,11 @@
         }
       ],
       "video": null,
+      "snippet": {
+        "file": "tests/10-tags-annotations.spec.ts",
+        "lang": "ts",
+        "code": "test('home page loads', { tag: '@smoke' }, async ({ page }) => {\n  await page.goto('/');\n  await expect(page).toHaveTitle('Demo Store');\n});"
+      },
       "qa": [
         {
           "q": "How do you run only smoke tests?",
@@ -582,6 +637,11 @@
         }
       ],
       "video": null,
+      "snippet": {
+        "file": "tests/11-data-driven.spec.ts",
+        "lang": "ts",
+        "code": "test(`adds todo \"${title}\"`, async ({ page }) => {\n  await page.goto('/todos.html');\n  await page.getByPlaceholder('What needs to be done?').fill(title);\n  await page.keyboard.press('Enter');\n  await expect(page.getByTestId('todo-item')).toContainText(title.trim());\n});"
+      },
       "qa": [
         {
           "q": "How do you parameterise tests?",
@@ -611,6 +671,11 @@
         }
       ],
       "video": null,
+      "snippet": {
+        "file": "tests/12-debugging-artifacts.spec.ts",
+        "lang": "ts",
+        "code": "test('trace, video and screenshot are recorded for this test', async ({ page }) => {\n  await page.goto('/todos.html');\n  await page.getByPlaceholder('What needs to be done?').fill('Inspect me in the trace viewer');\n  await page.keyboard.press('Enter');\n  await expect(page.getByTestId('todo-item')).toHaveCount(1);\n});"
+      },
       "qa": [
         {
           "q": "What is the Trace Viewer?",
@@ -661,6 +726,11 @@
         }
       ],
       "video": null,
+      "snippet": {
+        "file": "tests/13-visual-comparison.visual.spec.ts",
+        "lang": "ts",
+        "code": "test('login page looks right', async ({ page }) => {\n  await page.goto('/login.html');\n  await expect(page).toHaveScreenshot('login-page.png');\n});"
+      },
       "qa": [
         {
           "q": "How does visual comparison work?",
@@ -697,6 +767,11 @@
         }
       ],
       "video": null,
+      "snippet": {
+        "file": "tests/14-tabs-frames-dialogs-files.spec.ts",
+        "lang": "ts",
+        "code": "test('handle a link that opens a new tab', async ({ page, context }) => {\n  const newTabPromise = context.waitForEvent('page'); // or page.waitForEvent('popup')\n  await page.getByRole('link', { name: 'Open help center' }).click();\n  const newTab = await newTabPromise;\n\n  await newTab.waitForLoadState();\n  await expect(newTab).toHaveTitle('Help Center | Demo Store');\n  await expect(newTab.getByRole('heading')).toHaveText('Help Center');\n\n  expect(context.pages()).toHaveLength(2);\n  await newTab.close();\n  await page.bringToFront(); // continue on the original tab\n  await expect(page).toHaveTitle(/Widgets/);\n});"
+      },
       "qa": [
         {
           "q": "How do you handle a new tab?",
@@ -741,6 +816,11 @@
         }
       ],
       "video": null,
+      "snippet": {
+        "file": "tests/15-emulation-clock.spec.ts",
+        "lang": "ts",
+        "code": "test('has a phone sized viewport and touch', async ({ page, isMobile, browserName }) => {\n  // Pixel 7 is an Android (Chromium) device. Firefox does not support isMobile,\n  // and WebKit's touch emulation on Linux is unreliable, so we only run it on Chromium.\n  // For Safari on iPhone use devices['iPhone 15'] in a WebKit project instead.\n  test.skip(browserName !== 'chromium', 'Android device emulation is Chromium only here');\n  await page.goto('/shop.html');\n  const size = page.viewportSize()!;\n  expect(size.width).toBeLessThan(500);\n  expect(isMobile).toBe(true);\n  // tap() needs hasTouch: true\n  await page.getByTestId('product-card').first().getByRole('button').tap();\n  await expect(page.getByTestId('cart-count')).toHaveText('1');\n});"
+      },
       "qa": [
         {
           "q": "How do you test mobile?",
@@ -777,6 +857,11 @@
         }
       ],
       "video": null,
+      "snippet": {
+        "file": ".github/workflows/playwright.yml",
+        "lang": "yaml",
+        "code": "name: Playwright Tests\n\non:\n  push:\n    branches: [main]\n  pull_request:\n    branches: [main]\n  workflow_dispatch: # allows a manual run from the Actions tab\n\njobs:\n  test:\n    timeout-minutes: 30\n    runs-on: ubuntu-latest\n    strategy:\n      fail-fast: false\n      matrix:\n        shardIndex: [1, 2]\n        shardTotal: [2]\n    steps:\n      - uses: actions/checkout@v4\n\n      - uses: actions/setup-node@v4\n        with:\n          node-version: 22\n          cache: npm\n\n      - name: Install dependencies\n        run: npm ci"
+      },
       "qa": [
         {
           "q": "How do you run Playwright in CI?",

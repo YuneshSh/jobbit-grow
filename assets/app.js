@@ -2,16 +2,41 @@
 // Topics live in /topics/*.json and are listed in /topics/index.json.
 
 const app = document.getElementById('app');
+const root = document.documentElement;
 const JSPDF_URL = 'assets/vendor/jspdf.umd.min.js'; // jsPDF 2.5.2 (MIT), loaded only when a PDF is requested
 
-// ---------- storage (per browser, per topic) ----------
+// ---------- safe storage ----------
+const ls = {
+  get(k, d = null) { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch {} },
+  del(k) { try { localStorage.removeItem(k); } catch {} },
+};
 const key = (topicId) => `grow:v1:${topicId}`;
 function load(topicId) {
-  try { return { done: {}, answers: {}, ...JSON.parse(localStorage.getItem(key(topicId)) || '{}') }; }
-  catch { return { done: {}, answers: {} }; }
+  try { return { done: {}, answers: {}, last: null, ...JSON.parse(ls.get(key(topicId), '{}')) }; }
+  catch { return { done: {}, answers: {}, last: null }; }
 }
-function save(topicId, state) {
-  try { localStorage.setItem(key(topicId), JSON.stringify(state)); } catch { /* private mode: keep in memory */ }
+const save = (topicId, state) => ls.set(key(topicId), JSON.stringify(state));
+
+// ---------- streaks: one entry per local day with study activity ----------
+const today = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+function activityDays() { try { return JSON.parse(ls.get('grow:activity', '[]')); } catch { return []; } }
+function logActivity() {
+  const days = activityDays(); const t = today();
+  if (!days.includes(t)) { days.push(t); ls.set('grow:activity', JSON.stringify(days.slice(-400))); }
+}
+function streak() {
+  const set = new Set(activityDays());
+  const d = new Date(); let n = 0;
+  const studiedToday = set.has(today(d));
+  if (!studiedToday) d.setDate(d.getDate() - 1); // streak still alive until the day ends
+  while (set.has(today(d))) { n++; d.setDate(d.getDate() - 1); }
+  return { n, studiedToday };
+}
+const FLAME = '<svg class="flame" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8.6 1.2c.3 2.1-.6 3.3-1.6 4.4-1 1.1-2 2.2-2 4a3 3 0 0 0 6 0c0-.9-.3-1.6-.7-2.3 1.4.6 2.4 2 2.4 3.6A4.7 4.7 0 0 1 8 15.5 4.9 4.9 0 0 1 3 10.6C3 6.4 7.5 5.2 8.6 1.2Z"/></svg>';
+function streakHTML() {
+  const s = streak();
+  return `<span class="streak ${s.studiedToday ? 'today' : ''}" title="${s.studiedToday ? 'You studied today' : 'Answer a question today to keep your streak'}">${FLAME}<b>${s.n}-day</b> streak${s.studiedToday ? ' · today ✓' : ''}</span>`;
 }
 
 // ---------- grading hook (not active yet) ----------
@@ -31,12 +56,36 @@ const md = (s) => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*(
 const plain = (s) => String(s).replace(/`([^`]+)`/g, '$1').replace(/\*\*([^*]+)\*\*/g, '$1');
 const bullets = (a) => (Array.isArray(a) ? a : [a]);
 const ulHTML = (a) => `<ul>${bullets(a).map((b) => `<li>${md(b)}</li>`).join('')}</ul>`;
-const ICON_COPY = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>';
-const CHEV = '<svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>';
+const words = (s) => String(s || '').split(/\s+/).filter(Boolean).length;
+const ICON_COPY = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>';
 const cache = {};
-async function getJSON(path) {
+function getJSON(path) {
   if (!cache[path]) cache[path] = fetch(path).then((r) => { if (!r.ok) throw new Error(path); return r.json(); });
   return cache[path];
+}
+
+// Reading-time estimate: reading at ~200 wpm, plus ~1 minute to write each answer and ~1 per 15 lines of code.
+function minutes(it) {
+  const w = words(it.summary) + it.qa.reduce((n, q) => n + words(q.q) + bullets(q.a).reduce((m, b) => m + words(b), 0), 0);
+  const code = it.snippet ? it.snippet.code.split('\n').length / 15 : 0;
+  return Math.max(2, Math.round(w / 200 + it.qa.length + code));
+}
+const fmtMin = (m) => (m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min`);
+
+// Tiny syntax highlighter for TypeScript and YAML snippets (no dependencies).
+function highlight(code, lang) {
+  const re = lang === 'yaml'
+    ? /(#.*$)|("(?:[^"\\\n]|\\.)*"|'[^'\n]*')|(^[ \t]*-?[ \t]*[\w.-]+(?=:))|\b(\d+)\b/gm
+    : /(\/\/.*$|\/\*[\s\S]*?\*\/)|(`(?:[^`\\]|\\.)*`|'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*")|\b(import|from|export|const|let|var|await|async|return|if|else|for|of|in|new|function|true|false|null|undefined|typeof|default|type|interface|extends)\b|\b(\d+(?:\.\d+)?)\b|([A-Za-z_$][\w$]*)(?=\s*\()/gm;
+  const cls = lang === 'yaml' ? ['com', 'str', 'key', 'num'] : ['com', 'str', 'kw', 'num', 'fn'];
+  let out = '', last = 0, m;
+  while ((m = re.exec(code))) {
+    if (!m[0]) { re.lastIndex++; continue; }
+    const g = m.slice(1).findIndex((x) => x !== undefined);
+    out += esc(code.slice(last, m.index)) + `<span class="tk-${cls[g]}">${esc(m[0])}</span>`;
+    last = m.index + m[0].length;
+  }
+  return out + esc(code.slice(last));
 }
 
 let toastTimer;
@@ -45,7 +94,6 @@ function toast(msg) {
   t.textContent = msg; t.classList.add('show');
   clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
 }
-
 async function copyText(text, btn) {
   try { await navigator.clipboard.writeText(text); }
   catch {
@@ -58,156 +106,260 @@ async function copyText(text, btn) {
     setTimeout(() => { btn.classList.remove('ok'); btn.lastChild.textContent = 'Copy'; }, 1500);
   }
 }
-const copyBtn = (kind, qid, disabled) =>
-  `<button class="copy" type="button" data-copy="${kind}" data-qid="${qid}" ${disabled ? 'disabled' : ''} aria-label="Copy ${kind === 'mine' ? 'your answer' : 'model answer'}">${ICON_COPY}<span>Copy</span></button>`;
+const copyBtn = (kind, ref, disabled = false, label = 'Copy') =>
+  `<button class="copy" type="button" data-copy="${kind}" data-ref="${ref}" ${disabled ? 'disabled' : ''} aria-label="${label} ${kind === 'mine' ? 'your answer' : kind === 'model' ? 'model answer' : 'code'}">${ICON_COPY}<span>Copy</span></button>`;
 
 function stats(topic, state) {
   const items = topic.items.length;
   const done = topic.items.filter((i) => state.done[i.id]).length;
   const qs = topic.items.reduce((n, i) => n + i.qa.length, 0);
   const answered = topic.items.reduce((n, i) => n + i.qa.filter((q) => state.answers[q.id]?.revealed).length, 0);
-  return { items, done, qs, answered, pct: items ? Math.round((done / items) * 100) : 0 };
+  const left = topic.items.filter((i) => !state.done[i.id]).reduce((n, i) => n + minutes(i), 0);
+  return { items, done, qs, answered, left, pct: items ? Math.round((done / items) * 100) : 0 };
 }
-const R = 27, C = 2 * Math.PI * R;
-function meterHTML(s) {
-  return `<div class="meter" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${s.pct}" aria-label="Progress">
-      <svg class="ring" viewBox="0 0 64 64">
-        <circle class="t" cx="32" cy="32" r="${R}"/><circle class="f" cx="32" cy="32" r="${R}" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - s.pct / 100)}"/>
-        <text x="32" y="37" text-anchor="middle">${s.pct}%</text></svg>
-      <div><b>${s.done} of ${s.items} lessons done</b><small>${s.answered} of ${s.qs} questions answered</small></div>
-    </div>
-    <div class="bar"><i style="width:${s.qs ? (s.answered / s.qs) * 100 : 0}%"></i></div>`;
+function progHTML(s) {
+  return `<div class="prog" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${s.pct}" aria-label="Lessons completed">
+    <div class="row"><span><b>${s.done}/${s.items}</b> lessons</span><span>${s.pct}%</span></div>
+    <div class="bar"><i style="width:${s.pct}%"></i></div>
+    <div class="row"><span><b>${s.answered}/${s.qs}</b> questions</span><span>${s.left ? `≈ ${fmtMin(s.left)} left` : 'All done 🎉'}</span></div>
+  </div>`;
 }
 
-// ---------- interactions shared by all views ----------
-function enhance() {
-  const io = 'IntersectionObserver' in window
-    ? new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: 0.08 })
-    : null;
-  app.querySelectorAll('.rv').forEach((el, i) => {
-    el.style.transitionDelay = `${Math.min(i, 8) * 40}ms`;
-    io ? io.observe(el) : el.classList.add('in');
-  });
+// ---------- global UI: theme, font size, sticky nav, help ----------
+const LOOKS = ['light', 'sepia', 'dark'];
+function setLook(look) {
+  root.setAttribute('data-look', look); ls.set('grow-look', look);
+  document.querySelectorAll('.looks [data-look]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.look === look)));
 }
-document.addEventListener('pointermove', (e) => {
-  const c = e.target.closest?.('.card'); if (!c) return;
-  const r = c.getBoundingClientRect();
-  c.style.setProperty('--x', `${e.clientX - r.left}px`); c.style.setProperty('--y', `${e.clientY - r.top}px`);
-}, { passive: true });
+setLook(root.getAttribute('data-look') || 'light');
+document.querySelector('.looks').addEventListener('click', (e) => { const b = e.target.closest('[data-look]'); if (b) setLook(b.dataset.look); });
 
-// theme toggle + sticky header (same behaviour as jobbit.me)
-document.querySelector('.theme').addEventListener('click', () => {
-  const root = document.documentElement;
-  const dark = root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
-  root.dataset.theme = dark ? 'light' : 'dark';
-  try { localStorage.setItem('grow-theme', root.dataset.theme); } catch {}
-});
-const hdr = document.getElementById('hdr');
-const onScroll = () => hdr.classList.toggle('stuck', scrollY > 8);
+function setFont(delta) {
+  const cur = parseFloat(getComputedStyle(root).getPropertyValue('--fs')) || 18;
+  const next = Math.min(23, Math.max(15, cur + delta));
+  root.style.setProperty('--fs', `${next}px`); ls.set('grow-fs', String(next));
+  toast(`Text size ${next}px`);
+}
+document.querySelector('.fsz').addEventListener('click', (e) => { const b = e.target.closest('[data-fs]'); if (b) setFont(Number(b.dataset.fs)); });
+
+const help = document.getElementById('help');
+document.querySelector('[data-help]').addEventListener('click', () => help.showModal());
+
+const nav = document.getElementById('top');
+const onScroll = () => nav.classList.toggle('scrolled', scrollY > 8);
 addEventListener('scroll', onScroll, { passive: true }); onScroll();
 
-// ---------- views ----------
+function reveal() {
+  const io = 'IntersectionObserver' in window
+    ? new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: 0.06 })
+    : null;
+  app.querySelectorAll('.rv').forEach((el, i) => { el.style.transitionDelay = `${Math.min(i, 6) * 50}ms`; io ? io.observe(el) : el.classList.add('in'); });
+}
+
+// The active view can register keyboard handlers.
+let view = {};
+document.addEventListener('keydown', (e) => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  const typing = e.target.closest('input, textarea, select, [contenteditable]');
+  if (e.key === 'Escape') { if (typing) e.target.blur(); view.escape?.(); return; }
+  if (typing) return;
+  if (e.key === '?') { e.preventDefault(); help.open ? help.close() : help.showModal(); return; }
+  if (e.key === 't') { setLook(LOOKS[(LOOKS.indexOf(root.getAttribute('data-look')) + 1) % LOOKS.length]); return; }
+  if (e.key === '+' || e.key === '=') { setFont(1); return; }
+  if (e.key === '-' || e.key === '_') { setFont(-1); return; }
+  const fn = { '/': view.search, j: view.next, k: view.prev, r: view.reading, c: view.resume }[e.key];
+  if (fn) { e.preventDefault(); fn(); }
+});
+
+// ---------- home ----------
 async function home() {
+  view = {};
+  document.body.classList.remove('reading');
   document.title = 'Grow by jobbit.me · Free career training';
   const { topics } = await getJSON('topics/index.json');
   const live = topics.filter((t) => t.status === 'live');
   const loaded = await Promise.all(live.map((t) => getJSON(`topics/${t.id}.json`)));
-  const totals = loaded.reduce((a, t) => ({ l: a.l + t.items.length, q: a.q + t.items.reduce((n, i) => n + i.qa.length, 0) }), { l: 0, q: 0 });
+  const lessons = loaded.reduce((n, t) => n + t.items.length, 0);
+  const qs = loaded.reduce((n, t) => n + t.items.reduce((m, i) => m + i.qa.length, 0), 0);
 
   const cards = topics.map((t) => {
-    if (t.status !== 'live') {
-      return `<div class="card soon rv"><div class="ic">${esc(t.icon || t.title[0])}</div><h3>${esc(t.title)}</h3><p>${esc(t.tagline)}</p><p style="margin-top:14px"><span class="chip soon">Coming soon</span></p></div>`;
-    }
-    const topic = loaded[live.indexOf(t)];
-    return `<a class="card rv" href="#/t/${t.id}">
-      <div style="display:flex;justify-content:space-between;align-items:center"><div class="ic">${esc(t.icon || t.title[0])}</div><span class="chip">${esc(t.level || 'Live')}</span></div>
+    if (t.status !== 'live') return `<div class="card soon rv"><span class="kicker">COMING SOON</span><h3>${esc(t.title)}</h3><p>${esc(t.tagline)}</p></div>`;
+    const topic = loaded[live.indexOf(t)]; const st = load(t.id); const s = stats(topic, st);
+    const resume = st.last && topic.items.find((i) => i.id === st.last);
+    return `<a class="card rv" href="#/t/${t.id}${resume ? '/' + resume.id : ''}">
+      <span class="kicker">${esc((t.level || 'Topic').toUpperCase())}</span>
       <h3>${esc(t.title)}</h3><p>${esc(t.tagline)}</p>
-      <div style="margin-top:20px">${meterHTML(stats(topic, load(t.id)))}</div>
-      <span class="go">Start learning →</span></a>`;
+      <div class="tags"><span class="tag">${topic.items.length} lessons</span><span class="tag">${s.qs} questions</span><span class="tag">≈ ${fmtMin(topic.items.reduce((n, i) => n + minutes(i), 0))}</span></div>
+      ${progHTML(s)}
+      <span class="go">${resume ? `Continue: ${esc(resume.title)}` : 'Start learning'}</span></a>`;
   }).join('');
 
-  app.innerHTML = `
+  app.innerHTML = `<div class="wrap">
     <section class="hero">
-      <span class="eyebrow rv"><i></i> Free career training by jobbit.me</span>
-      <h1 class="rv">Learn it. Practise it. <span class="grad">Get hired.</span></h1>
-      <p class="lede rv">Pick a skill and work through real code, short videos and interview questions. Answer in your own words first, then compare with the model answer.</p>
+      <div class="eyebrow rv"><i></i>Free career training · grow.jobbit.me</div>
+      <h1 class="rv"><span>Learn it.</span><span class="ghost">Practise it.</span><span class="acc">Get hired.</span></h1>
+      <p class="lead rv">Pick a skill and work through <b>real code</b>, <b>short videos</b> and <b>interview questions</b>. Answer in your own words first, then compare with the model answer.</p>
       <div class="stats rv">
-        <div class="stat"><b>${live.length}</b><span>Topics</span></div>
-        <div class="stat"><b>${totals.l}</b><span>Lessons</span></div>
-        <div class="stat"><b>${totals.q}</b><span>Interview Qs</span></div>
+        <div class="stat"><b>${live.length}</b><span>topics</span></div>
+        <div class="stat"><b>${lessons}</b><span>lessons</span></div>
+        <div class="stat"><b>${qs}</b><span>interview questions</span></div>
+        <div class="stat"><b>${streak().n}</b><span>day streak</span></div>
       </div>
     </section>
-    <section>
-      <p class="kicker rv">Topics</p>
-      <h2 class="rv">What do you want to grow in?</h2>
-      <p class="muted rv" style="margin:0 0 24px">More topics are on the way.</p>
-      <div class="grid">${cards}</div>
-    </section>`;
-  enhance();
+    <div class="section-h"><div><div class="eyebrow rv"><i></i>Topics</div><h2 class="rv">What do you want to grow in?</h2></div>${streakHTML()}</div>
+    <div class="grid">${cards}</div></div>`;
+  reveal();
 }
 
-async function topicView(id) {
+// ---------- topic ----------
+async function topicView(id, jumpTo) {
   let topic;
-  try { topic = await getJSON(`topics/${id}.json`); } catch { app.innerHTML = '<p style="padding:80px 0">Topic not found. <a href="#/">Back to topics</a></p>'; return; }
+  try { topic = await getJSON(`topics/${id}.json`); } catch { app.innerHTML = '<div class="wrap"><p style="padding:140px 0">Topic not found. <a href="#/">Back to topics</a></p></div>'; return; }
   document.title = `${topic.title} · Grow by jobbit.me`;
   const state = load(id);
-  const openId = sessionStorage.getItem(`grow:open:${id}`);
-  const allQ = topic.items.flatMap((i) => i.qa);
-  let filter = 'all';
+  const items = topic.items;
+  const allQ = items.flatMap((i) => i.qa.map((q) => ({ ...q, lesson: i })));
+  const idx = (lid) => items.findIndex((i) => i.id === lid);
+  let current = jumpTo && idx(jumpTo) >= 0 ? jumpTo : (state.last && idx(state.last) >= 0 ? state.last : items[0].id);
+  let reading = ls.get('grow-reading') === '1';
+  const label = (it) => (it.id === 'intro' ? 'START' : `LESSON ${it.id}`);
+  const answeredIn = (it) => it.qa.filter((q) => state.answers[q.id]?.revealed).length;
 
-  const lessonMeta = (it) => {
-    const n = it.qa.filter((q) => state.answers[q.id]?.revealed).length;
-    return it.qa.length ? `${n}/${it.qa.length} answered` : '';
-  };
-  const lessonHTML = (it) => `
-    <details class="card lesson rv ${state.done[it.id] ? 'done' : ''}" data-item="${it.id}" ${openId === it.id ? 'open' : ''}>
-      <summary>
-        <span class="no">${it.id === 'intro' ? '★' : esc(it.id)}</span>
-        <h3>${esc(it.title)}</h3>
-        <span class="meta" data-meta="${it.id}">${lessonMeta(it)}</span>
-        <span style="display:flex;gap:10px;align-items:center"><span class="tick" aria-label="${state.done[it.id] ? 'Completed' : 'Not completed'}">${state.done[it.id] ? '✓' : ''}</span>${CHEV}</span>
-      </summary>
-      <div class="body">
-        <p class="sum">${md(it.summary)}</p>
-        <div class="links">
-          ${it.code.map((c) => `<a class="btn ghost sm" href="${esc(c.url)}" target="_blank" rel="noopener"><code>{ }</code> ${esc(c.label)}</a>`).join('')}
-          ${it.video ? `<a class="btn sm" href="${esc(it.video)}" target="_blank" rel="noopener">▶ Watch video</a>` : `<span class="btn ghost sm off" title="The video is being made">▶ Video coming soon</span>`}
+  const outlineHTML = () => items.map((it) => `<li><a href="#/t/${id}/${it.id}" data-go="${it.id}" class="${state.done[it.id] ? 'done' : ''} ${it.id === current ? 'cur' : ''}">
+      <span class="n">${it.id === 'intro' ? '★' : esc(it.id)}</span><span>${esc(it.title)}</span><span class="tm">${minutes(it)}m</span></a></li>`).join('');
+
+  const codeHTML = (it) => it.snippet ? `<figure class="code">
+      <div class="code-h"><a href="${esc(topic.repo)}/blob/main/${esc(it.snippet.file)}" target="_blank" rel="noopener">${esc(it.snippet.file)}</a>${copyBtn('code', it.id)}</div>
+      <pre><code>${highlight(it.snippet.code, it.snippet.lang)}</code></pre></figure>` : '';
+
+  const lessonHTML = (it, i) => `
+    <article class="lesson ${state.done[it.id] ? 'done' : ''} ${it.id === current ? 'current' : ''}" id="l-${it.id}" data-lesson="${it.id}">
+      <div class="lesson-h">
+        <div class="kicker">${label(it)} <span>≈ ${minutes(it)} min</span> <span data-count="${it.id}">${it.qa.length ? `${answeredIn(it)}/${it.qa.length} answered` : ''}</span></div>
+        <span class="done-badge">${state.done[it.id] ? '✓ done' : 'to do'}</span>
+      </div>
+      <h2>${esc(it.title)}</h2>
+      <p class="sum">${md(it.summary)}</p>
+      <div class="links">
+        ${it.code.map((c) => `<a class="btn sm" href="${esc(c.url)}" target="_blank" rel="noopener"><span class="mono">{ }</span>${esc(c.label)}</a>`).join('')}
+        ${it.video ? `<a class="btn sm primary" href="${esc(it.video)}" target="_blank" rel="noopener">▶ Watch video</a>` : '<span class="btn sm off" title="The video is being made">▶ Video coming soon</span>'}
+      </div>
+      ${codeHTML(it)}
+      ${it.qa.length ? `<p class="qs-h">Interview questions</p>${it.qa.map((q, n) => qHTML(q, state.answers[q.id], n + 1)).join('')}` : ''}
+      <div class="lesson-foot">
+        <button class="btn ${state.done[it.id] ? '' : 'primary'}" data-toggle="${it.id}">${state.done[it.id] ? 'Mark as not done' : '✓ Mark lesson complete'}</button>
+      </div>
+      <div class="pager">
+        ${i > 0 ? `<button class="btn sm" data-go="${items[i - 1].id}">← ${esc(items[i - 1].title)}</button>` : '<span></span>'}
+        ${i < items.length - 1 ? `<button class="btn sm" data-go="${items[i + 1].id}">${esc(items[i + 1].title)} →</button>` : ''}
+      </div>
+    </article>`;
+
+  app.innerHTML = `<div class="wrap topic">
+    <aside class="side" aria-label="Lesson outline">
+      <a class="back" href="#/">← all topics</a>
+      <div class="side-card"><div id="prog">${progHTML(stats(topic, state))}</div><div id="streak">${streakHTML()}</div></div>
+      <button class="btn sm side-toggle" data-side aria-expanded="false">☰ Outline &amp; search</button>
+      <div class="collapsible">
+        <div class="search"><input id="search" type="search" placeholder="Search lessons and questions" aria-label="Search lessons and questions" autocomplete="off"><kbd>/</kbd></div>
+        <div class="results" id="results" hidden></div>
+        <ul class="outline" id="outline">${outlineHTML()}</ul>
+      </div>
+    </aside>
+    <div class="main">
+      <div class="reading-bar"><span class="mono muted" id="rpos"></span><button class="btn sm" data-reading>Exit reading mode</button></div>
+      <header class="topic-head">
+        <div class="eyebrow rv"><i></i>Topic · ${items.length} lessons</div>
+        <h1 class="rv">${esc(topic.title)}</h1>
+        <p class="lead rv">${esc(topic.tagline)} All code lives in <a href="${esc(topic.repo)}" target="_blank" rel="noopener">${esc(topic.repo.replace('https://github.com/', ''))}</a>.</p>
+        <div class="toolbar rv">
+          <button class="btn primary" data-resume>Continue: <span id="resume-title"></span></button>
+          <button class="btn" data-reading aria-pressed="false">Reading mode</button>
+          <button class="btn sm" data-dl="html">⬇ Q&amp;A HTML</button>
+          <button class="btn sm" data-dl="pdf">⬇ Q&amp;A PDF</button>
+          <button class="btn sm" data-reset>Reset</button>
         </div>
-        ${it.qa.map((q, n) => qHTML(q, state.answers[q.id], n + 1)).join('')}
-        <div class="lesson-foot"><button class="btn ${state.done[it.id] ? 'ghost' : ''} sm" data-toggle="${it.id}">${state.done[it.id] ? 'Mark as not done' : '✓ Mark lesson complete'}</button></div>
-      </div>
-    </details>`;
+      </header>
+      ${items.map(lessonHTML).join('')}
+    </div></div>`;
+  reveal();
 
-  app.innerHTML = `<a class="back" href="#/">← All topics</a>
-    <section class="topic-head">
-      <div>
-        <p class="kicker rv">Topic</p>
-        <h1 class="rv"><span class="grad">${esc(topic.title)}</span></h1>
-        <p class="lede rv">${esc(topic.tagline)} All code lives in <a href="${esc(topic.repo)}" target="_blank" rel="noopener">${esc(topic.repo.replace('https://github.com/', ''))}</a>.</p>
-      </div>
-      <div class="card rv" id="prog">${meterHTML(stats(topic, state))}</div>
-    </section>
-    <div class="toolbar rv">
-      <div class="filter" role="group" aria-label="Show lessons">
-        <button aria-pressed="true" data-filter="all">All</button><button aria-pressed="false" data-filter="todo">To do</button><button aria-pressed="false" data-filter="done">Done</button>
-      </div>
-      <span class="sp"></span>
-      <button class="btn ghost sm" data-dl="html">⬇ Q&A as HTML</button>
-      <button class="btn ghost sm" data-dl="pdf">⬇ Q&A as PDF</button>
-      <button class="btn ghost sm" data-reset>Reset</button>
-    </div>
-    <div id="lessons">${topic.items.map(lessonHTML).join('')}</div>`;
-  enhance();
+  const $ = (s) => app.querySelector(s);
+  const refreshSide = () => { $('#prog').innerHTML = progHTML(stats(topic, state)); $('#streak').innerHTML = streakHTML(); };
+  const nextTodo = () => items.find((i) => !state.done[i.id] && idx(i.id) >= idx(current)) || items.find((i) => !state.done[i.id]) || items[idx(current)];
+  const setCurrent = (lid) => {
+    current = lid; state.last = lid; save(id, state);
+    app.querySelectorAll('.outline a').forEach((a) => a.classList.toggle('cur', a.dataset.go === lid));
+    app.querySelectorAll('.lesson').forEach((l) => l.classList.toggle('current', l.dataset.lesson === lid));
+    $('#rpos').textContent = `${idx(lid) + 1} / ${items.length} · ${items[idx(lid)].title}`;
+    $('#resume-title').textContent = nextTodo().title;
+    history.replaceState(null, '', `#/t/${id}/${lid}`);
+  };
+  let quietUntil = 0; // ignore scroll-tracking while we scroll programmatically
+  const goTo = (lid, smooth = true) => {
+    if (idx(lid) < 0) return;
+    quietUntil = Date.now() + 1200;
+    setCurrent(lid);
+    const el = $(`#l-${lid}`);
+    if (reading) window.scrollTo({ top: 0, behavior: 'instant' });
+    else el.scrollIntoView({ behavior: smooth ? 'smooth' : 'instant', block: 'start' });
+    $('.side')?.classList.remove('open');
+  };
+  const setReading = (on) => {
+    reading = on; ls.set('grow-reading', on ? '1' : '0');
+    document.body.classList.toggle('reading', on);
+    app.querySelectorAll('[data-reading][aria-pressed]').forEach((b) => b.setAttribute('aria-pressed', String(on)));
+    goTo(current, false);
+  };
 
-  const refresh = () => { document.getElementById('prog').innerHTML = meterHTML(stats(topic, state)); };
-  const applyFilter = () => app.querySelectorAll('details.lesson').forEach((d) => {
-    const done = !!state.done[d.dataset.item];
-    d.hidden = (filter === 'done' && !done) || (filter === 'todo' && done);
+  // Track the lesson in view (not in reading mode) to drive the outline and "continue".
+  const io = new IntersectionObserver((es) => {
+    if (reading || Date.now() < quietUntil) return;
+    const vis = es.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
+    if (vis && vis.target.dataset.lesson !== current) setCurrent(vis.target.dataset.lesson);
+  }, { rootMargin: '-20% 0px -70% 0px' });
+  app.querySelectorAll('.lesson').forEach((l) => io.observe(l));
+
+  // Search
+  const input = $('#search'), results = $('#results'), outline = $('#outline');
+  let sel = 0;
+  const runSearch = () => {
+    const q = input.value.trim().toLowerCase();
+    if (q.length < 2) { results.hidden = true; outline.hidden = false; return; }
+    const hit = (s) => String(s).toLowerCase().includes(q);
+    const mark = (s) => esc(plain(s)).replace(new RegExp(`(${q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'ig'), '<mark>$1</mark>');
+    const found = [
+      ...items.filter((i) => hit(i.title) || hit(i.summary)).map((i) => ({ go: i.id, q: '', small: label(i), text: i.title })),
+      ...allQ.filter((x) => hit(x.q) || bullets(x.a).some(hit)).map((x) => ({ go: x.lesson.id, q: x.id, small: `${label(x.lesson)} · question`, text: x.q })),
+    ].slice(0, 14);
+    sel = 0; outline.hidden = true; results.hidden = false;
+    results.innerHTML = found.length
+      ? found.map((f, n) => `<a href="#" data-go="${f.go}" data-q="${f.q}" class="${n === 0 ? 'sel' : ''}"><small>${esc(f.small)}</small>${mark(f.text)}</a>`).join('')
+      : '<p class="none">No matches. Try another word.</p>';
+  };
+  const openResult = (a) => {
+    if (!a) return;
+    goTo(a.dataset.go);
+    if (a.dataset.q) setTimeout(() => { const b = $(`.q[data-qbox="${a.dataset.q}"]`); if (b) { b.scrollIntoView({ behavior: 'smooth', block: 'center' }); b.classList.remove('flash'); void b.offsetWidth; b.classList.add('flash'); } }, reading ? 50 : 450);
+  };
+  input.addEventListener('input', runSearch);
+  input.addEventListener('keydown', (e) => {
+    const links = [...results.querySelectorAll('a')];
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault(); if (!links.length) return;
+      sel = (sel + (e.key === 'ArrowDown' ? 1 : -1) + links.length) % links.length;
+      links.forEach((l, n) => l.classList.toggle('sel', n === sel));
+    } else if (e.key === 'Enter') { e.preventDefault(); openResult(links[sel]); }
   });
 
-  app.querySelectorAll('details.lesson').forEach((d) => d.addEventListener('toggle', () => {
-    if (d.open) sessionStorage.setItem(`grow:open:${id}`, d.dataset.item);
-  }));
+  view = {
+    search: () => { $('.side').classList.add('open'); input.focus(); input.select(); },
+    next: () => { const i = idx(current); if (i < items.length - 1) goTo(items[i + 1].id); },
+    prev: () => { const i = idx(current); if (i > 0) goTo(items[i - 1].id); },
+    reading: () => setReading(!reading),
+    resume: () => goTo(nextTodo().id),
+    escape: () => { if (input.value) { input.value = ''; runSearch(); } else if (reading) setReading(false); },
+  };
 
   app.oninput = (e) => {
     const ta = e.target.closest('textarea[data-q]'); if (!ta) return;
@@ -220,75 +372,79 @@ async function topicView(id) {
   };
 
   app.onclick = async (e) => {
-    const t = e.target.closest('button'); if (!t) return;
+    const t = e.target.closest('button, a[data-go]'); if (!t) return;
+    if (t.dataset.go) { e.preventDefault(); if (t.closest('#results')) openResult(t); else goTo(t.dataset.go); return; }
     if (t.dataset.copy) {
-      const qid = t.dataset.qid;
-      const q = allQ.find((x) => x.id === qid);
-      const text = t.dataset.copy === 'mine' ? (state.answers[qid]?.text || '') : bullets(q.a).map((b) => `• ${plain(b)}`).join('\n');
-      if (text.trim()) { await copyText(text, t); }
+      const ref = t.dataset.ref; let text = '';
+      if (t.dataset.copy === 'code') text = items[idx(ref)].snippet.code;
+      else if (t.dataset.copy === 'mine') text = state.answers[ref]?.text || '';
+      else text = bullets(allQ.find((x) => x.id === ref).a).map((b) => `• ${plain(b)}`).join('\n');
+      if (text.trim()) await copyText(text, t);
     } else if (t.dataset.reveal) {
-      const qid = t.dataset.reveal;
-      const a = state.answers[qid];
+      const qid = t.dataset.reveal; const a = state.answers[qid];
       if (!a?.text?.trim()) return;
-      a.revealed = true; save(id, state);
+      a.revealed = true; save(id, state); logActivity();
       const q = allQ.find((x) => x.id === qid);
-      const box = t.closest('.q');
-      box.outerHTML = qHTML(q, a, box.dataset.n);
-      refresh();
-      const it = topic.items.find((i) => i.qa.includes(q));
-      app.querySelector(`[data-meta="${it.id}"]`).textContent = lessonMeta(it);
+      const box = t.closest('.q'); box.outerHTML = qHTML(q, a, box.dataset.n);
+      $(`[data-count="${q.lesson.id}"]`).textContent = `${answeredIn(q.lesson)}/${q.lesson.qa.length} answered`;
+      refreshSide();
       const graded = await gradeAnswer({ topic: id, questionId: qid, question: q.q, modelAnswer: bullets(q.a).join(' '), answer: a.text });
-      if (graded) { a.grade = graded; save(id, state); const b = app.querySelector(`.q[data-qbox="${qid}"]`); b.outerHTML = qHTML(q, a, b.dataset.n); }
+      if (graded) { a.grade = graded; save(id, state); const b = $(`.q[data-qbox="${qid}"]`); b.outerHTML = qHTML(q, a, b.dataset.n); }
     } else if (t.dataset.toggle) {
-      const iid = t.dataset.toggle;
-      state.done[iid] = !state.done[iid]; if (!state.done[iid]) delete state.done[iid];
+      const lid = t.dataset.toggle;
+      state.done[lid] = !state.done[lid]; if (!state.done[lid]) delete state.done[lid];
       save(id, state);
-      const d = t.closest('details');
-      d.classList.toggle('done', !!state.done[iid]);
-      d.querySelector('.tick').textContent = state.done[iid] ? '✓' : '';
-      t.textContent = state.done[iid] ? 'Mark as not done' : '✓ Mark lesson complete';
-      t.classList.toggle('ghost', !!state.done[iid]);
-      refresh();
-      if (state.done[iid]) {
+      const art = $(`#l-${lid}`);
+      art.classList.toggle('done', !!state.done[lid]);
+      art.querySelector('.done-badge').textContent = state.done[lid] ? '✓ done' : 'to do';
+      t.textContent = state.done[lid] ? 'Mark as not done' : '✓ Mark lesson complete';
+      t.classList.toggle('primary', !state.done[lid]);
+      outline.querySelector(`[data-go="${lid}"]`).classList.toggle('done', !!state.done[lid]);
+      if (state.done[lid]) {
+        logActivity();
         const s = stats(topic, state);
         toast(s.done === s.items ? `🎉 You finished ${topic.title}!` : `Nice! ${s.done} of ${s.items} lessons done`);
-        // close this lesson and open the next unfinished one
-        const next = [...app.querySelectorAll('details.lesson')].find((x) => !state.done[x.dataset.item] && x.compareDocumentPosition(d) & Node.DOCUMENT_POSITION_PRECEDING);
-        d.open = false;
-        if (next) { next.open = true; setTimeout(() => next.scrollIntoView({ behavior: 'smooth', block: 'start' }), 120); }
+        const i = idx(lid); if (i < items.length - 1) setTimeout(() => goTo(items[i + 1].id), 500);
       }
-      applyFilter();
-    } else if (t.dataset.filter) {
-      filter = t.dataset.filter;
-      app.querySelectorAll('[data-filter]').forEach((b) => b.setAttribute('aria-pressed', String(b === t)));
-      applyFilter();
-    } else if (t.dataset.dl === 'html') {
-      downloadHTML(topic, state); toast('Downloaded HTML');
+      refreshSide(); $('#resume-title').textContent = nextTodo().title;
+    } else if (t.hasAttribute('data-resume')) { view.resume();
+    } else if (t.hasAttribute('data-reading')) { setReading(!reading);
+    } else if (t.hasAttribute('data-side')) {
+      const side = $('.side'); side.classList.toggle('open'); t.setAttribute('aria-expanded', String(side.classList.contains('open')));
+    } else if (t.dataset.dl === 'html') { downloadHTML(topic, state); toast('Downloaded HTML');
     } else if (t.dataset.dl === 'pdf') {
-      t.disabled = true; const label = t.textContent; t.textContent = 'Preparing…';
+      t.disabled = true; const lbl = t.textContent; t.textContent = 'Preparing…';
       try { await downloadPDF(topic, state); toast('Downloaded PDF'); } catch (err) { console.error(err); toast('Could not create the PDF'); }
-      t.disabled = false; t.textContent = label;
+      t.disabled = false; t.textContent = lbl;
     } else if (t.hasAttribute('data-reset')) {
-      if (t.dataset.armed) { try { localStorage.removeItem(key(id)); } catch {} toast('Progress reset'); topicView(id); return; }
+      if (t.dataset.armed) { ls.del(key(id)); toast('Progress reset'); topicView(id); return; }
       t.dataset.armed = '1'; t.textContent = 'Click again to reset';
       setTimeout(() => { if (t.isConnected) { delete t.dataset.armed; t.textContent = 'Reset'; } }, 3000);
     }
   };
+
+  document.body.classList.toggle('reading', reading);
+  app.querySelectorAll('[data-reading][aria-pressed]').forEach((b) => b.setAttribute('aria-pressed', String(reading)));
+  quietUntil = Date.now() + 1200;
+  setCurrent(current);
+  if (reading) window.scrollTo(0, 0);
+  else if (jumpTo || state.last) requestAnimationFrame(() => $(`#l-${current}`).scrollIntoView({ behavior: 'instant', block: 'start' }));
+  else window.scrollTo(0, 0);
 }
 
 function qHTML(q, a = {}, n = '') {
   const has = !!a.text?.trim();
   return `<div class="q" data-qbox="${q.id}" data-n="${n}">
-    <h4><span class="qn">Q${n}</span><span>${md(q.q)}</span></h4>
+    <h3><span class="qn">Q${n}</span><span>${md(q.q)}</span></h3>
     <div class="box">
       <textarea data-q="${q.id}" placeholder="Type your answer in your own words…" aria-label="Your answer">${esc(a.text || '')}</textarea>
       ${copyBtn('mine', q.id, !has)}
     </div>
     ${a.revealed
-      ? `<div class="answer"><span class="label">Model answer</span>${ulHTML(q.a)}${copyBtn('model', q.id, false)}</div>
+      ? `<div class="answer"><span class="label">Model answer</span>${ulHTML(q.a)}${copyBtn('model', q.id)}</div>
          ${a.grade ? `<div class="answer"><span class="label">Score ${esc(a.grade.score)}/10</span>${md(a.grade.feedback || '')}</div>` : ''}`
       : `<div class="row"><span class="hint">Write your answer first, then compare.</span>
-         <button class="btn sm" data-reveal="${q.id}" ${has ? '' : 'disabled'}>Show model answer</button></div>`}
+         <button class="btn sm primary" data-reveal="${q.id}" ${has ? '' : 'disabled'}>Show model answer</button></div>`}
   </div>`;
 }
 
@@ -310,11 +466,11 @@ function downloadHTML(topic, state) {
     </section>`).join('');
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(topic.title)} interview Q&amp;A · Grow by jobbit.me</title>
-<style>body{font:16px/1.6 system-ui,sans-serif;max-width:820px;margin:0 auto;padding:24px 16px;color:#0f172a;background:#fff}
-h1{margin:0 0 4px;letter-spacing:-.02em}h2{margin:32px 0 4px;border-bottom:2px solid #8b7cff;padding-bottom:4px}h3{font-size:16px;margin:0 0 4px}
-.q{margin:14px 0;padding:0 0 10px;border-bottom:1px solid #e6e3f5}ul{margin:4px 0;padding-left:20px}li::marker{color:#8b7cff}
-code{background:#8b7cff1a;padding:.1em .35em;border-radius:4px;font-size:.9em}
-.links{font-size:14px;color:#5b6478}.mine{background:#f6f5ff;padding:8px 10px;border-radius:8px}a{color:#4f46e5}</style></head>
+<style>body{font:17px/1.7 system-ui,sans-serif;max-width:820px;margin:0 auto;padding:24px 16px;color:#0e100d;background:#fff}
+h1{margin:0 0 4px;letter-spacing:-.02em}h2{margin:32px 0 4px;border-bottom:2px solid #c6f432;padding-bottom:4px}h3{font-size:17px;margin:0 0 4px}
+.q{margin:14px 0;padding:0 0 10px;border-bottom:1px solid #e2e4de}ul{margin:4px 0;padding-left:20px}
+code{background:#f0f2ec;padding:.1em .35em;border-radius:4px;font-size:.9em}
+.links{font-size:14px;color:#596055}.mine{background:#f5f6f2;padding:8px 10px;border-radius:8px}a{color:#4a7300}</style></head>
 <body><h1>${esc(topic.title)}: interview questions &amp; answers</h1><p>From Grow by jobbit.me · <a href="${esc(topic.repo)}">${esc(topic.repo)}</a></p>${body}</body></html>`;
   saveBlob(new Blob([html], { type: 'text/html' }), fileName(topic, 'html'));
 }
@@ -331,7 +487,7 @@ async function downloadPDF(topic, state) {
   const doc = new jsPDF({ unit: 'pt', format: 'a4' });
   const W = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight(), M = 50, maxW = W - M * 2;
   let y = M;
-  const write = (text, { size = 11, style = 'normal', color = [15, 23, 42], gap = 4, indent = 0, bullet = false } = {}) => {
+  const write = (text, { size = 11, style = 'normal', color = [14, 16, 13], gap = 4, indent = 0, bullet = false } = {}) => {
     doc.setFont('helvetica', style); doc.setFontSize(size); doc.setTextColor(...color);
     doc.splitTextToSize(latin(text), maxW - indent).forEach((line, i) => {
       if (y + size > H - M) { doc.addPage(); y = M; }
@@ -341,15 +497,15 @@ async function downloadPDF(topic, state) {
     y += gap;
   };
   write(`${topic.title}: interview questions & answers`, { size: 20, style: 'bold', gap: 2 });
-  write(`Grow by jobbit.me  |  ${topic.repo}`, { size: 10, color: [91, 100, 120], gap: 14 });
+  write(`Grow by jobbit.me  |  ${topic.repo}`, { size: 10, color: [89, 96, 85], gap: 14 });
   for (const it of topic.items.filter((i) => i.qa.length)) {
     y += 8;
-    write(`${it.id === 'intro' ? '' : it.id + '  '}${it.title}`, { size: 15, style: 'bold', color: [79, 70, 229], gap: 6 });
+    write(`${it.id === 'intro' ? '' : it.id + '  '}${it.title}`, { size: 15, style: 'bold', color: [74, 115, 0], gap: 6 });
     for (const q of it.qa) {
       write(q.q, { size: 11.5, style: 'bold', gap: 3 });
       for (const b of bullets(q.a)) write(b, { size: 10.5, gap: 1, indent: 14, bullet: true });
       const mine = state.answers[q.id]?.text;
-      if (mine) write(`My answer: ${mine}`, { size: 10, style: 'italic', color: [91, 100, 120], gap: 2 });
+      if (mine) write(`My answer: ${mine}`, { size: 10, style: 'italic', color: [89, 96, 85], gap: 2 });
       y += 8;
     }
   }
@@ -357,11 +513,14 @@ async function downloadPDF(topic, state) {
 }
 
 // ---------- router ----------
+let lastRoute = '';
 async function route() {
-  const m = location.hash.match(/^#\/t\/([\w-]+)/);
-  try { m ? await topicView(m[1]) : await home(); }
-  catch (e) { console.error(e); app.innerHTML = '<p style="padding:80px 0">Something went wrong loading this page. Please refresh.</p>'; }
-  window.scrollTo(0, 0);
+  const m = location.hash.match(/^#\/t\/([\w-]+)(?:\/([\w-]+))?/);
+  const routeKey = m ? `t:${m[1]}` : 'home';
+  if (routeKey === lastRoute && m) return; // in-topic hash changes are handled by the view
+  lastRoute = routeKey;
+  try { m ? await topicView(m[1], m[2]) : (await home(), window.scrollTo(0, 0)); }
+  catch (e) { console.error(e); app.innerHTML = '<div class="wrap"><p style="padding:140px 0">Something went wrong loading this page. Please refresh.</p></div>'; }
 }
 window.addEventListener('hashchange', route);
 route();

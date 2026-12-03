@@ -55,14 +55,40 @@ def parse(readme):
             qa.setdefault(sid, []).append({"q": m.group(1).strip(), "a": bullets(m.group(2))})
     return qa
 
+# First code file shown as a snippet for each lesson
+SNIPPET_FILES = {"00": "playwright.config.ts", "16": ".github/workflows/playwright.yml"}
+
+def snippet(root, iid, code):
+    rel = SNIPPET_FILES.get(iid)
+    if not rel:
+        rel = next((u.split("/blob/main/", 1)[1] for _, u in code if "/blob/main/tests/" in u), None)
+    if not rel or not (root / rel).exists():
+        return None
+    lines = (root / rel).read_text().splitlines()
+    if rel.endswith((".yml", ".config.ts")):
+        start = next((i for i, l in enumerate(lines) if l.strip() and not l.startswith(("import", "//", "#", " *", "/*"))), 0)
+        body = lines[start:start + 28]
+    else:
+        start = next((i for i, l in enumerate(lines) if re.match(r"\s*(test|setup)(\.\w+)?\(['\"`]", l) and "describe" not in l), None)
+        if start is None:
+            return None
+        indent = len(lines[start]) - len(lines[start].lstrip())
+        end = next((j for j in range(start + 1, len(lines)) if lines[j].startswith(" " * indent + "})") and len(lines[j]) - len(lines[j].lstrip()) == indent), start + 30)
+        body = [l[indent:] for l in lines[start:min(end + 1, start + 32)]]
+    lang = "yaml" if rel.endswith(".yml") else "ts"
+    return {"file": rel, "lang": lang, "code": "\n".join(body).rstrip()}
+
 def main():
-    qa = parse(pathlib.Path(sys.argv[1]).read_text())
+    readme = pathlib.Path(sys.argv[1])
+    root = readme.parent
+    qa = parse(readme.read_text())
     items = []
     general = [dict(x, id=f"g-{i+1}") for i, x in enumerate(qa.get("general", []))]
     items.append({"id": "intro", "title": "Playwright basics", "summary": "What Playwright is, how it compares with Selenium and Cypress, and its core building blocks.",
                   "code": [("playwright-class repo", REPO)], "video": VIDEOS.get("intro"), "qa": general})
     for iid, title, summary, code in ITEMS:
         items.append({"id": iid, "title": title, "summary": summary, "code": code, "video": VIDEOS.get(iid),
+                      "snippet": snippet(root, iid, code),
                       "qa": [dict(x, id=f"{iid}-{i+1}") for i, x in enumerate(qa.get(iid, []))]})
     for it in items:
         it["code"] = [{"label": l, "url": u} for l, u in it["code"]]
