@@ -53,6 +53,25 @@ nav.top.scrolled { background: var(--glass); -webkit-backdrop-filter: blur(14px)
 nav.top .wrap { display: flex; justify-content: space-between; align-items: center; height: 64px; gap: 12px; }
 .brand { font-family: var(--mono); font-size: 14px; display: flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; }
 .brand b { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; background: var(--acc); color: var(--acc-ink); font: 700 14px var(--display); }
+/* animated sprout logo: stem grows, leaves unfold, a spark pops. Final state is the static default. */
+.logo { flex: none; overflow: visible; }
+.logo .tile { fill: var(--acc); }
+.logo .ground, .logo .stem { fill: none; stroke: var(--acc-ink); stroke-width: 2.4; stroke-linecap: round; }
+.logo .leaf { fill: var(--acc-ink); transform-box: fill-box; }
+.logo .leaf.l { transform-origin: 100% 100%; }
+.logo .leaf.r { transform-origin: 0% 100%; }
+.logo .spark { fill: var(--acc-ink); transform-box: fill-box; transform-origin: center; }
+.logo.play .tile { animation: lg-tile .5s cubic-bezier(.2,.7,.2,1) both; transform-box: fill-box; transform-origin: center; }
+.logo.play .ground { animation: lg-fade .3s ease both; }
+.logo.play .stem { stroke-dasharray: 1; animation: lg-grow .55s cubic-bezier(.4,0,.2,1) .1s both; }
+.logo.play .leaf.l { animation: lg-leaf .5s cubic-bezier(.3,1.6,.5,1) .45s both; }
+.logo.play .leaf.r { animation: lg-leaf .5s cubic-bezier(.3,1.6,.5,1) .6s both; }
+.logo.play .spark { animation: lg-spark .7s ease .85s both; }
+@keyframes lg-tile { from { transform: scale(.85) rotate(-8deg); } }
+@keyframes lg-fade { from { opacity: 0; } }
+@keyframes lg-grow { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes lg-leaf { from { transform: scale(0) rotate(-20deg); } }
+@keyframes lg-spark { 0% { transform: scale(0); opacity: 0; } 50% { transform: scale(1.6); opacity: 1; } 100% { transform: scale(1); } }
 .brand .by { color: var(--dim); margin-left: -8px; }
 .tools { display: flex; align-items: center; gap: 8px; }
 .fsz, .looks { display: flex; gap: 2px; padding: 3px; border: 1px solid var(--line2); border-radius: 999px; }

@@ -142,6 +142,15 @@ function setFont(delta) {
 }
 document.querySelector('.fsz').addEventListener('click', (e) => { const b = e.target.closest('[data-fs]'); if (b) setFont(Number(b.dataset.fs)); });
 
+// Replay the logo animation on hover/focus (it also plays once on load via the .play class).
+const logo = document.querySelector('.logo');
+const replayLogo = () => {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  logo.classList.remove('play'); void logo.getBoundingClientRect(); logo.classList.add('play');
+};
+document.querySelector('.brand').addEventListener('mouseenter', replayLogo);
+document.querySelector('.brand').addEventListener('focus', replayLogo);
+
 const help = document.getElementById('help');
 document.querySelector('[data-help]').addEventListener('click', () => help.showModal());
 
