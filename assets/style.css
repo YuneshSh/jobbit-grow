@@ -245,14 +245,17 @@ a.card:hover .go::after { transform: translateX(4px); }
 .results mark { background: var(--acc); color: var(--acc-ink); border-radius: 3px; padding: 0 2px; }
 .results .none { font-size: 14px; color: var(--dim); padding: 6px 10px; }
 .outline { list-style: none; margin: 0; padding: 0; display: grid; gap: 1px; }
-.outline li { display: flex; align-items: center; gap: 2px; }
+.outline li { display: flex; align-items: center; gap: 4px; padding-right: 6px; }
 .outline li > a[data-go] { flex: 1; min-width: 0; }
-.outline .vid { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--line2); color: var(--acc-t); transition: background .2s, color .2s, border-color .2s; }
-.outline .vid svg { width: 11px; height: 11px; margin-left: 1px; }
-.outline a.vid:hover { background: var(--acc); border-color: var(--acc); color: var(--acc-ink); }
-.outline .vid.off { color: var(--dim); opacity: .55; cursor: help; border-style: dashed; }
-.outline a { display: grid; grid-template-columns: 26px 1fr auto; gap: 8px; align-items: center; padding: 7px 10px; border-radius: 9px; color: var(--mute); text-decoration: none; font-size: 14.5px; line-height: 1.35; transition: background .2s, color .2s; }
-.outline a:hover { background: var(--surface); color: var(--ink); }
+.outline .vid { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--line2); color: var(--dim); transition: transform .18s, box-shadow .2s, background .2s, color .2s; }
+.outline .vid svg { width: 12px; height: 12px; margin-left: 2px; }
+.outline a.vid { background: var(--acc-t); border-color: var(--acc-t); color: var(--bg); box-shadow: 0 0 0 3px var(--acc-soft), 0 2px 6px rgba(0,0,0,.18); }
+.outline a.vid:hover, .outline a.vid:focus-visible { transform: scale(1.12); background: var(--acc); border-color: var(--acc); color: var(--acc-ink); box-shadow: 0 0 0 5px var(--acc-soft), 0 4px 12px rgba(0,0,0,.22); }
+.outline .vid.off { background: none; opacity: .5; cursor: help; border-style: dashed; }
+.outline .vid.off svg { width: 10px; height: 10px; margin-left: 1px; }
+@media (prefers-reduced-motion: reduce) { .outline a.vid:hover { transform: none; } }
+.outline a[data-go] { display: grid; grid-template-columns: 26px 1fr auto; gap: 8px; align-items: center; padding: 7px 10px; border-radius: 9px; color: var(--mute); text-decoration: none; font-size: 14.5px; line-height: 1.35; transition: background .2s, color .2s; }
+.outline a[data-go]:hover { background: var(--surface); color: var(--ink); }
 .outline a.cur { background: var(--surface); color: var(--ink); box-shadow: inset 2px 0 0 var(--acc); }
 .outline .n { font-family: var(--mono); font-size: 11.5px; color: var(--dim); }
 .outline .tm { font-family: var(--mono); font-size: 11px; color: var(--dim); }
