@@ -1,0 +1,70 @@
+# Grow by jobbit.me
+
+A free training portal to help people grow their tech careers. Live at **https://grow.jobbit.me**.
+
+Each topic has lessons with working code, a short video, and interview questions. Learners type their own answer before the model answer is revealed, mark lessons complete, track progress, and download all Q&A as HTML or PDF.
+
+It is a plain static site (HTML, CSS, JavaScript): no build step, no framework, no accounts. Progress and answers are saved in the learner's browser (`localStorage`).
+
+## Run it locally
+
+```bash
+python3 -m http.server 8000   # then open http://localhost:8000
+```
+
+(Opening `index.html` directly from disk won't work, because the page loads the topic JSON files with `fetch`.)
+
+## Project layout
+
+```
+index.html                 page shell
+assets/app.js              router, progress tracking, Q&A, downloads, grading hook
+assets/style.css           styles (light + dark)
+assets/vendor/jspdf…js     jsPDF 2.5.2 (MIT), loaded only when someone downloads a PDF
+topics/index.json          list of topics shown on the home page
+topics/<id>.json           one file per topic
+scripts/                   helpers that generate topic files
+docs/DEPLOY.md             Cloudflare Pages + grow.jobbit.me setup
+```
+
+## Add a new topic
+
+1. Create `topics/<id>.json`:
+
+```json
+{
+  "id": "selenium",
+  "title": "Selenium",
+  "tagline": "Browser automation with Selenium WebDriver.",
+  "repo": "https://github.com/you/selenium-class",
+  "items": [
+    {
+      "id": "01",
+      "title": "Locators",
+      "summary": "How to find elements reliably.",
+      "code": [{ "label": "LocatorsTest.java", "url": "https://github.com/..." }],
+      "video": null,
+      "qa": [{ "id": "01-1", "q": "Which locator is most stable?", "a": "An ID or a dedicated test attribute..." }]
+    }
+  ]
+}
+```
+
+2. Add it to `topics/index.json` with `"status": "live"` (or `"soon"` to show it as Coming soon).
+3. Commit and push. Cloudflare deploys it automatically.
+
+Rules: question `id`s must be unique within a topic and should never change, because saved answers and progress are keyed by them. Answers support `inline code` and **bold**.
+
+### Playwright topic
+
+`topics/playwright.json` is generated from the README of [playwright-class](https://github.com/YuneshSh/playwright-class):
+
+```bash
+python3 scripts/build-playwright-topic.py ../playwright-class/README.md
+```
+
+To add a YouTube link, put it in `VIDEOS` in that script (for example `"01": "https://youtu.be/..."`) and re-run it. Lessons with no video show "Video coming soon".
+
+## Answer grading (planned)
+
+`assets/app.js` has a `gradeAnswer()` hook. Set `GRADER_URL` to an endpoint (for example a Cloudflare Pages Function at `/api/grade`) that receives `{ topic, questionId, question, modelAnswer, answer }` and returns `{ score, feedback }`. The score is shown under the model answer and saved with the learner's answer.

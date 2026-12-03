@@ -1,0 +1,5 @@
+{
+  "topics": [
+    { "id": "playwright", "title": "Playwright", "tagline": "End-to-end test automation with Playwright Test and TypeScript.", "level": "Beginner to interview-ready", "status": "live" }
+  ]
+}
