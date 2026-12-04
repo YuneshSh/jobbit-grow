@@ -28,6 +28,8 @@ ITEMS = [
  ("16", "CI with GitHub Actions", "Run the suite on every push with sharding, reports and artifacts.", [("playwright.yml", BLOB+".github/workflows/playwright.yml")]),
 ]
 VIDEOS = {
+    "intro": "https://youtu.be/SYPPJSfUe_Q",
+    "00": "https://youtu.be/luIoE648AUQ",
     "01": "https://youtu.be/JhmRqgZKOMM",
     "02": "https://youtu.be/kwuqE2hiqQU",
     "03": "https://youtu.be/ukWj9VEOO78",
@@ -43,6 +45,7 @@ VIDEOS = {
     "13": "https://youtu.be/IiFGM2DrlKM",
     "14": "https://youtu.be/p15zNcRU-tU",
     "15": "https://youtu.be/fI0cJaFvVmM",
+    "16": "https://youtu.be/782mBqCaBHs",
 }
 
 def bullets(text):
