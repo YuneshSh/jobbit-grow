@@ -79,9 +79,14 @@ function minutes(it) {
 }
 const fmtMin = (m) => (m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min`);
 
-// Tiny syntax highlighter for TypeScript and YAML snippets (no dependencies).
+// Tiny syntax highlighter for TypeScript, Java, SQL, XML, JSON and YAML snippets (no dependencies).
 const SQL_KW = 'select|from|where|and|or|not|in|is|null|as|on|join|left|right|full|inner|outer|cross|group|by|order|having|limit|offset|distinct|union|all|except|intersect|insert|into|values|update|set|delete|create|table|view|index|primary|key|foreign|references|unique|check|default|drop|alter|add|constraint|cascade|exists|case|when|then|else|end|with|recursive|over|partition|returning|begin|commit|rollback|savepoint|desc|asc|between|like|ilike|serial|text|int|integer|numeric|boolean|date|timestamptz|char|varchar|true|false|if|schema|function|procedure|trigger|call|explain|analyze';
+const JAVA_KW = 'public|private|protected|static|final|abstract|class|interface|record|enum|extends|implements|new|return|if|else|for|while|do|switch|case|default|break|continue|try|catch|finally|throw|throws|void|int|long|double|boolean|char|byte|var|this|super|null|true|false|import|package|instanceof|yield|synchronized';
 function highlight(code, lang) {
+  // Java: comments, strings, annotations (shown like keys), keywords, numbers, method calls.
+  if (lang === 'java') return paint(code, new RegExp(`(\\/\\/.*$|\\/\\*[\\s\\S]*?\\*\\/)|("(?:[^"\\\\\\n]|\\\\.)*"|'(?:[^'\\\\\\n]|\\\\.)')|(@[A-Za-z]\\w*)|\\b(${JAVA_KW})\\b|\\b(\\d[\\d_]*(?:\\.\\d+)?[LlFfDd]?)\\b|([A-Za-z_$][\\w$]*)(?=\\s*\\()`, 'gm'), ['com', 'str', 'key', 'kw', 'num', 'fn']);
+  // XML (pom.xml, testng.xml): comments, attribute values, tag names.
+  if (lang === 'xml') return paint(code, /(<!--[\s\S]*?-->)|("[^"\n]*")|(<\/?[\w:.-]+|\/?>)|(\$\{[\w.]+\})/gm, ['com', 'str', 'kw', 'num']);
   if (lang === 'sql') return paint(code, new RegExp(`(--.*$)|('(?:[^']|'')*')|\\b(${SQL_KW})\\b|\\b(\\d+(?:\\.\\d+)?)\\b|([A-Za-z_][\\w.]*)(?=\\s*\\()`, 'gmi'), ['com', 'str', 'kw', 'num', 'fn']);
   if (lang === 'json') return paint(code, /("(?:[^"\\\n]|\\.)*")(?=\s*:)|("(?:[^"\\\n]|\\.)*")|\b(true|false|null)\b|(-?\d+(?:\.\d+)?)/gm, ['key', 'str', 'kw', 'num']);
   const re = lang === 'yaml'
