@@ -1,6 +1,7 @@
 // Grow by jobbit.me: a static, data-driven training portal.
 // Topics live in /topics/*.json and are listed in /topics/index.json.
 
+import { LOGOS } from './logos.js';
 const app = document.getElementById('app');
 const root = document.documentElement;
 const JSPDF_URL = 'assets/vendor/jspdf.umd.min.js'; // jsPDF 2.5.2 (MIT), loaded only when a PDF is requested
@@ -60,6 +61,8 @@ const ulHTML = (a) => `<ul>${bullets(a).map((b) => `<li>${md(b)}</li>`).join('')
 const snips = (it) => it.snippets || (it.snippet ? [it.snippet] : []);
 // Short tag for a lesson: "03", or "Step 2" for build-along items.
 const tagOf = (it) => (it.kind === 'build' ? `Step ${it.step}` : it.id);
+// Each topic card gets its own tint, rotated a little from the theme accent (same colour family).
+const SHIFTS = [0, 38, -34, 72]; // hue steps (degrees)
 const words = (s) => String(s || '').split(/\s+/).filter(Boolean).length;
 const ICON_COPY = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>';
 const cache = {};
@@ -219,16 +222,26 @@ async function home() {
   const lessons = loaded.reduce((n, t) => n + t.items.length, 0);
   const qs = loaded.reduce((n, t) => n + t.items.reduce((m, i) => m + i.qa.length, 0), 0);
 
-  const cards = topics.map((t) => {
-    if (t.status !== 'live') return `<div class="card soon rv"><span class="kicker">COMING SOON</span><h3>${esc(t.title)}</h3><p>${esc(t.tagline)}</p></div>`;
+  const cards = topics.map((t, n) => {
+    const logo = `<span class="t-logo">${LOGOS[t.logo] || `<b>${esc(t.icon || t.title.slice(0, 2))}</b>`}</span>`;
+    if (t.status !== 'live') return `<div class="card soon rv" style="--shift:${SHIFTS[n % SHIFTS.length]}">
+      <div class="card-top">${logo}<div><h3>${esc(t.title)}</h3><p>${esc(t.short || t.tagline)}</p></div></div><span class="card-btn off">Coming soon</span></div>`;
     const topic = loaded[live.indexOf(t)]; const st = load(t.id); const s = stats(topic, st);
-    const resume = st.last && topic.items.find((i) => i.id === st.last);
-    return `<a class="card rv" href="#/t/${t.id}${resume ? '/' + resume.id : ''}">
-      <span class="kicker">${esc((t.level || 'Topic').toUpperCase())}</span>
-      <h3>${esc(t.title)}</h3><p>${esc(t.tagline)}</p>
-      <div class="tags"><span class="tag">${topic.items.length} lessons</span><span class="tag">${s.qs} questions</span><span class="tag">≈ ${fmtMin(topic.items.reduce((n, i) => n + minutes(i), 0))}</span></div>
-      ${progHTML(s)}
-      <span class="go">${resume ? `Continue: ${esc(resume.title)}` : 'Start learning'}</span></a>`;
+    // "Started" = finished a lesson or answered/typed something. Continue goes back to the last lesson open.
+    const started = Object.keys(st.done).length > 0 || Object.keys(st.answers).length > 0;
+    const resume = started && st.last && topic.items.find((i) => i.id === st.last);
+    const target = resume || topic.items[0];
+    return `<a class="card rv" style="--shift:${SHIFTS[n % SHIFTS.length]}" href="#/t/${t.id}/${target.id}" aria-label="${started ? 'Continue' : 'Start'} ${esc(t.title)}">
+      <div class="card-top">${logo}<div><h3>${esc(t.title)}</h3><p>${esc(t.short || t.tagline)}</p></div></div>
+      <dl class="meta">
+        <div><dt>Lessons</dt><dd>${topic.items.length}</dd></div>
+        <div><dt>Questions</dt><dd>${s.qs}</dd></div>
+        <div><dt>Learning time</dt><dd>≈ ${fmtMin(topic.items.reduce((m, i) => m + minutes(i), 0))}</dd></div>
+      </dl>
+      <div class="card-foot">
+        ${started ? `<div class="mini" title="${s.done} of ${s.items} lessons done"><span><i style="width:${s.pct}%"></i></span><small>${s.pct}%</small></div>` : '<span></span>'}
+        <span class="card-btn">${started ? 'Continue' : 'Start'}</span>
+      </div></a>`;
   }).join('');
 
   app.innerHTML = `<div class="wrap">

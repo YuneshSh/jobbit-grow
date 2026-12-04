@@ -6,7 +6,9 @@
       "tagline": "End-to-end test automation with Playwright Test and TypeScript.",
       "level": "Beginner to interview-ready",
       "status": "live",
-      "icon": "Pw"
+      "icon": "Pw",
+      "short": "End-to-end test automation with Playwright Test and TypeScript.",
+      "logo": "playwright"
     },
     {
       "id": "sql",
@@ -14,7 +16,9 @@
       "tagline": "SQL for testers and database testing with PostgreSQL, MongoDB and Playwright Test, plus a build-along: create the whole DB test suite yourself.",
       "level": "Beginner to interview-ready",
       "status": "live",
-      "icon": "SQL"
+      "icon": "SQL",
+      "short": "SQL for testers, database testing, and a build-along DB test suite.",
+      "logo": "postgresql"
     }
   ]
 }

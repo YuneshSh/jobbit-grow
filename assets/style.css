@@ -371,3 +371,28 @@ body.reading .sec-h { display: none; }
 .steps li { counter-increment: st; position: relative; padding-left: 38px; line-height: 1.6; }
 .steps li::before { content: counter(st); position: absolute; left: 0; top: .1em; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font: 600 12px var(--mono); color: var(--acc-t); border: 1.5px solid var(--acc-t); background: var(--acc-soft); }
 .steps code { white-space: nowrap; font-family: var(--mono); font-size: .88em; background: var(--code-bg); padding: .1em .35em; border-radius: 5px; }
+
+/* Home: compact topic cards. Each card has its own tint (--shift rotates the accent hue). */
+.card { --tint: var(--acc-t); gap: 18px; padding: 22px 22px 20px; background: linear-gradient(160deg, color-mix(in srgb, var(--tint) 9%, var(--surface)), var(--surface)); border-color: color-mix(in srgb, var(--tint) 22%, var(--line)); }
+@supports (color: hsl(from red h s l)) { .card { --tint: hsl(from var(--acc-t) calc(h + var(--shift, 0)) s l); } }
+a.card:hover { border-color: color-mix(in srgb, var(--tint) 55%, var(--line)); }
+.card-top { display: flex; gap: 14px; align-items: center; }
+.card-top h3 { font-size: clamp(21px, 2.2vw, 25px); line-height: 1.15; margin: 0; }
+.card-top p { margin: 3px 0 0; font-size: 14.5px; line-height: 1.45; color: var(--mute); }
+.t-logo { flex: none; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 14px; color: var(--tint); background: color-mix(in srgb, var(--tint) 14%, var(--surface)); border: 1px solid color-mix(in srgb, var(--tint) 28%, transparent); }
+.t-logo svg { width: 30px; height: 30px; }
+.t-logo b { font: 700 16px var(--mono); }
+.meta { display: grid; grid-template-columns: auto auto 1fr; gap: 6px 22px; margin: 0; }
+.meta div { min-width: 0; }
+.meta dt { font: 500 10.5px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--dim); }
+.meta dd { margin: 2px 0 0; font: 600 16px var(--display); color: var(--ink); white-space: nowrap; }
+.card-foot { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-top: auto; }
+.mini { display: flex; align-items: center; gap: 8px; flex: 1; max-width: 200px; }
+.mini span { flex: 1; height: 5px; border-radius: 9px; background: var(--line); overflow: hidden; }
+.mini i { display: block; height: 100%; background: var(--tint); border-radius: inherit; }
+.mini small { font: 500 12px var(--mono); color: var(--mute); }
+.card-btn { display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 999px; font: 600 14.5px var(--display); background: var(--tint); color: var(--bg); transition: gap .2s, box-shadow .2s; }
+.card-btn::after { content: "→"; }
+.card:hover .card-btn { gap: 12px; box-shadow: 0 0 0 4px color-mix(in srgb, var(--tint) 18%, transparent); }
+.card-btn.off { background: none; color: var(--dim); border: 1px dashed var(--line2); }
+.card-btn.off::after { content: none; }
