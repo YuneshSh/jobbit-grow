@@ -239,6 +239,7 @@ a.card:hover .go::after { transform: translateX(4px); }
 .search input:focus { outline: none; border-color: var(--acc-t); box-shadow: 0 0 0 3px var(--acc-soft); }
 .search kbd { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); pointer-events: none; }
 .results { display: grid; gap: 2px; }
+.results[hidden] { display: none; }
 .results a { display: block; padding: 8px 10px; border-radius: 8px; color: var(--ink); text-decoration: none; font-size: 14.5px; line-height: 1.4; }
 .results a small { display: block; font-family: var(--mono); font-size: 11.5px; color: var(--dim); margin-bottom: 2px; }
 .results a:hover, .results a.sel { background: var(--acc-soft); }
@@ -355,3 +356,18 @@ footer a { color: var(--mute); }
   html { scroll-behavior: auto; }
 }
 @media print { nav.top, .side, .toolbar, footer, .copy, textarea { display: none !important; } .topic { display: block; } }
+
+/* Sections inside a topic (e.g. lessons, then a build-along) */
+.outline li.sec { display: block; padding: 16px 10px 6px; font-family: var(--mono); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--acc-t); border-top: 1px solid var(--line); margin-top: 8px; }
+.outline li.sec:first-child { border-top: 0; margin-top: 0; padding-top: 4px; }
+.sec-h { margin: 56px 0 -8px; padding: 18px 20px; border: 1px solid var(--line); border-left: 3px solid var(--acc-t); border-radius: 12px; background: var(--surface); font: 600 clamp(18px, 2vw, 22px)/1.3 var(--display); color: var(--ink); }
+.sec-h:first-child { margin-top: 0; }
+.sec-h span { display: block; margin-bottom: 4px; font: 500 11.5px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--acc-t); }
+body.reading .sec-h { display: none; }
+/* "What you build" checklist for build-along lessons */
+.steps { margin: 22px 0 4px; max-width: var(--measure); }
+.steps-h { margin: 0 0 8px; font-family: var(--mono); font-size: 12.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--mute); }
+.steps ol { margin: 0; padding: 0; list-style: none; counter-reset: st; display: grid; gap: 10px; }
+.steps li { counter-increment: st; position: relative; padding-left: 38px; line-height: 1.6; }
+.steps li::before { content: counter(st); position: absolute; left: 0; top: .1em; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font: 600 12px var(--mono); color: var(--acc-t); border: 1.5px solid var(--acc-t); background: var(--acc-soft); }
+.steps code { white-space: nowrap; font-family: var(--mono); font-size: .88em; background: var(--code-bg); padding: .1em .35em; border-radius: 5px; }

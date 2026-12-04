@@ -1,0 +1,1733 @@
+{
+  "id": "sql",
+  "title": "SQL & DB testing",
+  "tagline": "SQL for testers and database testing with PostgreSQL, MongoDB and Playwright Test.",
+  "repo": "https://github.com/YuneshSh/sql-db-testing-class",
+  "source": "https://github.com/YuneshSh/sql-db-testing-class#interview-questions--answers",
+  "items": [
+    {
+      "id": "intro",
+      "section": "SQL & database testing",
+      "title": "Why SQL and database testing",
+      "summary": "Why testers need SQL, what database testing covers, SQL vs NoSQL, and the four kinds of SQL commands. Clone the repo, run `npm run db:up`, then `npm test`.",
+      "code": [
+        {
+          "label": "sql-db-testing-class repo",
+          "url": "https://github.com/YuneshSh/sql-db-testing-class"
+        }
+      ],
+      "video": null,
+      "qa": [
+        {
+          "q": "Why should a tester know SQL?",
+          "a": [
+            "The UI and the API only show you what the application chooses to show.",
+            "The database is the source of truth.",
+            "With SQL you can verify that an action really saved the right data, set up test data quickly, find the root cause of a bug (is it the UI, the API or the data?), and test things that have no UI at all: migrations, batch jobs, reports and ETL pipelines."
+          ],
+          "id": "g-1"
+        },
+        {
+          "q": "What is database testing?",
+          "a": [
+            "Checking the data and the database code, not just the screens: schema (tables, columns, types, constraints), data integrity (keys, no orphans, no duplicates), business rules stored in data, database code (procedures, functions, triggers, views), transactions and concurrency, performance (indexes, slow queries), migrations and ETL, and security (permissions, masking, SQL injection)."
+          ],
+          "id": "g-2"
+        },
+        {
+          "q": "SQL vs NoSQL?",
+          "a": [
+            "SQL (relational) databases store rows in tables with a fixed schema and relations enforced by keys, and support joins and ACID transactions: PostgreSQL, MySQL, SQL Server, Oracle.",
+            "NoSQL databases trade some of that for flexibility or scale: documents (MongoDB), key-value (Redis), wide-column (Cassandra), graph (Neo4j)."
+          ],
+          "id": "g-3"
+        },
+        {
+          "q": "DDL vs DML vs DCL vs TCL?",
+          "a": [
+            "DDL defines structure: `CREATE`, `ALTER`, `DROP`, `TRUNCATE`.",
+            "DML changes data: `SELECT`, `INSERT`, `UPDATE`, `DELETE`.",
+            "DCL controls access: `GRANT`, `REVOKE`.",
+            "TCL controls transactions: `BEGIN`, `COMMIT`, `ROLLBACK`, `SAVEPOINT`."
+          ],
+          "id": "g-4"
+        }
+      ]
+    },
+    {
+      "id": "00",
+      "section": "SQL & database testing",
+      "title": "SQL basics for testers",
+      "summary": "SELECT, WHERE, ORDER BY, NULL handling and the order a query really runs in: the everyday SQL a tester needs to check data.",
+      "code": [
+        {
+          "label": "00-sql-basics.sql",
+          "url": "https://github.com/YuneshSh/sql-db-testing-class/blob/main/sql/00-sql-basics.sql"
+        },
+        {
+          "label": "00-sql-basics.spec.ts",
+          "url": "https://github.com/YuneshSh/sql-db-testing-class/blob/main/tests/00-sql-basics.spec.ts"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "sql/00-sql-basics.sql",
+          "lang": "sql",
+          "code": "-- Q: List the customers from Sri Lanka (country code LK).\n-- name: customers_from_lk\nSELECT id, full_name, email\nFROM customers\nWHERE country = 'LK'\nORDER BY id;"
+        },
+        {
+          "file": "tests/00-sql-basics.spec.ts",
+          "lang": "ts",
+          "code": "test('WHERE filters rows: customers from Sri Lanka', async ({ db }) => {\n  const rows = await db.rows(q.customers_from_lk);\n  expect(rows.map((r) => r.full_name)).toEqual(['Chamari Dias', 'Dinesh Kumar']);\n});"
+        }
+      ],
+      "qa": [
+        {
+          "q": "What is the difference between a primary key and a foreign key?",
+          "a": [
+            "A primary key uniquely identifies each row in its own table: it is unique and never NULL, and a table has only one.",
+            "A foreign key is a column that points to a primary (or unique) key in another table, and the database refuses values that do not exist there.",
+            "That is referential integrity.",
+            "A table can have many foreign keys, and a foreign key can be NULL unless it is declared NOT NULL."
+          ],
+          "id": "00-1"
+        },
+        {
+          "q": "In what order is a SELECT executed?",
+          "a": [
+            "`FROM` → `WHERE` → `GROUP BY` → `HAVING` → `SELECT` → `DISTINCT` → `ORDER BY` → `LIMIT`.",
+            "That is why a column alias from `SELECT` cannot be used in `WHERE`, but can be used in `ORDER BY`."
+          ],
+          "id": "00-2"
+        },
+        {
+          "q": "Why does `WHERE phone = NULL` return nothing?",
+          "a": [
+            "NULL means \"unknown\", and any comparison with unknown is unknown, not true.",
+            "Use `IS NULL` / `IS NOT NULL`, or `IS DISTINCT FROM` for NULL-safe comparisons.",
+            "`COALESCE(phone, 'n/a')` replaces NULL with a default."
+          ],
+          "id": "00-3"
+        },
+        {
+          "q": "DELETE vs TRUNCATE vs DROP?",
+          "a": [
+            "`DELETE` removes chosen rows (with `WHERE`), fires triggers and can be rolled back.",
+            "`TRUNCATE` removes all rows at once, is much faster, resets identity with `RESTART IDENTITY`, and does not fire row triggers.",
+            "`DROP` removes the table itself.",
+            "In PostgreSQL all three can be rolled back inside a transaction; in some other databases TRUNCATE and DROP cannot."
+          ],
+          "id": "00-4"
+        },
+        {
+          "q": "UNION vs UNION ALL?",
+          "a": [
+            "`UNION` removes duplicate rows (costs a sort or hash); `UNION ALL` keeps every row and is faster.",
+            "Use `UNION ALL` unless you need de-duplication."
+          ],
+          "id": "00-5"
+        }
+      ]
+    },
+    {
+      "id": "01",
+      "section": "SQL & database testing",
+      "title": "Joins",
+      "summary": "INNER, LEFT, RIGHT, FULL, SELF and CROSS joins, and the anti join that finds rows with no match (orphans, customers who never ordered).",
+      "code": [
+        {
+          "label": "01-joins.sql",
+          "url": "https://github.com/YuneshSh/sql-db-testing-class/blob/main/sql/01-joins.sql"
+        },
+        {
+          "label": "01-joins.spec.ts",
+          "url": "https://github.com/YuneshSh/sql-db-testing-class/blob/main/tests/01-joins.spec.ts"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "sql/01-joins.sql",
+          "lang": "sql",
+          "code": "-- Q: Each order with the customer's name.\n-- name: orders_with_customer\nSELECT o.id AS order_id, c.full_name, o.total\nFROM orders o\nINNER JOIN customers c ON c.id = o.customer_id\nORDER BY o.id;"
+        },
+        {
+          "file": "tests/01-joins.spec.ts",
+          "lang": "ts",
+          "code": "test('INNER JOIN keeps only matching rows', async ({ db }) => {\n  const rows = await db.rows(q.orders_with_customer);\n  expect(rows).toHaveLength(20); // every order has a customer\n  expect(rows[0]).toEqual({ order_id: 1, full_name: 'Alice Johnson', total: 85 });\n});"
+        }
+      ],
+      "qa": [
+        {
+          "q": "Explain the join types.",
+          "a": [
+            "`INNER JOIN` returns only matching rows.",
+            "`LEFT JOIN` returns every row from the left table and NULLs where the right has no match.",
+            "`RIGHT JOIN` is the mirror image.",
+            "`FULL JOIN` returns everything from both sides.",
+            "`CROSS JOIN` returns every combination (rows A × rows B).",
+            "A `SELF JOIN` joins a table to itself, for example employee to manager."
+          ],
+          "id": "01-1"
+        },
+        {
+          "q": "Find customers who never placed an order.",
+          "a": [
+            "An anti join: `LEFT JOIN orders o ON o.customer_id = c.id WHERE o.id IS NULL`, or `WHERE NOT EXISTS (SELECT 1 FROM orders o WHERE o.customer_id = c.id)`.",
+            "Avoid `NOT IN` when the subquery can return NULL (see lesson 03)."
+          ],
+          "id": "01-2"
+        },
+        {
+          "q": "Find employees who earn more than their manager.",
+          "a": [
+            "Self join: `FROM employees e JOIN employees m ON m.id = e.manager_id WHERE e.salary > m.salary`."
+          ],
+          "id": "01-3"
+        },
+        {
+          "q": "Why did my row count go up after a join?",
+          "a": [
+            "One row on the left matched several rows on the right (one order, many lines).",
+            "This is expected for one-to-many joins, but it inflates any `SUM` or `COUNT` of the left table's columns.",
+            "Aggregate before joining, or use `COUNT(DISTINCT ...)`."
+          ],
+          "id": "01-4"
+        },
+        {
+          "q": "Where do you put a filter in a LEFT JOIN, ON or WHERE?",
+          "a": [
+            "A filter on the right table in `WHERE` removes the NULL rows and silently turns the LEFT JOIN into an INNER JOIN.",
+            "Put conditions on the right table in the `ON` clause if you want to keep unmatched left rows."
+          ],
+          "id": "01-5"
+        }
+      ]
+    },
+    {
+      "id": "02",
+      "section": "SQL & database testing",
+      "title": "Aggregates & GROUP BY",
+      "summary": "COUNT, SUM, AVG with GROUP BY, WHERE vs HAVING, and the classic duplicate check with GROUP BY ... HAVING COUNT(*) > 1.",
+      "code": [
+        {
+          "label": "02-aggregates.sql",
+          "url": "https://github.com/YuneshSh/sql-db-testing-class/blob/main/sql/02-aggregates.sql"
+        },
+        {
+          "label": "02-aggregates.spec.ts",
+          "url": "https://github.com/YuneshSh/sql-db-testing-class/blob/main/tests/02-aggregates.spec.ts"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "sql/02-aggregates.sql",
+          "lang": "sql",
+          "code": "-- Q: What is the difference between COUNT(*), COUNT(column) and COUNT(DISTINCT column)?\n-- COUNT(*) counts rows, COUNT(col) skips NULLs, COUNT(DISTINCT col) counts unique values.\n-- name: count_variants\nSELECT COUNT(*)                AS all_rows,\n       COUNT(phone)            AS with_phone,\n       COUNT(DISTINCT country) AS countries\nFROM customers;"
+        },
+        {
+          "file": "tests/02-aggregates.spec.ts",
+          "lang": "ts",
+          "code": "test('COUNT(*) vs COUNT(col) vs COUNT(DISTINCT col)', async ({ db }) => {\n  expect(await db.one(q.count_variants)).toEqual({ all_rows: 12, with_phone: 8, countries: 9 });\n});"
+        }
+      ],
+      "qa": [
+        {
+          "q": "COUNT(\\*) vs COUNT(column) vs COUNT(DISTINCT column)?",
+          "a": [
+            "`COUNT(*)` counts rows.",
+            "`COUNT(column)` counts non-NULL values.",
+            "`COUNT(DISTINCT column)` counts unique non-NULL values."
+          ],
+          "id": "02-1"
+        },
+        {
+          "q": "WHERE vs HAVING?",
+          "a": [
+            "`WHERE` filters rows before grouping and cannot use aggregates.",
+            "`HAVING` filters groups after grouping and can: `HAVING COUNT(*) > 2`."
+          ],
+          "id": "02-2"
+        },
+        {
+          "q": "Find duplicate emails.",
+          "a": [
+            "`SELECT lower(trim(email)), COUNT(*) FROM customers GROUP BY 1 HAVING COUNT(*) > 1`.",
+            "Normalise first, or `Alice@x.com` and `alice@x.com` will not be seen as duplicates."
+          ],
+          "id": "02-3"
+        },
+        {
+          "q": "Find fully duplicated rows.",
+          "a": [
+            "`GROUP BY` every column `HAVING COUNT(*) > 1`.",
+            "To delete them, number the copies with `ROW_NUMBER()` and delete those with a number above 1 (lesson 04)."
+          ],
+          "id": "02-4"
+        },
+        {
+          "q": "Do aggregate functions ignore NULL?",
+          "a": [
+            "Yes, all of them except `COUNT(*)`.",
+            "So `AVG(bonus)` averages only the people who have a bonus.",
+            "Use `AVG(COALESCE(bonus, 0))` if NULL should count as zero."
+          ],
+          "id": "02-5"
+        }
+      ]
+    },
+    {
+      "id": "03",
+      "section": "SQL & database testing",
+      "title": "Subqueries & CTEs",
+      "summary": "Nested, correlated and recursive queries, and the 2nd and Nth highest salary questions solved three ways.",
+      "code": [
+        {
+          "label": "03-subqueries-ctes.sql",
+          "url": "https://github.com/YuneshSh/sql-db-testing-class/blob/main/sql/03-subqueries-ctes.sql"
+        },
+        {
+          "label": "03-subqueries-ctes.spec.ts",
+          "url": "https://github.com/YuneshSh/sql-db-testing-class/blob/main/tests/03-subqueries-ctes.spec.ts"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "sql/03-subqueries-ctes.sql",
+          "lang": "sql",
+          "code": "-- Q: Find the 2nd highest salary.   (way 1: subquery)\n-- name: second_highest_salary\nSELECT MAX(salary) AS second_highest\nFROM employees\nWHERE salary < (SELECT MAX(salary) FROM employees);"
+        },
+        {
+          "file": "tests/03-subqueries-ctes.spec.ts",
+          "lang": "ts",
+          "code": "test('2nd highest salary: three ways, one answer', async ({ db }) => {\n  expect(await db.value(q.second_highest_salary)).toBe(130000);\n  expect(await db.value(q.second_highest_offset)).toBe(130000);\n  expect(await db.value(q.nth_highest_salary)).toBe(120000); // 3rd highest\n});"
+        }
+      ],
+      "qa": [
+        {
+          "q": "Find the 2nd highest salary.",
+          "a": [
+            "`SELECT MAX(salary) FROM employees WHERE salary < (SELECT MAX(salary) FROM employees)`, or `SELECT DISTINCT salary ...",
+            "ORDER BY salary DESC OFFSET 1 LIMIT 1`.",
+            "For the Nth highest, `DENSE_RANK() OVER (ORDER BY salary DESC)` and filter on the rank.",
+            "`DISTINCT` / `DENSE_RANK` matter when salaries tie."
+          ],
+          "id": "03-1"
+        },
+        {
+          "q": "What is a correlated subquery?",
+          "a": [
+            "A subquery that uses a column from the outer query, so it is evaluated once per outer row.",
+            "Example: employees earning more than the average of their own department.",
+            "It is readable but can be slow on big tables; a join to a grouped CTE or a window function is often faster."
+          ],
+          "id": "03-2"
+        },
+        {
+          "q": "NOT IN vs NOT EXISTS?",
+          "a": [
+            "If the subquery returns even one NULL, `x NOT IN (...)` is never true and the query returns nothing.",
+            "`NOT EXISTS` handles NULLs correctly and is usually at least as fast.",
+            "Prefer `NOT EXISTS`."
+          ],
+          "id": "03-3"
+        },
+        {
+          "q": "What is a CTE and why use it?",
+          "a": [
+            "A Common Table Expression (`WITH name AS (...)`) is a named subquery.",
+            "It makes long queries readable step by step and lets you reference the same result several times.",
+            "A recursive CTE (`WITH RECURSIVE`) can walk hierarchies such as an org chart or a category tree."
+          ],
+          "id": "03-4"
+        },
+        {
+          "q": "Subquery vs join?",
+          "a": [
+            "Many subqueries can be written as joins and vice versa.",
+            "Use a join when you need columns from both tables, `EXISTS` / `IN` when you only need to test membership, and a CTE when readability matters."
+          ],
+          "id": "03-5"
+        }
+      ]
+    },
+    {
+      "id": "04",
+      "section": "SQL & database testing",
+      "title": "Window functions",
+      "summary": "ROW_NUMBER, RANK, DENSE_RANK, LAG/LEAD and running totals: analyse rows without collapsing them.",
+      "code": [
+        {
+          "label": "04-window-functions.sql",
+          "url": "https://github.com/YuneshSh/sql-db-testing-class/blob/main/sql/04-window-functions.sql"
+        },
+        {
+          "label": "04-window-functions.spec.ts",
+          "url": "https://github.com/YuneshSh/sql-db-testing-class/blob/main/tests/04-window-functions.spec.ts"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "sql/04-window-functions.sql",
+          "lang": "sql",
+          "code": "-- Q: Rank everyone by salary three ways. Spot the difference on the ties.\n-- name: three_rankings\nSELECT first_name,\n       salary,\n       ROW_NUMBER() OVER (ORDER BY salary DESC, id) AS row_num,\n       RANK()       OVER (ORDER BY salary DESC)     AS rnk,\n       DENSE_RANK() OVER (ORDER BY salary DESC)     AS dense_rnk\nFROM employees\nORDER BY salary DESC, id;"
+        },
+        {
+          "file": "tests/04-window-functions.spec.ts",
+          "lang": "ts",
+          "code": "test('ROW_NUMBER vs RANK vs DENSE_RANK on ties', async ({ db }) => {\n  const rows = await db.rows(q.three_rankings);\n  const pick = (name: string) => {\n    const r = rows.find((x) => x.first_name === name)!;\n    return [r.row_num, r.rnk, r.dense_rnk];\n  };\n  expect(pick('Kasun')).toEqual([3, 3, 3]);\n  expect(pick('Dilani')).toEqual([4, 3, 3]);  // tie: same rank, different row number\n  expect(pick('Shehan')).toEqual([5, 5, 4]);  // RANK skips 4, DENSE_RANK does not\n});"
+        }
+      ],
+      "qa": [
+        {
+          "q": "ROW_NUMBER vs RANK vs DENSE_RANK?",
+          "a": [
+            "For salaries 120, 120, 110: `ROW_NUMBER` gives 1, 2, 3 (always unique), `RANK` gives 1, 1, 3 (ties share, then a gap), `DENSE_RANK` gives 1, 1, 2 (ties share, no gap)."
+          ],
+          "id": "04-1"
+        },
+        {
+          "q": "Window function vs GROUP BY?",
+          "a": [
+            "`GROUP BY` collapses rows into one per group.",
+            "A window function keeps every row and adds a calculated column over a set of related rows: `OVER (PARTITION BY ...",
+            "ORDER BY ...)`."
+          ],
+          "id": "04-2"
+        },
+        {
+          "q": "Find the top 3 products per category.",
+          "a": [
+            "Rank inside each category in a CTE, then filter: `ROW_NUMBER() OVER (PARTITION BY category_id ORDER BY units DESC)` and `WHERE rn <= 3`.",
+            "Window functions cannot be used directly in `WHERE`, because `WHERE` runs before them."
+          ],
+          "id": "04-3"
+        },
+        {
+          "q": "How do you calculate a running total or month-over-month change?",
+          "a": [
+            "Running total: `SUM(revenue) OVER (ORDER BY month)`.",
+            "Change: `revenue - LAG(revenue) OVER (ORDER BY month)`.",
+            "`LEAD` looks at the next row."
+          ],
+          "id": "04-4"
+        },
+        {
+          "q": "How do you remove duplicates but keep one copy?",
+          "a": [
+            "`ROW_NUMBER() OVER (PARTITION BY <duplicate key> ORDER BY <which to keep>)`, then keep or delete by `rn = 1` / `rn > 1`."
+          ],
+          "id": "04-5"
+        }
+      ]
+    },
+    {
+      "id": "05",
+      "section": "SQL & database testing",
+      "title": "Data validation (migrations)",
+      "summary": "Prove a migration lost, duplicated or changed nothing: counts, EXCEPT both ways, field-by-field compares, checksums and quality checks.",
+      "code": [
+        {
+          "label": "05-data-validation.sql",
+          "url": "https://github.com/YuneshSh/sql-db-testing-class/blob/main/sql/05-data-validation.sql"
+        },
+        {
+          "label": "05-data-validation.spec.ts",
+          "url": "https://github.com/YuneshSh/sql-db-testing-class/blob/main/tests/05-data-validation.spec.ts"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "sql/05-data-validation.sql",
+          "lang": "sql",
+          "code": "-- The migration rule: drop NULL emails, de-duplicate on lower(trim(email)).\n-- name: source_count\nSELECT COUNT(DISTINCT lower(trim(email))) AS source_rows\nFROM legacy.customers\nWHERE email IS NOT NULL;"
+        },
+        {
+          "file": "tests/05-data-validation.spec.ts",
+          "lang": "ts",
+          "code": "test('1. row counts match after applying the migration rules', async ({ db }) => {\n  const source = await db.value(q.source_count);\n  const target = await db.value(q.target_count);\n  expect(target).toBe(source);\n  // The raw source has 15 rows: comparing raw counts would be WRONG here.\n  expect(await db.value('SELECT COUNT(*) FROM legacy.customers')).toBe(15);\n});"
+        }
+      ],
+      "qa": [
+        {
+          "q": "How do you verify a data migration?",
+          "a": [
+            "In layers: (1) row counts source vs target after applying the same rules (filters, de-duplication), (2) missing and extra records with `EXCEPT` both ways, (3) field-by-field comparison joined on the business key, (4) checksums or hashes of whole tables or columns, (5) data quality: NULLs in required columns, duplicates, orphans, and business rules like \"order total = sum of lines\".",
+            "Also test the negative: break the data on purpose and confirm the checks catch it."
+          ],
+          "id": "05-1"
+        },
+        {
+          "q": "Why is comparing raw row counts not enough?",
+          "a": [
+            "Counts can match while the data is wrong (a value changed, one row lost and one duplicated), and they can legitimately differ (the migration drops invalid rows and duplicates).",
+            "Apply the migration rules to the source before comparing, then compare the content too."
+          ],
+          "id": "05-2"
+        },
+        {
+          "q": "What is an orphan record and how do you find it?",
+          "a": [
+            "A child row whose parent does not exist, such as an order for a deleted customer.",
+            "`LEFT JOIN parent ...",
+            "WHERE parent.id IS NULL`, or `NOT EXISTS`."
+          ],
+          "id": "05-3"
+        },
+        {
+          "q": "How do you compare two big tables quickly?",
+          "a": [
+            "Compute a hash on each side, e.g.",
+            "`md5(string_agg(col1 || '|' || col2, ',' ORDER BY key))`, and compare two short strings.",
+            "If they differ, narrow down by key ranges or use `EXCEPT`."
+          ],
+          "id": "05-4"
+        },
+        {
+          "q": "What data quality dimensions do you check?",
+          "a": [
+            "Completeness (no missing values or rows), uniqueness (no duplicates), validity (formats, ranges, allowed values), consistency (same fact agrees across tables), accuracy (matches the source), and timeliness (data is fresh)."
+          ],
+          "id": "05-5"
+        }
+      ]
+    },
+    {
+      "id": "06",
+      "section": "SQL & database testing",
+      "title": "Constraints & data integrity",
+      "summary": "Primary and foreign keys, UNIQUE, NOT NULL, CHECK and ON DELETE rules, and how to test that the database really enforces them.",
+      "code": [
+        {
+          "label": "06-constraints.sql",
+          "url": "https://github.com/YuneshSh/sql-db-testing-class/blob/main/sql/06-constraints.sql"
+        },
+        {
+          "label": "06-constraints.spec.ts",
+          "url": "https://github.com/YuneshSh/sql-db-testing-class/blob/main/tests/06-constraints.spec.ts"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "sql/06-constraints.sql",
+          "lang": "sql",
+          "code": "-- Q: Which constraints does the products table have?\n-- name: product_constraints\nSELECT conname AS name,\n       CASE contype WHEN 'p' THEN 'PRIMARY KEY' WHEN 'f' THEN 'FOREIGN KEY'\n                    WHEN 'u' THEN 'UNIQUE'      WHEN 'c' THEN 'CHECK' END AS type,\n       pg_get_constraintdef(oid) AS definition\nFROM pg_constraint\nWHERE conrelid = 'products'::regclass\nORDER BY type, name;"
+        },
+        {
+          "file": "tests/06-constraints.spec.ts",
+          "lang": "ts",
+          "code": "test('the products table has the constraints we expect', async ({ db }) => {\n  const rows = await db.rows(q.product_constraints);\n  expect(rows.map((r) => r.type).sort()).toEqual(['CHECK', 'CHECK', 'FOREIGN KEY', 'PRIMARY KEY', 'UNIQUE']);\n});"
+        }
+      ],
+      "qa": [
+        {
+          "q": "Which constraints exist?",
+          "a": [
+            "`PRIMARY KEY`, `FOREIGN KEY`, `UNIQUE`, `NOT NULL`, `CHECK`, and `DEFAULT` (a default value rather than a rule).",
+            "PostgreSQL also has `EXCLUDE` constraints."
+          ],
+          "id": "06-1"
+        },
+        {
+          "q": "How do you test a constraint?",
+          "a": [
+            "Try to break it and assert the database refuses with the right error code: 23502 not null, 23505 unique, 23503 foreign key, 23514 check.",
+            "Assert on codes, not message text.",
+            "Then prove a valid row is still accepted, so the rule is not too strict."
+          ],
+          "id": "06-2"
+        },
+        {
+          "q": "How do you test referential integrity?",
+          "a": [
+            "Insert a child that points to a parent that does not exist (must fail), delete a parent that still has children (must fail with RESTRICT, or remove/clear the children with CASCADE/SET NULL), and run orphan queries, which also work on systems that have no foreign keys."
+          ],
+          "id": "06-3"
+        },
+        {
+          "q": "ON DELETE CASCADE vs RESTRICT vs SET NULL?",
+          "a": [
+            "`RESTRICT` / `NO ACTION` refuse to delete the parent.",
+            "`CASCADE` deletes the children too (order → order lines).",
+            "`SET NULL` keeps the children and clears the reference (department deleted → employee keeps their row)."
+          ],
+          "id": "06-4"
+        },
+        {
+          "q": "Why enforce rules in the database if the app already validates?",
+          "a": [
+            "Several apps, scripts, imports and people write to the same database.",
+            "Only database constraints protect the data from all of them, including the bugs in your own app."
+          ],
+          "id": "06-5"
+        }
+      ]
+    },
+    {
+      "id": "07",
+      "section": "SQL & database testing",
+      "title": "Transactions & ACID",
+      "summary": "COMMIT, ROLLBACK, savepoints, isolation levels and the anomalies they prevent, tested with two real connections.",
+      "code": [
+        {
+          "label": "07-transactions.sql",
+          "url": "https://github.com/YuneshSh/sql-db-testing-class/blob/main/sql/07-transactions.sql"
+        },
+        {
+          "label": "07-transactions.spec.ts",
+          "url": "https://github.com/YuneshSh/sql-db-testing-class/blob/main/tests/07-transactions.spec.ts"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "sql/07-transactions.sql",
+          "lang": "sql",
+          "code": "-- Q: Move 100 from alice to bob, safely.\n-- name: transfer\nBEGIN;\nUPDATE accounts SET balance = balance - 100 WHERE owner = 'alice';\nUPDATE accounts SET balance = balance + 100 WHERE owner = 'bob';\nCOMMIT;"
+        },
+        {
+          "file": "tests/07-transactions.spec.ts",
+          "lang": "ts",
+          "code": "test('COMMIT: a transfer is applied as one unit', async () => {\n  await a.query(q.transfer); // BEGIN; debit; credit; COMMIT;\n  expect(await balance(b, 'alice')).toBe(900);\n  expect(await balance(b, 'bob')).toBe(600);\n});"
+        }
+      ],
+      "qa": [
+        {
+          "q": "What is ACID?",
+          "a": [
+            "Atomicity: all statements in a transaction succeed or none do.",
+            "Consistency: constraints hold before and after.",
+            "Isolation: concurrent transactions do not see each other's unfinished work.",
+            "Durability: once committed, data survives a crash."
+          ],
+          "id": "07-1"
+        },
+        {
+          "q": "What is a dirty read, a non-repeatable read and a phantom read?",
+          "a": [
+            "Dirty read: reading another transaction's uncommitted change.",
+            "Non-repeatable read: reading the same row twice in one transaction and getting different values because someone committed in between.",
+            "Phantom read: running the same query twice and getting new or missing rows."
+          ],
+          "id": "07-2"
+        },
+        {
+          "q": "What are the isolation levels?",
+          "a": [
+            "READ UNCOMMITTED, READ COMMITTED (PostgreSQL default), REPEATABLE READ and SERIALIZABLE, each preventing more anomalies at the cost of more blocking or retries.",
+            "PostgreSQL never allows dirty reads, even at READ UNCOMMITTED, and its REPEATABLE READ also prevents phantoms."
+          ],
+          "id": "07-3"
+        },
+        {
+          "q": "What is a lost update and how do you prevent it?",
+          "a": [
+            "Two sessions read the same value and both write, so one change is lost.",
+            "Prevent it with a row lock (`SELECT ...",
+            "FOR UPDATE`), an atomic update (`SET balance = balance - 100`), optimistic locking (a version column), or a higher isolation level (the database raises a serialization error, 40001, and the app retries)."
+          ],
+          "id": "07-4"
+        },
+        {
+          "q": "What is a deadlock?",
+          "a": [
+            "Two transactions each hold a lock the other needs.",
+            "The database detects it and aborts one of them (error 40P01).",
+            "Avoid it by always locking rows in the same order and keeping transactions short."
+          ],
+          "id": "07-5"
+        },
+        {
+          "q": "How do you test transactions?",
+          "a": [
+            "Force a failure halfway and check that nothing was saved (atomicity), and open two connections to test concurrency: one holds a lock or an open transaction while the other reads or writes."
+          ],
+          "id": "07-6"
+        }
+      ]
+    },
+    {
+      "id": "08",
+      "section": "SQL & database testing",
+      "title": "Stored procedures, triggers & views",
+      "summary": "How to test database code like any other code: arrange, act, assert every side effect and every rule.",
+      "code": [
+        {
+          "label": "08-procs-triggers-views.sql",
+          "url": "https://github.com/YuneshSh/sql-db-testing-class/blob/main/sql/08-procs-triggers-views.sql"
+        },
+        {
+          "label": "08-procs-triggers-views.spec.ts",
+          "url": "https://github.com/YuneshSh/sql-db-testing-class/blob/main/tests/08-procs-triggers-views.spec.ts"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "sql/08-procs-triggers-views.sql",
+          "lang": "sql",
+          "code": "-- Q: A view must agree with the tables it is built on.\n-- name: view_vs_tables\nSELECT\n  (SELECT COUNT(*) FROM v_order_summary)   AS view_rows,\n  (SELECT COUNT(*) FROM orders)            AS order_rows,\n  (SELECT SUM(units) FROM v_order_summary) AS view_units,\n  (SELECT SUM(quantity) FROM order_items)  AS item_units;"
+        },
+        {
+          "file": "tests/08-procs-triggers-views.spec.ts",
+          "lang": "ts",
+          "code": "test('agrees with the base tables', async ({ db }) => {\n  const r = await db.one(q.view_vs_tables);\n  expect(r.view_rows).toBe(r.order_rows);\n  expect(r.view_units).toBe(r.item_units);\n});"
+        }
+      ],
+      "qa": [
+        {
+          "q": "Function vs stored procedure?",
+          "a": [
+            "A function returns a value and can be used inside a `SELECT`.",
+            "A procedure is called with `CALL`, does work, can return values through OUT/INOUT parameters, and in PostgreSQL can commit or roll back inside itself."
+          ],
+          "id": "08-1"
+        },
+        {
+          "q": "How do you test a stored procedure?",
+          "a": [
+            "Like any function with side effects: arrange known data, call it, and assert every row it inserted, updated or deleted.",
+            "Test each business rule it enforces with bad input (error raised and nothing changed), plus boundaries (exactly the last item in stock) and NULL / missing ids."
+          ],
+          "id": "08-2"
+        },
+        {
+          "q": "How do you test a trigger?",
+          "a": [
+            "Perform the action that fires it, then assert its effect (audit row written, timestamp changed).",
+            "Also test that it does not fire when it should not (same value, other column), and that it behaves with multi-row statements."
+          ],
+          "id": "08-3"
+        },
+        {
+          "q": "What is a view, and a materialized view?",
+          "a": [
+            "A view is a saved query; it always shows current data.",
+            "A materialized view stores the result physically and must be refreshed (`REFRESH MATERIALIZED VIEW`).",
+            "Test a view by comparing it with the equivalent query on the base tables; test a materialized view also for staleness after refresh."
+          ],
+          "id": "08-4"
+        },
+        {
+          "q": "BEFORE vs AFTER trigger?",
+          "a": [
+            "A BEFORE trigger runs before the row is written and can change or reject it (set `updated_at`, validate).",
+            "An AFTER trigger runs once the row is written and is used for side effects such as audit logs."
+          ],
+          "id": "08-5"
+        }
+      ]
+    },
+    {
+      "id": "09",
+      "section": "SQL & database testing",
+      "title": "Indexes & performance",
+      "summary": "What an index is, reading EXPLAIN plans, and catching a slow query before it reaches production.",
+      "code": [
+        {
+          "label": "09-indexes-performance.sql",
+          "url": "https://github.com/YuneshSh/sql-db-testing-class/blob/main/sql/09-indexes-performance.sql"
+        },
+        {
+          "label": "09-indexes-performance.spec.ts",
+          "url": "https://github.com/YuneshSh/sql-db-testing-class/blob/main/tests/09-indexes-performance.spec.ts"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "sql/09-indexes-performance.sql",
+          "lang": "sql",
+          "code": "-- Setup: a big table to make plans interesting (the test wraps this in a\n-- transaction that rolls back, so nothing is left behind).\n-- name: create_events\nCREATE TABLE events AS\nSELECT g                               AS id,\n       (g % 5000) + 1                  AS user_id,\n       'user' || (g % 5000) || '@Example.com' AS email,\n       (g % 10 <> 0)                   AS is_processed,    -- 90% true\n       now() - (g || ' minutes')::interval AS created_at\nFROM generate_series(1, 200000) AS g;"
+        },
+        {
+          "file": "tests/09-indexes-performance.spec.ts",
+          "lang": "ts",
+          "code": "test('no index -> Seq Scan; with an index -> Index Scan', async ({ db }) => {\n  expect(await planNodes(db, q.explain_by_user)).toContain('Seq Scan');\n\n  await db.rows(q.create_user_index);\n  await db.rows(q.analyze_events);\n\n  expect(usesIndex(await planNodes(db, q.explain_by_user))).toBe(true);\n});"
+        }
+      ],
+      "qa": [
+        {
+          "q": "What is an index?",
+          "a": [
+            "A separate, sorted structure (B-tree by default) that lets the database find rows without reading the whole table, like the index at the back of a book."
+          ],
+          "id": "09-1"
+        },
+        {
+          "q": "When does an index hurt or not help?",
+          "a": [
+            "On write-heavy tables (every insert/update/delete must update every index), on low-selectivity columns (a boolean where 90% of rows match), on tiny tables, when a function is applied to the column (`lower(email)` needs an expression index), with a leading wildcard (`LIKE '%abc'`), and when a composite index's leading column is not in the filter."
+          ],
+          "id": "09-2"
+        },
+        {
+          "q": "How do you find out why a query is slow?",
+          "a": [
+            "`EXPLAIN` shows the plan; `EXPLAIN ANALYZE` runs it and shows real rows and times.",
+            "Look for sequential scans on big tables, large differences between estimated and actual rows (stale statistics: run `ANALYZE`), and expensive sorts or nested loops.",
+            "`pg_stat_statements` lists the slowest queries in production."
+          ],
+          "id": "09-3"
+        },
+        {
+          "q": "Clustered vs non-clustered index?",
+          "a": [
+            "A clustered index defines the physical order of the table (one per table, SQL Server / MySQL InnoDB primary key).",
+            "A non-clustered index is a separate structure pointing to the rows.",
+            "PostgreSQL tables are heaps; all its indexes are non-clustered (`CLUSTER` reorders once but is not maintained)."
+          ],
+          "id": "09-4"
+        },
+        {
+          "q": "How do you performance-test a query as a tester?",
+          "a": [
+            "Load realistic volume (`generate_series`), assert on the plan (index used, no seq scan on a big table) rather than on milliseconds, and compare timings with `EXPLAIN ANALYZE` before and after a change."
+          ],
+          "id": "09-5"
+        }
+      ]
+    },
+    {
+      "id": "10",
+      "section": "SQL & database testing",
+      "title": "Test data management",
+      "summary": "Seeding, rollback isolation, factories, masking and cleanup: test data that is known, isolated, repeatable and safe.",
+      "code": [
+        {
+          "label": "10-test-data-management.sql",
+          "url": "https://github.com/YuneshSh/sql-db-testing-class/blob/main/sql/10-test-data-management.sql"
+        },
+        {
+          "label": "10-test-data-management.spec.ts",
+          "url": "https://github.com/YuneshSh/sql-db-testing-class/blob/main/tests/10-test-data-management.spec.ts"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "sql/10-test-data-management.sql",
+          "lang": "sql",
+          "code": "-- Q: Generate lots of rows quickly (volume / performance test data).\n-- name: generate_bulk_customers\nINSERT INTO customers (email, full_name, country)\nSELECT 'qa+bulk' || g || '@shop.test',\n       'Bulk Customer ' || g,\n       (ARRAY['US', 'LK', 'GB', 'DE'])[1 + g % 4]\nFROM generate_series(1, 1000) AS g;"
+        },
+        {
+          "file": "tests/10-test-data-management.spec.ts",
+          "lang": "ts",
+          "code": "test('test A creates a customer', async ({ db }) => {\n  await createCustomer(db, { email: 'qa+isolation@shop.test' });\n  expect(await db.value(`SELECT COUNT(*) FROM customers WHERE email = 'qa+isolation@shop.test'`)).toBe(1);\n});"
+        }
+      ],
+      "qa": [
+        {
+          "q": "What makes good test data?",
+          "a": [
+            "Known (the test knows what is there), isolated (tests do not affect each other), repeatable (same result every run), realistic enough, and safe (no real personal data outside production)."
+          ],
+          "id": "10-1"
+        },
+        {
+          "q": "How do you keep tests independent?",
+          "a": [
+            "Wrap each test in a transaction and roll back; create unique data per test with factories; reset and seed before a run; or tag the rows tests create and sweep them afterwards.",
+            "Never depend on data another test created."
+          ],
+          "id": "10-2"
+        },
+        {
+          "q": "What is data masking?",
+          "a": [
+            "Replacing personal data with realistic but fake values (a\\*\\*\\*@example.com) so production-like data can be used in test environments or shared with vendors, while keeping formats and relationships intact.",
+            "Related: anonymisation (irreversible) and synthetic data (generated from scratch)."
+          ],
+          "id": "10-3"
+        },
+        {
+          "q": "How do you generate a lot of test data quickly?",
+          "a": [
+            "In SQL with `generate_series` in one `INSERT ...",
+            "SELECT`, from code with factories in a loop or batch insert, or with tools such as Faker."
+          ],
+          "id": "10-4"
+        },
+        {
+          "q": "Seed data vs factories?",
+          "a": [
+            "Seed data is a fixed baseline every test can rely on (reference data, a few known records).",
+            "Factories create exactly what one test needs, with unique values.",
+            "Use both: a small seed plus factories."
+          ],
+          "id": "10-5"
+        }
+      ]
+    },
+    {
+      "id": "11",
+      "section": "SQL & database testing",
+      "title": "DB testing in automation (Playwright)",
+      "summary": "UI to DB, API to DB and DB to UI: drive the app with Playwright, then prove the database agrees.",
+      "code": [
+        {
+          "label": "11-db-testing-in-automation.sql",
+          "url": "https://github.com/YuneshSh/sql-db-testing-class/blob/main/sql/11-db-testing-in-automation.sql"
+        },
+        {
+          "label": "11-db-testing-in-automation.spec.ts",
+          "url": "https://github.com/YuneshSh/sql-db-testing-class/blob/main/tests/11-db-testing-in-automation.spec.ts"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "sql/11-db-testing-in-automation.sql",
+          "lang": "sql",
+          "code": "-- name: customer_by_email\nSELECT id, email, full_name, country, is_active\nFROM customers\nWHERE email = $1;"
+        },
+        {
+          "file": "tests/11-db-testing-in-automation.spec.ts",
+          "lang": "ts",
+          "code": "test('UI -> DB: signing up stores the right customer row', async ({ page, dbCommit }) => {\n  const email = `qa+ui${Date.now()}@shop.test`;\n\n  await page.goto('/signup.html');\n  await page.getByLabel('Full name').fill('  Nimali Perera ');\n  await page.getByLabel('Email').fill(email.toUpperCase()); // the app should normalise\n  await page.getByLabel('Country').selectOption('LK');\n  await page.getByRole('button', { name: 'Sign up' }).click();\n  await expect(page.getByRole('status')).toHaveText('Welcome! Your account was created.');\n\n  // The UI said \"Welcome\" - now prove the database agrees\n  const row = await dbCommit.one(q.customer_by_email, [email]);\n  expect(row).toMatchObject({ email, full_name: 'Nimali Perera', country: 'LK', is_active: true });\n});"
+        }
+      ],
+      "qa": [
+        {
+          "q": "How do you verify the database from a UI or API test?",
+          "a": [
+            "Do the action through the UI or API, then query the database directly and assert the row: values, normalisation (trimmed, lower-cased), defaults, related rows and side effects (stock reduced).",
+            "Also assert the negative: a rejected action leaves the data unchanged."
+          ],
+          "id": "11-1"
+        },
+        {
+          "q": "Why use the database to set up UI tests?",
+          "a": [
+            "Creating data through the UI is slow and flaky.",
+            "Inserting it directly (or through an API) is fast and lets the UI test focus on what it is testing."
+          ],
+          "id": "11-2"
+        },
+        {
+          "q": "How do you avoid SQL injection in test code?",
+          "a": [
+            "Use parameterised queries (`$1`, `$2` in pg, `?` in JDBC), never string concatenation.",
+            "It also handles values like `O'Brien` correctly."
+          ],
+          "id": "11-3"
+        },
+        {
+          "q": "Which libraries do you use to connect from TypeScript / Java / Python?",
+          "a": [
+            "`pg` (node-postgres), `mysql2`, `mssql` or an ORM like Prisma/Knex in Node; JDBC in Java; `psycopg` / SQLAlchemy in Python."
+          ],
+          "id": "11-4"
+        },
+        {
+          "q": "Why might `COUNT(*)` come back as a string in Node?",
+          "a": [
+            "PostgreSQL returns `bigint` and `numeric` values that JavaScript numbers cannot always hold exactly, so `pg` returns them as strings.",
+            "Convert deliberately (`setTypeParser`) or compare as strings or decimals for money."
+          ],
+          "id": "11-5"
+        }
+      ]
+    },
+    {
+      "id": "12",
+      "section": "SQL & database testing",
+      "title": "ETL / data warehouse testing",
+      "summary": "Test an ETL job end to end: row counts, rejected rows, transformations, duplicates and the star schema.",
+      "code": [
+        {
+          "label": "12-etl-testing.sql",
+          "url": "https://github.com/YuneshSh/sql-db-testing-class/blob/main/sql/12-etl-testing.sql"
+        },
+        {
+          "label": "12-etl-testing.spec.ts",
+          "url": "https://github.com/YuneshSh/sql-db-testing-class/blob/main/tests/12-etl-testing.spec.ts"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "sql/12-etl-testing.sql",
+          "lang": "sql",
+          "code": "-- name: reconcile_counts\nSELECT\n  (SELECT COUNT(*) FROM staging.sales_raw)                                  AS source_rows,\n  (SELECT COUNT(*) FROM dw.etl_rejects)                                     AS rejected,\n  (SELECT COUNT(*) - COUNT(DISTINCT (trim(order_ref), trim(sku)))\n     FROM staging.sales_raw\n     WHERE raw_id NOT IN (SELECT raw_id FROM dw.etl_rejects))               AS duplicates,\n  (SELECT COUNT(*) FROM dw.fact_sales)                                      AS loaded;"
+        },
+        {
+          "file": "tests/12-etl-testing.spec.ts",
+          "lang": "ts",
+          "code": "test('1. completeness: source = loaded + rejected + duplicates', async ({ db }) => {\n  const r = await db.one(q.reconcile_counts);\n  expect(r).toEqual({ source_rows: 10, rejected: 3, duplicates: 1, loaded: 6 });\n  expect(r.loaded + r.rejected + r.duplicates).toBe(r.source_rows);\n});"
+        }
+      ],
+      "qa": [
+        {
+          "q": "What is ETL testing?",
+          "a": [
+            "Verifying data moved from source to target by Extract, Transform, Load: nothing lost (completeness), values correct (accuracy), every transformation rule applied, bad records rejected and logged, target integrity, and good performance."
+          ],
+          "id": "12-1"
+        },
+        {
+          "q": "What checks do you run on an ETL job?",
+          "a": [
+            "Count reconciliation (source = loaded + rejected + filtered), sum/amount reconciliation, transformation rule checks (formats, case, dates, derived columns), reject checks with reasons, referential integrity between facts and dimensions, duplicate checks on the grain, idempotency (re-running gives the same result), and incremental loads (only new/changed rows)."
+          ],
+          "id": "12-2"
+        },
+        {
+          "q": "Fact table vs dimension table?",
+          "a": [
+            "Facts hold measurable events (sales amount, quantity) with foreign keys to dimensions.",
+            "Dimensions hold descriptive context (customer, product, date).",
+            "Together they form a star schema."
+          ],
+          "id": "12-3"
+        },
+        {
+          "q": "What is a surrogate key?",
+          "a": [
+            "A generated key in the warehouse (customer_key 1, 2, 3) instead of the source's natural key (email).",
+            "It is stable even if the source key changes and supports history (slowly changing dimensions)."
+          ],
+          "id": "12-4"
+        },
+        {
+          "q": "What is a slowly changing dimension (SCD)?",
+          "a": [
+            "How a dimension handles changes.",
+            "Type 1 overwrites the old value (no history).",
+            "Type 2 adds a new row with valid-from / valid-to dates and a current flag (full history).",
+            "Test SCD2 by changing a source value and checking that the old row is closed and a new current row exists."
+          ],
+          "id": "12-5"
+        }
+      ]
+    },
+    {
+      "id": "13",
+      "section": "SQL & database testing",
+      "title": "NoSQL basics (MongoDB)",
+      "summary": "Documents, collections, find and aggregate, and what changes for a tester when there is no fixed schema.",
+      "code": [
+        {
+          "label": "13-nosql-mongodb.js",
+          "url": "https://github.com/YuneshSh/sql-db-testing-class/blob/main/sql/13-nosql-mongodb.js"
+        },
+        {
+          "label": "13-nosql-mongodb.spec.ts",
+          "url": "https://github.com/YuneshSh/sql-db-testing-class/blob/main/tests/13-nosql-mongodb.spec.ts"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "sql/13-nosql-mongodb.js",
+          "lang": "ts",
+          "code": "db.orders.find({ status: 'DELIVERED' });\n\n// Nested field (dot notation): customers from Sri Lanka\ndb.orders.find({ 'customer.country': 'LK' });"
+        },
+        {
+          "file": "tests/13-nosql-mongodb.spec.ts",
+          "lang": "ts",
+          "code": "test('find with a filter (WHERE)', async () => {\n  const delivered = await db.collection('orders').find({ status: 'DELIVERED' }).toArray();\n  expect(delivered.map((o) => o._id)).toEqual([1, 3]);\n});"
+        }
+      ],
+      "qa": [
+        {
+          "q": "How is MongoDB different from a relational database?",
+          "a": [
+            "It stores JSON-like documents in collections.",
+            "Documents in the same collection can have different fields, related data is often embedded instead of joined, and scaling out is built in.",
+            "Queries use JSON filters and aggregation pipelines instead of SQL."
+          ],
+          "id": "13-1"
+        },
+        {
+          "q": "What changes when testing a NoSQL database?",
+          "a": [
+            "There is no enforced schema unless you add validation, so test for missing fields, NULLs and wrong types.",
+            "Duplicated (embedded) data can drift out of sync.",
+            "Consistency may be eventual across replicas.",
+            "Uniqueness needs unique indexes, and multi-document transactions are opt-in."
+          ],
+          "id": "13-2"
+        },
+        {
+          "q": "How do you query nested fields and arrays?",
+          "a": [
+            "Dot notation (`'customer.country': 'LK'`) for embedded documents, and `$elemMatch` to match several conditions on the same array element."
+          ],
+          "id": "13-3"
+        },
+        {
+          "q": "What is the MongoDB equivalent of GROUP BY?",
+          "a": [
+            "The aggregation pipeline: `$match` (WHERE), `$unwind` (flatten arrays), `$group` (GROUP BY), `$sort`, `$project` (SELECT), `$lookup` (JOIN)."
+          ],
+          "id": "13-4"
+        },
+        {
+          "q": "When would you choose NoSQL?",
+          "a": [
+            "Flexible or fast-changing data shapes, very high write volume, or data naturally read as one document.",
+            "Choose SQL when you need strong consistency, complex joins and transactions."
+          ],
+          "id": "13-5"
+        }
+      ]
+    },
+    {
+      "id": "14",
+      "section": "SQL & database testing",
+      "title": "DB testing in CI",
+      "summary": "Run the whole database suite on every push with GitHub Actions and throwaway Postgres and MongoDB service containers.",
+      "code": [
+        {
+          "label": "db-tests.yml",
+          "url": "https://github.com/YuneshSh/sql-db-testing-class/blob/main/.github/workflows/db-tests.yml"
+        },
+        {
+          "label": "14-db-testing-in-ci.sql",
+          "url": "https://github.com/YuneshSh/sql-db-testing-class/blob/main/sql/14-db-testing-in-ci.sql"
+        },
+        {
+          "label": "14-ci-smoke.spec.ts",
+          "url": "https://github.com/YuneshSh/sql-db-testing-class/blob/main/tests/14-ci-smoke.spec.ts"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": ".github/workflows/db-tests.yml",
+          "lang": "yaml",
+          "code": "services:\n  postgres:\n    image: postgres:16-alpine\n    env:\n      POSTGRES_USER: qa\n      POSTGRES_PASSWORD: qa\n      POSTGRES_DB: shop\n    ports: ['5432:5432']\n    options: >-\n      --health-cmd \"pg_isready -U qa -d shop\"\n      --health-interval 2s\n      --health-timeout 3s\n      --health-retries 30"
+        },
+        {
+          "file": "tests/14-ci-smoke.spec.ts",
+          "lang": "ts",
+          "code": "test('we are talking to Postgres 16', async ({ db }) => {\n  expect(String(await db.value(q.server_version))).toMatch(/^16\\./);\n});"
+        }
+      ],
+      "qa": [
+        {
+          "q": "How do you run database tests in CI?",
+          "a": [
+            "Start a disposable database as a service container (or Testcontainers), wait for its health check, apply the schema / migrations and seed, run the tests, and publish the report.",
+            "Every run starts from a clean, known state."
+          ],
+          "id": "14-1"
+        },
+        {
+          "q": "What is a service container in GitHub Actions?",
+          "a": [
+            "A Docker container GitHub starts next to the job (`services:`), with health checks and ports, and removes afterwards.",
+            "Ideal for Postgres, MySQL, Redis or Mongo in tests."
+          ],
+          "id": "14-2"
+        },
+        {
+          "q": "What are schema smoke tests?",
+          "a": [
+            "Fast checks run first: the expected tables and columns exist with the right types, constraints and indexes are present, and the seed matches its contract.",
+            "A broken migration fails here with a clear message instead of breaking fifty other tests."
+          ],
+          "id": "14-3"
+        },
+        {
+          "q": "How do you test database migrations?",
+          "a": [
+            "Apply all migrations to an empty database in CI, run the smoke tests, test rollback (down) scripts, and run them against a copy of production-sized data to catch slow or locking migrations."
+          ],
+          "id": "14-4"
+        },
+        {
+          "q": "Testcontainers?",
+          "a": [
+            "A library (Java, Node, Python, .NET...) that starts real databases in Docker from the test code itself, so each test suite gets a fresh, real database with no shared environment."
+          ],
+          "id": "14-5"
+        }
+      ]
+    },
+    {
+      "id": "b1",
+      "section": "Build it: a DB test suite with Playwright",
+      "kind": "build",
+      "step": 1,
+      "title": "Plan the project and pick the tools",
+      "summary": "Before writing a test, decide what the suite must do and which tools do it. Here **Playwright Test** is the test runner: most tests never open a browser, they just talk to the database, and the same runner then drives the UI and API tests for free.",
+      "steps": [
+        "Create an empty folder, run `npm init -y`, then `npm i -D @playwright/test typescript @types/node @types/pg mongodb` and `npm i pg`.",
+        "Why Playwright Test for database tests? You get fixtures, parallel workers, retries, tags, HTML reports and `expect` out of the box, and one runner covers DB, API and UI checks.",
+        "`pg` (node-postgres) is the driver that sends SQL to Postgres; `mongodb` is the official driver for the NoSQL lesson.",
+        "Add npm scripts for every daily action, so nobody has to remember long commands: start the databases, reset them, run all tests or only the DB tests, open the report.",
+        "Plan the folders: `db/` builds the database, `sql/` holds the queries, `tests/` proves them, `tests/helpers/` holds the shared plumbing."
+      ],
+      "code": [
+        {
+          "label": "package.json",
+          "url": "https://github.com/YuneshSh/sql-db-testing-class/blob/main/package.json"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "package.json",
+          "lang": "json",
+          "code": "\"scripts\": {\n  \"db:up\": \"docker compose up -d --wait\",\n  \"db:down\": \"docker compose down -v\",\n  \"db:reset\": \"node scripts/reset-db.mjs\",\n  \"db:psql\": \"docker compose exec postgres psql -U qa -d shop\",\n  \"app\": \"node demo-app/server.js\",\n  \"test\": \"playwright test\",\n  \"test:db\": \"playwright test --project=db\",\n  \"test:e2e\": \"playwright test --project=e2e\",\n  \"report\": \"playwright show-report\",\n  \"typecheck\": \"tsc --noEmit\"\n},"
+        }
+      ],
+      "qa": [
+        {
+          "id": "b1-1",
+          "q": "Can you use Playwright for database testing?",
+          "a": [
+            "Yes.",
+            "Playwright Test is a general TypeScript test runner, not only a browser tool.",
+            "A test can import a database driver such as `pg`, run SQL and assert the result with `expect`, without ever opening a browser.",
+            "You still get fixtures, parallel workers, reporting and CI support, and the same suite can mix in UI and API tests that check the database afterwards."
+          ]
+        },
+        {
+          "id": "b1-2",
+          "q": "Why keep database tests in the same framework as the UI tests?",
+          "a": [
+            "One runner, one report and one CI job for the whole team.",
+            "Helpers such as the database fixture can be shared, so a UI test can check the database in two lines.",
+            "Testers only learn one tool, and a failure shows up in the same place whatever layer broke."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b2",
+      "section": "Build it: a DB test suite with Playwright",
+      "kind": "build",
+      "step": 2,
+      "title": "Run the databases in Docker",
+      "summary": "Every tester, and CI, needs the same database version with the same settings. A `docker-compose.yml` starts **PostgreSQL 16** and **MongoDB 7** with one command, and health checks tell you when they are really ready.",
+      "steps": [
+        "Pin exact image versions (`postgres:16-alpine`, `mongo:7`) so everyone runs the same engine.",
+        "Set the user, password and database name with environment variables; they are test-only values, never real secrets.",
+        "Mount `./db` into `/docker-entrypoint-initdb.d`: Postgres runs those files in name order the first time the volume is created.",
+        "Add a `healthcheck` (`pg_isready`, `mongosh ping`), then start with `docker compose up -d --wait` so the command returns only when both are healthy.",
+        "`docker compose down -v` throws everything away: the next start is a clean database again."
+      ],
+      "code": [
+        {
+          "label": "docker-compose.yml",
+          "url": "https://github.com/YuneshSh/sql-db-testing-class/blob/main/docker-compose.yml"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "docker-compose.yml",
+          "lang": "yaml",
+          "code": "services:\n  postgres:\n    image: postgres:16-alpine\n    environment:\n      POSTGRES_USER: qa\n      POSTGRES_PASSWORD: qa\n      POSTGRES_DB: shop\n    ports:\n      - \"5432:5432\"\n    volumes:\n      # Files in this folder run once, in name order, when the volume is first created\n      - ./db:/docker-entrypoint-initdb.d:ro\n    healthcheck:\n      test: [\"CMD-SHELL\", \"pg_isready -U qa -d shop\"]\n      interval: 2s\n      timeout: 3s\n      retries: 30\n\n  mongo:\n    image: mongo:7\n    ports:\n      - \"27017:27017\"\n    healthcheck:\n      test: [\"CMD\", \"mongosh\", \"--quiet\", \"--eval\", \"db.adminCommand('ping')\"]\n      interval: 3s\n      timeout: 5s\n      retries: 30"
+        }
+      ],
+      "qa": [
+        {
+          "id": "b2-1",
+          "q": "Why run the test database in Docker instead of a shared server?",
+          "a": [
+            "Each person and each CI job gets its own database, so nobody's tests break somebody else's data.",
+            "The version and settings are pinned in a file, so 'works on my machine' goes away.",
+            "It starts in seconds and can be thrown away and rebuilt at any time, which makes tests repeatable."
+          ]
+        },
+        {
+          "id": "b2-2",
+          "q": "What does a health check add to a database container?",
+          "a": [
+            "A container can be running while the database inside is still starting up.",
+            "The health check (for Postgres, `pg_isready`) tells Docker when the database really accepts connections, and `docker compose up --wait` blocks until then.",
+            "Without it, the first tests can fail with connection errors that look like flaky tests."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b3",
+      "section": "Build it: a DB test suite with Playwright",
+      "kind": "build",
+      "step": 3,
+      "title": "Design the schema and plant the test data",
+      "summary": "Three SQL files build the whole database: the **schema** (tables, keys, constraints), a small **deterministic seed** with edge cases planted on purpose, and the **objects** (views, functions, procedures, triggers, the ETL job).",
+      "steps": [
+        "`01-schema.sql` starts by dropping everything, so it is safe to re-run any time.",
+        "Model a small but realistic domain: HR (departments, employees with a manager), sales (customers, products, orders, payments), finance (accounts), plus `legacy`, `staging` and `dw` schemas for migration and ETL lessons.",
+        "`02-seed.sql` inserts hand-written rows with fixed ids, so every expected number in a test can be checked by hand.",
+        "Plant the edge cases each lesson needs: an empty department, employees with no department, salary ties, customers who never ordered, NULL phones, duplicates and orphans in `legacy`.",
+        "`03-objects.sql` adds the database code under test: views, functions, procedures, triggers and the ETL job."
+      ],
+      "code": [
+        {
+          "label": "01-schema.sql",
+          "url": "https://github.com/YuneshSh/sql-db-testing-class/blob/main/db/01-schema.sql"
+        },
+        {
+          "label": "02-seed.sql",
+          "url": "https://github.com/YuneshSh/sql-db-testing-class/blob/main/db/02-seed.sql"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "db/01-schema.sql",
+          "lang": "sql",
+          "code": "CREATE TABLE employees (\n  id            SERIAL PRIMARY KEY,\n  first_name    TEXT          NOT NULL,\n  last_name     TEXT          NOT NULL,\n  email         TEXT          NOT NULL UNIQUE,\n  salary        NUMERIC(10,2) NOT NULL CHECK (salary > 0),\n  hire_date     DATE          NOT NULL,\n  -- FOREIGN KEY: must match a departments.id, or be NULL (no department yet)\n  department_id INT REFERENCES departments(id) ON DELETE SET NULL,\n  -- SELF-REFERENCING FOREIGN KEY: a manager is just another employee\n  manager_id    INT REFERENCES employees(id)\n);"
+        },
+        {
+          "file": "db/02-seed.sql",
+          "lang": "sql",
+          "code": "-- ============================================================================\n--  02-seed.sql  -  small, hand-written, DETERMINISTIC test data\n-- ============================================================================\n--  Every number in the tests can be checked by hand from this file.\n--  Interesting cases are planted on purpose:\n--    * Marketing has no employees              (RIGHT / FULL JOIN)\n--    * 2 employees have no department          (LEFT JOIN ... IS NULL)\n--    * Lucas earns more than his manager        (SELF JOIN)\n--    * salary ties 120000 and 85000            (RANK vs DENSE_RANK)\n--    * customers 11 and 12 never ordered       (anti join, NOT EXISTS)\n--    * category Toys has no products\n--    * products 11 and 12 were never ordered\n--    * some phones are NULL                    (COUNT(*) vs COUNT(col))\n--    * legacy.* holds dirty data               (lesson 05)\n--    * staging.sales_raw holds messy CSV rows  (lesson 12)\n-- ============================================================================"
+        }
+      ],
+      "qa": [
+        {
+          "id": "b3-1",
+          "q": "What makes good seed data for automated tests?",
+          "a": [
+            "It is small, hand-written and deterministic: fixed ids and values, so every expected result can be worked out by hand and never changes between runs.",
+            "It contains the edge cases on purpose, such as NULLs, ties, empty groups, orphans and duplicates, so each tricky behaviour has data that proves it.",
+            "It holds no real customer data."
+          ]
+        },
+        {
+          "id": "b3-2",
+          "q": "Why plant edge cases in the seed instead of creating them in each test?",
+          "a": [
+            "Read-only query tests (joins, aggregates, windows) need a stable, rich data set to run against, and building it per test would be slow and repetitive.",
+            "Planting them once documents the cases in one file.",
+            "Tests that change data still create their own rows with factories."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b4",
+      "section": "Build it: a DB test suite with Playwright",
+      "kind": "build",
+      "step": 4,
+      "title": "Reset the database before every run",
+      "summary": "A test run must always start from the same known state. A small Node script rebuilds the database from `db/*.sql`, and Playwright's **globalSetup** runs it once before every test run.",
+      "steps": [
+        "`scripts/reset-db.mjs` connects with `pg`, then runs every `.sql` file in `db/` in name order: schema, seed, objects.",
+        "It reads `DATABASE_URL` from the environment, with a local default, so the same script works on a laptop and in CI.",
+        "On failure it prints a helpful hint (`Is Postgres running? Try: npm run db:up`) instead of a bare stack trace.",
+        "`global-setup.ts` calls the same script; point `globalSetup` at it in `playwright.config.ts`.",
+        "Expose it as `npm run db:reset` too, so you can put the data back by hand after exploring in psql."
+      ],
+      "code": [
+        {
+          "label": "reset-db.mjs",
+          "url": "https://github.com/YuneshSh/sql-db-testing-class/blob/main/scripts/reset-db.mjs"
+        },
+        {
+          "label": "global-setup.ts",
+          "url": "https://github.com/YuneshSh/sql-db-testing-class/blob/main/global-setup.ts"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "scripts/reset-db.mjs",
+          "lang": "ts",
+          "code": "export async function resetDatabase({ quiet = false } = {}) {\n  const client = new pg.Client({ connectionString: DATABASE_URL });\n  await client.connect();\n  try {\n    await client.query('SET client_min_messages = warning'); // hide \"drop cascades to...\" notices\n    for (const file of readdirSync(DB_DIR).filter((f) => f.endsWith('.sql')).sort()) {\n      await client.query(readFileSync(join(DB_DIR, file), 'utf8'));\n      if (!quiet) console.log(`  ran db/${file}`);\n    }\n  } finally {\n    await client.end();\n  }\n}"
+        },
+        {
+          "file": "global-setup.ts",
+          "lang": "ts",
+          "code": "import { execFileSync } from 'node:child_process';\n\nexport default async function globalSetup() {\n  execFileSync(process.execPath, ['scripts/reset-db.mjs'], { stdio: ['ignore', 'ignore', 'inherit'] });\n}"
+        }
+      ],
+      "qa": [
+        {
+          "id": "b4-1",
+          "q": "What is globalSetup in Playwright and when would you use it?",
+          "a": [
+            "A file that Playwright runs once before all tests, in its own process.",
+            "It is the right place for one-time work such as resetting and seeding a database, starting a service or logging in and saving the session.",
+            "Per-test setup belongs in fixtures or hooks instead."
+          ]
+        },
+        {
+          "id": "b4-2",
+          "q": "How do you make a database test run repeatable?",
+          "a": [
+            "Start every run from the same known state by rebuilding the schema and seed before the run.",
+            "Keep each test isolated, for example by rolling back its transaction, so tests cannot leave data behind for others.",
+            "Avoid depending on time, random values or the order tests run in, and give generated data unique values."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b5",
+      "section": "Build it: a DB test suite with Playwright",
+      "kind": "build",
+      "step": 5,
+      "title": "Write a tiny database wrapper",
+      "summary": "Raw driver calls make tests noisy. A 40-line `Db` class gives tests four readable methods: `rows()`, `one()`, `value()` and `error()`, and fixes a classic type gotcha on the way.",
+      "steps": [
+        "`rows(sql, params)` returns all rows; `one()` returns exactly one row and fails loudly otherwise; `value()` returns the first column of the only row, perfect for `COUNT(*)`.",
+        "`error(sql)` runs SQL that SHOULD fail and returns the Postgres error, using a SAVEPOINT so the test's transaction stays usable.",
+        "Always pass values as parameters (`$1`, `$2`), never by building SQL strings: it prevents SQL injection and handles names like O'Brien.",
+        "node-postgres returns NUMERIC and BIGINT (what `COUNT` and `SUM` produce) as strings. Register type parsers so `expect(count).toBe(12)` works."
+      ],
+      "code": [
+        {
+          "label": "db.ts",
+          "url": "https://github.com/YuneshSh/sql-db-testing-class/blob/main/tests/helpers/db.ts"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "tests/helpers/db.ts",
+          "lang": "ts",
+          "code": "export class Db {\n  constructor(readonly client: pg.ClientBase) {}\n\n  /** All rows. Always pass values as params ($1, $2) - never build SQL strings. */\n  async rows<T extends Row = Row>(sql: string, params: unknown[] = []): Promise<T[]> {\n    return (await this.client.query<T>(sql, params)).rows;\n  }\n\n  /** Exactly one row (fails loudly otherwise). */\n  async one<T extends Row = Row>(sql: string, params: unknown[] = []): Promise<T> {\n    const rows = await this.rows<T>(sql, params);\n    if (rows.length !== 1) throw new Error(`Expected 1 row, got ${rows.length}`);\n    return rows[0];\n  }\n\n  /** First column of the first row: handy for COUNT(*), SUM() ... */\n  async value<T = any>(sql: string, params: unknown[] = []): Promise<T> {\n    const row = await this.one(sql, params);\n    return Object.values(row)[0] as T;\n  }\n\n  /** Run something that SHOULD fail, and return the Postgres error.\n   *  Uses a SAVEPOINT so the surrounding test transaction stays usable. */\n  async error(sql: string, params: unknown[] = []): Promise<pg.DatabaseError> {\n    await this.client.query('SAVEPOINT expect_error');\n    try {\n      await this.client.query(sql, params);\n    } catch (err) {\n      await this.client.query('ROLLBACK TO SAVEPOINT expect_error');\n      return err as pg.DatabaseError;\n    }\n    await this.client.query('RELEASE SAVEPOINT expect_error');\n    throw new Error(`Expected this SQL to fail, but it succeeded:\\n${sql}`);\n  }\n}"
+        }
+      ],
+      "qa": [
+        {
+          "id": "b5-1",
+          "q": "Why does COUNT(*) come back as a string in node-postgres?",
+          "a": [
+            "COUNT and SUM return BIGINT or NUMERIC, which can hold values larger or more precise than a JavaScript number.",
+            "To avoid silently losing precision, node-postgres returns them as strings.",
+            "In a test project with small values you can register a type parser to convert them to numbers; in a money system you keep strings or use a decimal library."
+          ]
+        },
+        {
+          "id": "b5-2",
+          "q": "How do you test that the database rejects bad data?",
+          "a": [
+            "Run the bad statement and assert the error, for example its constraint name or SQLSTATE code such as 23505 for a unique violation.",
+            "Inside a transaction, wrap it in a SAVEPOINT and roll back to it, because a failed statement otherwise aborts the whole transaction.",
+            "Then also assert that nothing was written."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b6",
+      "section": "Build it: a DB test suite with Playwright",
+      "kind": "build",
+      "step": 6,
+      "title": "Fixtures: roll back every test",
+      "summary": "The heart of the suite. A custom Playwright fixture gives each test a connection inside a transaction and **rolls it back** afterwards, so tests can insert, update and delete freely, run in parallel, and leave nothing behind.",
+      "steps": [
+        "Extend Playwright's `test` with `base.extend()` and export your own `test` and `expect` from `tests/helpers/fixtures.ts`.",
+        "`pool` is **worker-scoped**: one connection pool per worker process, reused by all its tests and closed when the worker ends.",
+        "`db` is **test-scoped**: take a client from the pool, run `BEGIN`, hand the test a `Db`, then `ROLLBACK` and release it in `finally`.",
+        "`dbCommit` is a plain connection with no wrapping transaction, for the few tests whose data must really be committed (another connection or the app must see it). Those tests clean up after themselves.",
+        "Specs import `test` from the helper instead of `@playwright/test`, then ask for `{ db }` by name."
+      ],
+      "code": [
+        {
+          "label": "fixtures.ts",
+          "url": "https://github.com/YuneshSh/sql-db-testing-class/blob/main/tests/helpers/fixtures.ts"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "tests/helpers/fixtures.ts",
+          "lang": "ts",
+          "code": "type TestFixtures = { db: Db; dbCommit: Db };\ntype WorkerFixtures = { pool: pg.Pool };\n\nexport const test = base.extend<TestFixtures, WorkerFixtures>({\n  pool: [\n    async ({}, use) => {\n      const pool = new pg.Pool({ connectionString: DATABASE_URL, max: 4 });\n      await use(pool);\n      await pool.end();\n    },\n    { scope: 'worker' },\n  ],\n\n  db: async ({ pool }, use) => {\n    const client = await pool.connect();\n    await client.query('BEGIN');\n    try {\n      await use(new Db(client));\n    } finally {\n      await client.query('ROLLBACK'); // undo everything the test did\n      client.release();\n    }\n  },\n\n  dbCommit: async ({ pool }, use) => {\n    const client = await pool.connect();\n    try {\n      await use(new Db(client));\n    } finally {\n      client.release();\n    }\n  },\n});"
+        }
+      ],
+      "qa": [
+        {
+          "id": "b6-1",
+          "q": "How do you isolate database tests from each other?",
+          "a": [
+            "The fastest way is to run each test inside a transaction and roll it back at the end, so every test sees the original data and nothing needs cleaning up.",
+            "Tests that must commit create uniquely tagged data and delete it afterwards.",
+            "Rebuilding the database before each run guarantees a clean start."
+          ]
+        },
+        {
+          "id": "b6-2",
+          "q": "What is the difference between a test-scoped and a worker-scoped fixture?",
+          "a": [
+            "A test-scoped fixture is set up and torn down for every test, which suits things each test must own, like a rolled-back transaction.",
+            "A worker-scoped fixture is created once per worker process and shared by all its tests, which suits expensive things like a connection pool.",
+            "Playwright handles the order and the teardown for both."
+          ]
+        },
+        {
+          "id": "b6-3",
+          "q": "When can a rollback-per-test strategy not be used?",
+          "a": [
+            "When something outside the test's own connection must see the data: the application under test, a second connection in a concurrency test, or a background job.",
+            "Uncommitted rows are invisible to them.",
+            "Those tests commit for real and clean up with tagged data, or reset the database afterwards."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b7",
+      "section": "Build it: a DB test suite with Playwright",
+      "kind": "build",
+      "step": 7,
+      "title": "Keep SQL in .sql files and load it by name",
+      "summary": "Every answer query lives in `sql/NN-*.sql` under a `-- name:` line. You can run the file in psql or DBeaver, and a 40-line loader hands the same queries to the tests, so the SQL is written once and proven by a test.",
+      "steps": [
+        "In the SQL file, put `-- Q:` (the question) and `-- name: some_name` above each query.",
+        "`loadQueries('03-subqueries-ctes')` reads the file and returns `{ some_name: 'SELECT ...' }`.",
+        "The spec runs `q.some_name` through the `db` fixture and asserts the exact answer worked out from the seed.",
+        "One file per lesson keeps queries easy to find; the test name says in plain words what the query proves."
+      ],
+      "code": [
+        {
+          "label": "03-subqueries-ctes.sql",
+          "url": "https://github.com/YuneshSh/sql-db-testing-class/blob/main/sql/03-subqueries-ctes.sql"
+        },
+        {
+          "label": "03-subqueries-ctes.spec.ts",
+          "url": "https://github.com/YuneshSh/sql-db-testing-class/blob/main/tests/03-subqueries-ctes.spec.ts"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "sql/03-subqueries-ctes.sql",
+          "lang": "sql",
+          "code": "-- Q: Find the 2nd highest salary.   (way 1: subquery)\n-- name: second_highest_salary\nSELECT MAX(salary) AS second_highest\nFROM employees\nWHERE salary < (SELECT MAX(salary) FROM employees);"
+        },
+        {
+          "file": "tests/03-subqueries-ctes.spec.ts",
+          "lang": "ts",
+          "code": "const q = loadQueries('03-subqueries-ctes');\n\ntest('2nd highest salary: three ways, one answer', async ({ db }) => {\n  expect(await db.value(q.second_highest_salary)).toBe(130000);\n  expect(await db.value(q.second_highest_offset)).toBe(130000);\n  expect(await db.value(q.nth_highest_salary)).toBe(120000); // 3rd highest\n});"
+        }
+      ],
+      "qa": [
+        {
+          "id": "b7-1",
+          "q": "Where should SQL live in a test automation project?",
+          "a": [
+            "Somewhere a person can read and run it outside the tests, such as .sql files or a query module, not scattered as long strings inside test bodies.",
+            "Named queries can be reviewed like code, run by hand in a SQL client when debugging, and reused by several tests."
+          ]
+        },
+        {
+          "id": "b7-2",
+          "q": "How do you verify that a SQL query returns the right answer?",
+          "a": [
+            "Run it against data you control and compare with an expected result you worked out by hand from that data.",
+            "Cover the edge cases the data was built for, such as ties, NULLs and empty groups.",
+            "Keeping that check as an automated test means the query stays proven when the schema or the data changes."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b8",
+      "section": "Build it: a DB test suite with Playwright",
+      "kind": "build",
+      "step": 8,
+      "title": "Factories and tag-and-sweep cleanup",
+      "summary": "Tests that change data should create their own rows instead of relying on the seed. Small **factory** functions create a valid row with sensible defaults in one line, and tag every row so committed test data can be swept away safely.",
+      "steps": [
+        "`createCustomer(db, { country: 'GB' })`: defaults for every column, override only what the test cares about.",
+        "Give every UNIQUE column a unique value (`qa+<random>@shop.test`, `QA-<random>`) so tests never collide, even in parallel.",
+        "Tag all test data (`qa+` emails, `QA-` SKUs). `sweepTestData()` then deletes only tagged rows, children first.",
+        "Inside the rollback fixture there is nothing to clean; with `dbCommit`, call the sweep in `afterEach`."
+      ],
+      "code": [
+        {
+          "label": "factories.ts",
+          "url": "https://github.com/YuneshSh/sql-db-testing-class/blob/main/tests/helpers/factories.ts"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "tests/helpers/factories.ts",
+          "lang": "ts",
+          "code": "export async function createCustomer(db: Db, overrides: Partial<{ email: string; full_name: string; country: string; is_active: boolean }> = {}) {\n  const c = { email: `qa+${uid()}@shop.test`, full_name: 'Test Customer', country: 'LK', is_active: true, ...overrides };\n  return db.one(\n    `INSERT INTO customers (email, full_name, country, is_active) VALUES ($1, $2, $3, $4) RETURNING *`,\n    [c.email, c.full_name, c.country, c.is_active],\n  );\n}"
+        },
+        {
+          "file": "tests/helpers/factories.ts",
+          "lang": "ts",
+          "code": "/** Delete every committed row the factories created (tag and sweep). */\nexport async function sweepTestData(db: Db) {\n  await db.rows(`DELETE FROM orders WHERE customer_id IN (SELECT id FROM customers WHERE email LIKE 'qa+%')`);\n  await db.rows(`DELETE FROM orders WHERE id IN (SELECT order_id FROM order_items oi JOIN products p ON p.id = oi.product_id WHERE p.sku LIKE 'QA-%')`);\n  await db.rows(`DELETE FROM customers WHERE email LIKE 'qa+%'`);\n  await db.rows(`DELETE FROM products WHERE sku LIKE 'QA-%'`);\n}"
+        }
+      ],
+      "qa": [
+        {
+          "id": "b8-1",
+          "q": "What is a test data factory?",
+          "a": [
+            "A small function that creates a valid record with sensible defaults, for example `createCustomer()`, and lets the test override only the fields that matter to it.",
+            "Tests stay short and readable, they do not depend on what happens to be in the seed, and generated unique values let them run in parallel without clashing."
+          ]
+        },
+        {
+          "id": "b8-2",
+          "q": "How do you clean up test data that was committed?",
+          "a": [
+            "Tag everything tests create, for example an email prefix or SKU prefix, and delete only tagged rows after the test, children before parents so foreign keys are respected.",
+            "Because the tag never matches real or seed data, the sweep is safe.",
+            "Rebuilding the database before each run catches anything a crashed test left behind."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b9",
+      "section": "Build it: a DB test suite with Playwright",
+      "kind": "build",
+      "step": 9,
+      "title": "Configure Playwright: db and e2e projects",
+      "summary": "`playwright.config.ts` ties it together: global setup, no retries for DB tests, a **db** project with no browser and an **e2e** project for the UI lesson, and a **webServer** that starts the demo app automatically.",
+      "steps": [
+        "`globalSetup` resets and seeds the database once per run.",
+        "`retries: 0`: a database test should be deterministic, so a retry would only hide a real problem.",
+        "Two projects: `db` runs every spec except lesson 11 with no browser; `e2e` runs lesson 11 in Desktop Chrome with a `baseURL`.",
+        "`webServer` starts `demo-app/server.js` and waits for `/api/health`; locally it reuses a server you already started.",
+        "Run just one side with `npx playwright test --project=db`, which is what `npm run test:db` does."
+      ],
+      "code": [
+        {
+          "label": "playwright.config.ts",
+          "url": "https://github.com/YuneshSh/sql-db-testing-class/blob/main/playwright.config.ts"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "playwright.config.ts",
+          "lang": "ts",
+          "code": "export default defineConfig({\n  testDir: './tests',\n  globalSetup: './global-setup.ts',   // reset + seed the database once per run\n  fullyParallel: false,               // files run in parallel, tests in a file run in order\n  forbidOnly: !!process.env.CI,\n  retries: 0,                         // a DB test should never be flaky: no retries\n  workers: process.env.CI ? 2 : undefined,\n  reporter: process.env.CI ? [['list'], ['html', { open: 'never' }], ['github']] : [['list'], ['html', { open: 'never' }]],\n\n  projects: [\n    {\n      name: 'db',\n      testIgnore: '**/11-*.spec.ts',\n    },\n    {\n      name: 'e2e',\n      testMatch: '**/11-*.spec.ts',\n      use: { ...devices['Desktop Chrome'], baseURL: `http://localhost:${PORT}` },\n    },\n  ],\n\n  // The demo app for lesson 11 (a tiny shop backed by the same database)\n  webServer: {\n    command: 'node demo-app/server.js',\n    url: `http://localhost:${PORT}/api/health`,\n    reuseExistingServer: !process.env.CI,\n    env: { PORT: String(PORT) },\n  },\n});"
+        }
+      ],
+      "qa": [
+        {
+          "id": "b9-1",
+          "q": "What are projects in playwright.config.ts used for?",
+          "a": [
+            "A project is a named group of tests with its own settings.",
+            "Here they split database-only tests, which need no browser, from end-to-end tests that run in Chrome.",
+            "Projects are also used to run the same tests on several browsers or devices, or to add a setup project that other projects depend on.",
+            "You run one with `--project=<name>`."
+          ]
+        },
+        {
+          "id": "b9-2",
+          "q": "Should database tests have retries?",
+          "a": [
+            "Usually no.",
+            "A query against a known, isolated database is deterministic, so a failure means a real bug, a data problem or a broken isolation.",
+            "Retries would hide those.",
+            "If a database test is flaky, find the shared state, timing or ordering problem instead."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b10",
+      "section": "Build it: a DB test suite with Playwright",
+      "kind": "build",
+      "step": 10,
+      "title": "Check the database from UI and API tests",
+      "summary": "A tiny Node shop (`demo-app/`) shares the course database. Lesson 11 tests it in three directions: **UI to DB**, **API to DB** and **DB to UI**, so a green screen is backed by proof that the data is right.",
+      "steps": [
+        "The demo app is plain Node + `pg`: a product list, a sign-up form and a few JSON endpoints, nothing to distract from testing.",
+        "UI to DB: fill the sign-up form with Playwright, then query `customers` and check every column, including normalised values.",
+        "API to DB: `request.post('/api/orders')`, then check the order, its lines and the stock change; for a rejected order check that nothing changed.",
+        "DB to UI: insert a product with a factory, then check the page shows it, including edge cases like zero stock.",
+        "The app must see the data, so these tests use `dbCommit` and sweep tagged rows in `afterEach`."
+      ],
+      "code": [
+        {
+          "label": "11-db-testing-in-automation.spec.ts",
+          "url": "https://github.com/YuneshSh/sql-db-testing-class/blob/main/tests/11-db-testing-in-automation.spec.ts"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "tests/11-db-testing-in-automation.spec.ts",
+          "lang": "ts",
+          "code": "test('UI -> DB: signing up stores the right customer row', async ({ page, dbCommit }) => {\n  const email = `qa+ui${Date.now()}@shop.test`;\n\n  await page.goto('/signup.html');\n  await page.getByLabel('Full name').fill('  Nimali Perera ');\n  await page.getByLabel('Email').fill(email.toUpperCase()); // the app should normalise\n  await page.getByLabel('Country').selectOption('LK');\n  await page.getByRole('button', { name: 'Sign up' }).click();\n  await expect(page.getByRole('status')).toHaveText('Welcome! Your account was created.');\n\n  // The UI said \"Welcome\" - now prove the database agrees\n  const row = await dbCommit.one(q.customer_by_email, [email]);\n  expect(row).toMatchObject({ email, full_name: 'Nimali Perera', country: 'LK', is_active: true });\n});"
+        }
+      ],
+      "qa": [
+        {
+          "id": "b10-1",
+          "q": "Why check the database in a UI test when the UI already shows success?",
+          "a": [
+            "The UI only shows what the application chooses to show.",
+            "A success message can appear while the data was saved wrongly, partly, twice or not at all.",
+            "Querying the database proves the real effect: the right row, the right values, and nothing extra.",
+            "It also helps pinpoint whether a bug is in the UI, the API or the data."
+          ]
+        },
+        {
+          "id": "b10-2",
+          "q": "How do you test that a failed operation changed nothing?",
+          "a": [
+            "Record the relevant state before (counts, stock, balances), trigger the failure, assert the error the user or API returns, and then assert the state is exactly the same as before.",
+            "This proves the operation was atomic and that no half-written data was left behind."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b11",
+      "section": "Build it: a DB test suite with Playwright",
+      "kind": "build",
+      "step": 11,
+      "title": "Run it all in CI with service containers",
+      "summary": "The last step: run the whole suite on every push and pull request. GitHub Actions starts Postgres and MongoDB as **service containers** next to the job, waits for their health checks, and throws them away afterwards.",
+      "steps": [
+        "Declare `services:` with the same images and health checks as docker-compose.",
+        "Pass `DATABASE_URL` and `MONGO_URL` as job environment variables; the reset script and fixtures already read them.",
+        "Steps: checkout, set up Node with npm cache, `npm ci`, type check, `npm run db:reset`, install Chromium for lesson 11, run `npx playwright test`.",
+        "Always upload the HTML report as an artifact (`if: !cancelled()`), so a failure can be investigated without re-running."
+      ],
+      "code": [
+        {
+          "label": "db-tests.yml",
+          "url": "https://github.com/YuneshSh/sql-db-testing-class/blob/main/.github/workflows/db-tests.yml"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": ".github/workflows/db-tests.yml",
+          "lang": "yaml",
+          "code": "services:\n  postgres:\n    image: postgres:16-alpine\n    env:\n      POSTGRES_USER: qa\n      POSTGRES_PASSWORD: qa\n      POSTGRES_DB: shop\n    ports: ['5432:5432']\n    options: >-\n      --health-cmd \"pg_isready -U qa -d shop\"\n      --health-interval 2s\n      --health-timeout 3s\n      --health-retries 30\n  mongo:\n    image: mongo:7\n    ports: ['27017:27017']\n    options: >-\n      --health-cmd \"mongosh --quiet --eval 'db.adminCommand(\\\"ping\\\")'\"\n      --health-interval 3s\n      --health-timeout 5s\n      --health-retries 30\n\nenv:\n  DATABASE_URL: postgres://qa:qa@localhost:5432/shop"
+        }
+      ],
+      "qa": [
+        {
+          "id": "b11-1",
+          "q": "How do you run database tests in CI?",
+          "a": [
+            "Start a throwaway database next to the job, for example GitHub Actions service containers or docker compose, and wait for its health check.",
+            "Build the schema and seed, run the tests against it, and publish the report.",
+            "Each run gets a fresh database, so results are repeatable and runs never interfere with each other."
+          ]
+        },
+        {
+          "id": "b11-2",
+          "q": "What are service containers in GitHub Actions?",
+          "a": [
+            "Docker containers that GitHub starts alongside a job, such as a database or a cache.",
+            "You set the image, environment, ports and a health check in the workflow, the job waits until they are healthy, and they are removed when the job ends.",
+            "They give every CI run its own clean dependencies."
+          ]
+        }
+      ]
+    }
+  ]
+}

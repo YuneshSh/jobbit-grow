@@ -53,6 +53,12 @@ docs/DEPLOY.md             Cloudflare Pages + grow.jobbit.me setup
 2. Add it to `topics/index.json` with `"status": "live"` (or `"soon"` to show it as Coming soon).
 3. Commit and push. Cloudflare deploys it automatically.
 
+Optional item fields:
+
+- `section`: a heading. The sidebar and the page show a section header whenever it changes from the item before.
+- `snippets`: a list of code blocks `{ "file", "lang", "code" }` (`lang`: `ts`, `sql`, `yaml` or `json`). Older topics use a single `snippet`.
+- `kind: "build"` with `step: 1, 2, ...` and `steps: ["...", "..."]`: a build-along step. It is labelled "Step n" and shows a numbered "What you build" list.
+
 Rules: question `id`s must be unique within a topic and should never change, because saved answers and progress are keyed by them. Model answers are a list of bullet points (`a` is an array of strings; a single string also works) and support `inline code` and **bold**.
 
 ### Playwright topic
@@ -64,6 +70,16 @@ python3 scripts/build-playwright-topic.py ../playwright-class/README.md
 ```
 
 To add a YouTube link, put it in `VIDEOS` in that script (for example `"01": "https://youtu.be/..."`) and re-run it. Lessons with no video show "Video coming soon".
+
+### SQL & DB testing topic
+
+`topics/sql.json` is generated from [sql-db-testing-class](https://github.com/YuneshSh/sql-db-testing-class): lessons 00-14 with the README Q&A, plus the "Build it: a DB test suite with Playwright" section (its text lives in `BUILD` in the script; its code is cut from the real repo files):
+
+```bash
+python3 scripts/build-sql-topic.py ../sql-db-testing-class/README.md
+```
+
+Video links go in `VIDEOS` in that script (`"01"`, or `"b1"` for build step 1).
 
 ## Study features
 

@@ -1,5 +1,20 @@
 {
   "topics": [
-    { "id": "playwright", "title": "Playwright", "tagline": "End-to-end test automation with Playwright Test and TypeScript.", "level": "Beginner to interview-ready", "status": "live", "icon": "Pw" }
+    {
+      "id": "playwright",
+      "title": "Playwright",
+      "tagline": "End-to-end test automation with Playwright Test and TypeScript.",
+      "level": "Beginner to interview-ready",
+      "status": "live",
+      "icon": "Pw"
+    },
+    {
+      "id": "sql",
+      "title": "SQL & DB testing",
+      "tagline": "SQL for testers and database testing with PostgreSQL, MongoDB and Playwright Test, plus a build-along: create the whole DB test suite yourself.",
+      "level": "Beginner to interview-ready",
+      "status": "live",
+      "icon": "SQL"
+    }
   ]
 }
