@@ -31,6 +31,18 @@ VIDEOS = {
     "01": "https://youtu.be/JhmRqgZKOMM",
     "02": "https://youtu.be/kwuqE2hiqQU",
     "03": "https://youtu.be/ukWj9VEOO78",
+    "04": "https://youtu.be/X6gBLn6kWJI",
+    "05": "https://youtu.be/dcCoIKXmoEg",
+    "06": "https://youtu.be/P0_g184aTmc",
+    "07": "https://youtu.be/mwEXRgGMhjU",
+    "08": "https://youtu.be/Ov5v428hFKw",
+    "09": "https://youtu.be/XhNQtLRolyg",
+    "10": "https://youtu.be/Rvjg4cUKiHU",
+    "11": "https://youtu.be/QyqmdoR4r1E",
+    "12": "https://youtu.be/XVZSJOoDZ3c",
+    "13": "https://youtu.be/IiFGM2DrlKM",
+    "14": "https://youtu.be/p15zNcRU-tU",
+    "15": "https://youtu.be/fI0cJaFvVmM",
 }
 
 def bullets(text):
