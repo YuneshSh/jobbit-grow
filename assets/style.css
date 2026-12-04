@@ -247,13 +247,12 @@ a.card:hover .go::after { transform: translateX(4px); }
 .outline { list-style: none; margin: 0; padding: 0; display: grid; gap: 1px; }
 .outline li { display: flex; align-items: center; gap: 4px; padding-right: 6px; }
 .outline li > a[data-go] { flex: 1; min-width: 0; }
-.outline .vid { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--line2); color: var(--dim); transition: transform .18s, box-shadow .2s, background .2s, color .2s; }
-.outline .vid svg { width: 12px; height: 12px; margin-left: 2px; }
-.outline a.vid { background: var(--acc-t); border-color: var(--acc-t); color: var(--bg); box-shadow: 0 0 0 3px var(--acc-soft), 0 2px 6px rgba(0,0,0,.18); }
-.outline a.vid:hover, .outline a.vid:focus-visible { transform: scale(1.12); background: var(--acc); border-color: var(--acc); color: var(--acc-ink); box-shadow: 0 0 0 5px var(--acc-soft), 0 4px 12px rgba(0,0,0,.22); }
-.outline .vid.off { background: none; opacity: .5; cursor: help; border-style: dashed; }
-.outline .vid.off svg { width: 10px; height: 10px; margin-left: 1px; }
-@media (prefers-reduced-motion: reduce) { .outline a.vid:hover { transform: none; } }
+.outline .vid { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; color: var(--dim); transition: background .2s, color .2s, border-color .2s, box-shadow .2s; }
+.outline .vid svg { width: 9px; height: 9px; margin-left: 1.5px; }
+.outline a.vid { color: var(--acc-t); border: 1.5px solid var(--acc-t); background: var(--acc-soft); }
+.outline a.vid:hover, .outline a.vid:focus-visible { background: var(--acc-t); color: var(--bg); box-shadow: 0 0 0 3px var(--acc-soft); }
+.outline .vid.off { border: 1px dashed var(--line2); opacity: .45; cursor: help; }
+.outline .vid.off svg { width: 8px; height: 8px; }
 .outline a[data-go] { display: grid; grid-template-columns: 26px 1fr auto; gap: 8px; align-items: center; padding: 7px 10px; border-radius: 9px; color: var(--mute); text-decoration: none; font-size: 14.5px; line-height: 1.35; transition: background .2s, color .2s; }
 .outline a[data-go]:hover { background: var(--surface); color: var(--ink); }
 .outline a.cur { background: var(--surface); color: var(--ink); box-shadow: inset 2px 0 0 var(--acc); }
