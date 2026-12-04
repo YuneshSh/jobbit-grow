@@ -270,7 +270,7 @@
           "url": "https://github.com/YuneshSh/playwright-class/blob/main/fixtures/index.ts"
         }
       ],
-      "video": null,
+      "video": "https://youtu.be/X6gBLn6kWJI",
       "snippet": {
         "file": "tests/04-fixtures.spec.ts",
         "lang": "ts",
@@ -339,7 +339,7 @@
           "url": "https://github.com/YuneshSh/playwright-class/tree/main/pages"
         }
       ],
-      "video": null,
+      "video": "https://youtu.be/dcCoIKXmoEg",
       "snippet": {
         "file": "tests/05-page-object-model.spec.ts",
         "lang": "ts",
@@ -382,7 +382,7 @@
           "url": "https://github.com/YuneshSh/playwright-class/blob/main/tests/06-api-testing.api.spec.ts"
         }
       ],
-      "video": null,
+      "video": "https://youtu.be/P0_g184aTmc",
       "snippet": {
         "file": "tests/06-api-testing.api.spec.ts",
         "lang": "ts",
@@ -433,7 +433,7 @@
           "url": "https://github.com/YuneshSh/playwright-class/blob/main/tests/07-network-mocking.spec.ts"
         }
       ],
-      "video": null,
+      "video": "https://youtu.be/mwEXRgGMhjU",
       "snippet": {
         "file": "tests/07-network-mocking.spec.ts",
         "lang": "ts",
@@ -492,7 +492,7 @@
           "url": "https://github.com/YuneshSh/playwright-class/blob/main/tests/auth.setup.ts"
         }
       ],
-      "video": null,
+      "video": "https://youtu.be/Ov5v428hFKw",
       "snippet": {
         "file": "tests/08-authentication.spec.ts",
         "lang": "ts",
@@ -541,7 +541,7 @@
           "url": "https://github.com/YuneshSh/playwright-class/blob/main/tests/09-parallelism-retries.spec.ts"
         }
       ],
-      "video": null,
+      "video": "https://youtu.be/XhNQtLRolyg",
       "snippet": {
         "file": "tests/09-parallelism-retries.spec.ts",
         "lang": "ts",
@@ -593,7 +593,7 @@
           "url": "https://github.com/YuneshSh/playwright-class/blob/main/tests/10-tags-annotations.spec.ts"
         }
       ],
-      "video": null,
+      "video": "https://youtu.be/Rvjg4cUKiHU",
       "snippet": {
         "file": "tests/10-tags-annotations.spec.ts",
         "lang": "ts",
@@ -636,7 +636,7 @@
           "url": "https://github.com/YuneshSh/playwright-class/blob/main/tests/11-data-driven.spec.ts"
         }
       ],
-      "video": null,
+      "video": "https://youtu.be/QyqmdoR4r1E",
       "snippet": {
         "file": "tests/11-data-driven.spec.ts",
         "lang": "ts",
@@ -670,7 +670,7 @@
           "url": "https://github.com/YuneshSh/playwright-class/blob/main/tests/12-debugging-artifacts.spec.ts"
         }
       ],
-      "video": null,
+      "video": "https://youtu.be/XVZSJOoDZ3c",
       "snippet": {
         "file": "tests/12-debugging-artifacts.spec.ts",
         "lang": "ts",
@@ -725,7 +725,7 @@
           "url": "https://github.com/YuneshSh/playwright-class/blob/main/tests/13-visual-comparison.visual.spec.ts"
         }
       ],
-      "video": null,
+      "video": "https://youtu.be/IiFGM2DrlKM",
       "snippet": {
         "file": "tests/13-visual-comparison.visual.spec.ts",
         "lang": "ts",
@@ -766,7 +766,7 @@
           "url": "https://github.com/YuneshSh/playwright-class/blob/main/tests/14-tabs-frames-dialogs-files.spec.ts"
         }
       ],
-      "video": null,
+      "video": "https://youtu.be/p15zNcRU-tU",
       "snippet": {
         "file": "tests/14-tabs-frames-dialogs-files.spec.ts",
         "lang": "ts",
@@ -815,7 +815,7 @@
           "url": "https://github.com/YuneshSh/playwright-class/blob/main/tests/15-emulation-clock.spec.ts"
         }
       ],
-      "video": null,
+      "video": "https://youtu.be/fI0cJaFvVmM",
       "snippet": {
         "file": "tests/15-emulation-clock.spec.ts",
         "lang": "ts",
