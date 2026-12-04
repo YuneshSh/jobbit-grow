@@ -1,0 +1,1892 @@
+{
+  "id": "selenium",
+  "title": "Selenium with Java",
+  "tagline": "Selenium WebDriver with Java, TestNG and Maven, from the first test to Grid, BiDi and CI.",
+  "repo": "https://github.com/YuneshSh/selenium-java-class",
+  "source": "https://github.com/YuneshSh/selenium-java-class#interview-questions--answers",
+  "items": [
+    {
+      "id": "intro",
+      "section": "Selenium with Java",
+      "title": "Why Selenium with Java",
+      "summary": "What Selenium is and is not, how it compares with Playwright and Cypress, and why TestNG sits next to it. Clone the repo, then run `mvn test`: the demo app starts by itself.",
+      "code": [
+        {
+          "label": "selenium-java-class repo",
+          "url": "https://github.com/YuneshSh/selenium-java-class"
+        }
+      ],
+      "video": null,
+      "qa": [
+        {
+          "q": "What is Selenium?",
+          "a": [
+            "An open-source project for automating browsers.",
+            "Its main part, **Selenium WebDriver**, is a library (Java, Python, C#, JavaScript, Ruby) that drives real browsers through the W3C WebDriver standard.",
+            "The project also includes **Selenium Grid** (run tests on many machines and browsers) and **Selenium IDE** (a record-and-playback browser extension)."
+          ],
+          "id": "g-1"
+        },
+        {
+          "q": "What are the limitations of Selenium?",
+          "a": [
+            "It only automates browsers: no desktop apps, no native mobile apps (that is Appium), no CAPTCHA or OTP by design.",
+            "It has no built-in test runner, assertions or reports, so you add TestNG or JUnit, and a reporting library.",
+            "It cannot touch OS dialogs such as the file picker or print dialog.",
+            "Image comparison and performance testing need other tools."
+          ],
+          "id": "g-2"
+        },
+        {
+          "q": "Selenium vs Playwright vs Cypress?",
+          "a": [
+            "Selenium: W3C standard, every major browser, many languages, huge ecosystem and Grid; you build waits and reporting yourself.",
+            "Playwright: one library with auto-waiting, network mocking, traces and its own runner; Chromium, Firefox and WebKit; JavaScript/TypeScript, Python, Java, .NET.",
+            "Cypress: runs inside the browser, great developer experience, JavaScript only, limited multi-tab and cross-origin support.",
+            "Many companies still run large Selenium suites, so it remains the most asked-about tool in interviews."
+          ],
+          "id": "g-3"
+        },
+        {
+          "q": "Why TestNG with Selenium?",
+          "a": [
+            "Selenium only drives the browser.",
+            "TestNG adds what a test suite needs: annotations for setup and teardown, assertions (hard and soft), groups, priorities and dependencies, `@DataProvider` for data-driven tests, parallel execution, listeners, retry, and XML suite files to choose what runs."
+          ],
+          "id": "g-4"
+        }
+      ]
+    },
+    {
+      "id": "00a",
+      "section": "Selenium with Java",
+      "title": "Setup and your first test",
+      "summary": "How Selenium WebDriver talks to a real browser, Selenium Manager, and a first test with no framework: open a page, log in, wait for the result, quit.",
+      "code": [
+        {
+          "label": "Lesson00aFirstTest.java",
+          "url": "https://github.com/YuneshSh/selenium-java-class/blob/main/src/test/java/lessons/Lesson00aFirstTest.java"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "src/test/java/lessons/Lesson00aFirstTest.java",
+          "lang": "java",
+          "code": "@Test(groups = \"smoke\")\npublic void logsIn() {\n    driver.get(DemoApp.url(\"login.html\"));\n\n    // findElement: locate ONE element. sendKeys: type. click: click.\n    driver.findElement(By.id(\"username\")).sendKeys(\"standard_user\");\n    driver.findElement(By.id(\"password\")).sendKeys(\"secret123\");\n    driver.findElement(By.id(\"login-button\")).click();\n\n    // The next page loads data with fetch(), so WAIT for the text instead of sleeping.\n    WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(10));\n    wait.until(ExpectedConditions.textToBe(By.id(\"welcome\"), \"Welcome, Standard User\"));\n\n    WebElement welcome = driver.findElement(By.id(\"welcome\"));\n    assertEquals(welcome.getText(), \"Welcome, Standard User\");\n    assertTrue(driver.getCurrentUrl().endsWith(\"/account.html\"));\n}"
+        }
+      ],
+      "qa": [
+        {
+          "q": "What happens when you call `driver.get(url)`?",
+          "a": [
+            "Your Java code sends an HTTP request (W3C WebDriver protocol) to the driver process, for example chromedriver.",
+            "The driver tells Chrome to navigate, waits for the page's `load` event (the default page load strategy is `normal`), and replies.",
+            "Only then does `get()` return.",
+            "It does not wait for content that JavaScript loads later, which is why explicit waits exist."
+          ],
+          "id": "00a-1"
+        },
+        {
+          "q": "Explain the Selenium WebDriver architecture.",
+          "a": [
+            "Four parts: the client library (your test code and Selenium's Java bindings), the protocol (W3C WebDriver: JSON over HTTP, plus WebDriver BiDi over WebSocket in Selenium 4), the browser driver (chromedriver, geckodriver, msedgedriver, safaridriver), which is a small server made by the browser vendor, and the real browser.",
+            "With Grid, a hub sits between your code and the drivers."
+          ],
+          "id": "00a-2"
+        },
+        {
+          "q": "What changed in Selenium 4?",
+          "a": [
+            "Full W3C WebDriver compliance (the old JSON Wire Protocol is gone), relative locators, element screenshots, `switchTo().newWindow()`, a rewritten Grid 4 with Docker support, Chrome DevTools access, WebDriver BiDi, and Selenium Manager (4.6+), which downloads drivers automatically."
+          ],
+          "id": "00a-3"
+        },
+        {
+          "q": "`driver.close()` vs `driver.quit()`?",
+          "a": [
+            "`close()` closes the current window or tab only; the session stays alive if other windows are open.",
+            "`quit()` closes every window and ends the session, which also stops the driver process.",
+            "Always call `quit()` in teardown (`@AfterMethod(alwaysRun = true)`), or you leak browser and driver processes."
+          ],
+          "id": "00a-4"
+        },
+        {
+          "q": "Do you still need WebDriverManager or `System.setProperty(\"webdriver.chrome.driver\", ...)`?",
+          "a": [
+            "Not since Selenium 4.6.",
+            "Selenium Manager, bundled with Selenium, detects the installed browser version and downloads the matching driver into a cache (`~/.cache/selenium`).",
+            "You can still set a driver path when you need to pin one, for example on a machine without internet access."
+          ],
+          "id": "00a-5"
+        }
+      ]
+    },
+    {
+      "id": "00b",
+      "section": "Selenium with Java",
+      "title": "Project structure, Maven and config",
+      "summary": "pom.xml, Surefire, testng.xml, config.properties and how to run one suite, class, method or group, with settings overridden from the command line.",
+      "code": [
+        {
+          "label": "Lesson00bProjectStructureTest.java",
+          "url": "https://github.com/YuneshSh/selenium-java-class/blob/main/src/test/java/lessons/Lesson00bProjectStructureTest.java"
+        },
+        {
+          "label": "Config.java",
+          "url": "https://github.com/YuneshSh/selenium-java-class/blob/main/src/test/java/framework/Config.java"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "src/test/java/lessons/Lesson00bProjectStructureTest.java",
+          "lang": "java",
+          "code": "@Test\npublic void systemPropertyOverridesTheFile() {\n    // Same as running: mvn test -DmyKey=fromCommandLine\n    System.setProperty(\"timeout\", \"42\");\n    try {\n        assertEquals(Config.timeoutSeconds(), 42);\n    } finally {\n        System.clearProperty(\"timeout\");\n    }\n}"
+        },
+        {
+          "file": "src/test/java/framework/Config.java",
+          "lang": "java",
+          "code": "public static String get(String key) {\n    String value = System.getProperty(key);\n    if (blank(value)) value = System.getenv(key.replaceAll(\"([a-z])([A-Z])\", \"$1_$2\").replace('.', '_').toUpperCase());\n    if (blank(value)) value = FILE.getProperty(key, \"\");\n    return value.trim();\n}"
+        }
+      ],
+      "qa": [
+        {
+          "q": "Why use Maven for a Selenium project?",
+          "a": [
+            "It manages dependencies (Selenium, TestNG, reporting) with exact versions in `pom.xml`, gives a standard folder layout (`src/main`, `src/test`), and runs tests the same way everywhere with `mvn test`, including in CI.",
+            "Gradle does the same job with a different syntax."
+          ],
+          "id": "00b-1"
+        },
+        {
+          "q": "What does the Surefire plugin do?",
+          "a": [
+            "It is the Maven plugin that runs unit tests during the `test` phase.",
+            "With TestNG on the classpath it runs TestNG, either from `testng.xml` (`suiteXmlFiles`) or by class name with `-Dtest=ClassName#method`.",
+            "It also writes `target/surefire-reports`."
+          ],
+          "id": "00b-2"
+        },
+        {
+          "q": "How do you run one suite, class, method or group from the command line?",
+          "a": [
+            "Suite: `mvn test -Dsuite=suites/smoke.xml` (here the pom reads that property into `suiteXmlFiles`).",
+            "Class: `mvn test -Dtest=Lesson03WaitsTest`.",
+            "Method: `-Dtest=Lesson03WaitsTest#fluentWait`.",
+            "Group: a suite file with `<groups><run><include name=\"smoke\"/></run></groups>`, or `-Dgroups=smoke` when not using a suite file."
+          ],
+          "id": "00b-3"
+        },
+        {
+          "q": "How do you avoid hard-coding URLs, browsers and credentials?",
+          "a": [
+            "Keep them in a config file (`config.properties`) and let system properties and environment variables override it, so the same code runs locally, in CI and against different environments: `mvn test -Dbrowser=firefox -DbaseUrl=https://staging...`.",
+            "Secrets come from environment variables or a vault in CI, never from the repo."
+          ],
+          "id": "00b-4"
+        },
+        {
+          "q": "What goes in `testng.xml`?",
+          "a": [
+            "Which tests run (packages, classes, methods, groups), how they run (`parallel`, `thread-count`), listeners, and `<parameter>` values that tests read with `@Parameters`.",
+            "A project usually has several: full regression, smoke, cross-browser."
+          ],
+          "id": "00b-5"
+        }
+      ]
+    },
+    {
+      "id": "01",
+      "section": "Selenium with Java",
+      "title": "Locators",
+      "summary": "The 8 locator strategies, CSS vs XPath, dynamic ids, XPath axes and Selenium 4 relative locators.",
+      "code": [
+        {
+          "label": "Lesson01LocatorsTest.java",
+          "url": "https://github.com/YuneshSh/selenium-java-class/blob/main/src/test/java/lessons/Lesson01LocatorsTest.java"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "src/test/java/lessons/Lesson01LocatorsTest.java",
+          "lang": "java",
+          "code": "@Test\npublic void xpathWithTextAndAxes() {\n    open(\"locators.html\");\n\n    // Find the row by the person's NAME, then go to the Edit button in the same row.\n    driver().findElement(By.xpath(\"//td[text()='Ben Silva']/following-sibling::td/button\")).click();\n    assertEquals(driver().findElement(By.id(\"edit-result\")).getText(), \"Editing Ben Silva\");\n\n    // ancestor:: walks up. Count everyone in Colombo.\n    List<WebElement> colombo = driver().findElements(By.xpath(\"//td[normalize-space()='Colombo']/ancestor::tr\"));\n    assertEquals(colombo.size(), 2);\n}"
+        }
+      ],
+      "qa": [
+        {
+          "q": "What locator strategies does Selenium support?",
+          "a": [
+            "Eight: `By.id`, `By.name`, `By.className`, `By.tagName`, `By.linkText`, `By.partialLinkText`, `By.cssSelector` and `By.xpath`.",
+            "Selenium 4 adds relative locators (`above`, `below`, `toLeftOf`, `toRightOf`, `near`) on top of them."
+          ],
+          "id": "01-1"
+        },
+        {
+          "q": "Which locator do you prefer, and why?",
+          "a": [
+            "A unique, stable id or a dedicated test attribute like `data-testid`, because they do not change when the design changes.",
+            "Then `name`, then a short CSS selector.",
+            "XPath when I need to match visible text or walk the DOM (parent, sibling).",
+            "I avoid generated ids, long absolute paths and anything based on layout or styling classes."
+          ],
+          "id": "01-2"
+        },
+        {
+          "q": "CSS selector vs XPath?",
+          "a": [
+            "CSS is shorter, usually a little faster and familiar to developers, but it cannot select by text or go up to a parent.",
+            "XPath can match text (`text()`, `contains()`, `normalize-space()`), go in any direction with axes (`parent`, `ancestor`, `following-sibling`), and is the fallback for awkward DOMs.",
+            "Both work in every browser."
+          ],
+          "id": "01-3"
+        },
+        {
+          "q": "Absolute vs relative XPath?",
+          "a": [
+            "Absolute starts at the root: `/html/body/div[2]/form/input[1]`.",
+            "It breaks on any layout change.",
+            "Relative starts anywhere with `//` and uses attributes or text: `//input[@id='username']`.",
+            "Always use relative XPath."
+          ],
+          "id": "01-4"
+        },
+        {
+          "q": "How do you handle dynamic ids like `btn-7731-save`?",
+          "a": [
+            "Match only the stable part: CSS `[id^='btn-']`, `[id$='-save']`, `[id*='save']`, or XPath `contains(@id,'save')` / `starts-with(@id,'btn-')`.",
+            "Better, locate by something stable nearby (text, label, `data-*` attribute), or ask developers to add a `data-testid`."
+          ],
+          "id": "01-5"
+        },
+        {
+          "q": "`findElement` vs `findElements`?",
+          "a": [
+            "`findElement` returns the first match or throws `NoSuchElementException`.",
+            "`findElements` returns a list, which is empty when nothing matches; it never throws.",
+            "Use `findElements(...).isEmpty()` to check that something is absent."
+          ],
+          "id": "01-6"
+        }
+      ]
+    },
+    {
+      "id": "02",
+      "section": "Selenium with Java",
+      "title": "Interactions: inputs, dropdowns, checkboxes",
+      "summary": "Typing, clearing, the Select class, multi-selects, radios, checkboxes, custom dropdowns, and reading values the right way.",
+      "code": [
+        {
+          "label": "Lesson02InteractionsTest.java",
+          "url": "https://github.com/YuneshSh/selenium-java-class/blob/main/src/test/java/lessons/Lesson02InteractionsTest.java"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "src/test/java/lessons/Lesson02InteractionsTest.java",
+          "lang": "java",
+          "code": "@Test(groups = \"smoke\")\npublic void selectDropdown() {\n    open(\"forms.html\");\n    Select country = new Select(driver().findElement(By.id(\"country\")));\n\n    country.selectByVisibleText(\"Sri Lanka\");\n    assertEquals(country.getFirstSelectedOption().getText(), \"Sri Lanka\");\n\n    country.selectByValue(\"uk\");\n    assertEquals(country.getFirstSelectedOption().getText(), \"United Kingdom\");\n\n    country.selectByIndex(2);\n    assertEquals(country.getFirstSelectedOption().getDomProperty(\"value\"), \"in\");\n\n    List<String> options = country.getOptions().stream().map(WebElement::getText).toList();\n    assertEquals(options.size(), 6);\n    assertFalse(country.isMultiple());\n    assertFalse(driver().findElement(By.cssSelector(\"#country option[value='au']\")).isEnabled());\n}"
+        }
+      ],
+      "qa": [
+        {
+          "q": "How do you work with a dropdown?",
+          "a": [
+            "For a real `<select>`, wrap it: `new Select(element)`, then `selectByVisibleText`, `selectByValue` or `selectByIndex`; read it with `getFirstSelectedOption()` or `getOptions()`.",
+            "Multi-selects add `getAllSelectedOptions()` and `deselect...` methods.",
+            "The `Select` class throws `UnexpectedTagNameException` for anything that is not a `<select>`."
+          ],
+          "id": "02-1"
+        },
+        {
+          "q": "How do you handle a dropdown that is not a `<select>`?",
+          "a": [
+            "Treat it like any other widget: click the trigger to open it, wait for the options, then click the option by its text, for example `//li[text()='Clothing']`.",
+            "Some also accept typing plus Enter."
+          ],
+          "id": "02-2"
+        },
+        {
+          "q": "`getText()` vs `getDomProperty(\"value\")` vs `getDomAttribute()`?",
+          "a": [
+            "`getText()` returns the visible text of an element, which is empty for inputs.",
+            "`getDomProperty(\"value\")` returns the current live value of an input, including what was typed.",
+            "`getDomAttribute(\"x\")` returns the attribute as written in the HTML.",
+            "The old `getAttribute()` mixed both and is deprecated in Selenium 4."
+          ],
+          "id": "02-3"
+        },
+        {
+          "q": "`isDisplayed()`, `isEnabled()`, `isSelected()`?",
+          "a": [
+            "Displayed: visible on the page (not `display:none`, hidden or zero size).",
+            "Enabled: not disabled, so it can be used (a read-only input is still enabled).",
+            "Selected: a checkbox, radio button or option is chosen."
+          ],
+          "id": "02-4"
+        },
+        {
+          "q": "How do you clear a field and type into it?",
+          "a": [
+            "`element.clear()` then `element.sendKeys(\"text\")`.",
+            "`sendKeys` appends to what is already there.",
+            "If `clear()` does not work (some JavaScript frameworks ignore it), select all with `Keys.CONTROL + \"a\"` and type over it."
+          ],
+          "id": "02-5"
+        },
+        {
+          "q": "How do you click a checkbox only if it is not already checked?",
+          "a": [
+            "Check the state first: `if (!box.isSelected()) box.click();`.",
+            "A click toggles, so blindly clicking can uncheck it."
+          ],
+          "id": "02-6"
+        }
+      ]
+    },
+    {
+      "id": "03",
+      "section": "Selenium with Java",
+      "title": "Waits",
+      "summary": "Implicit, explicit and fluent waits, ExpectedConditions, custom conditions, and why StaleElementReferenceException happens.",
+      "code": [
+        {
+          "label": "Lesson03WaitsTest.java",
+          "url": "https://github.com/YuneshSh/selenium-java-class/blob/main/src/test/java/lessons/Lesson03WaitsTest.java"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "src/test/java/lessons/Lesson03WaitsTest.java",
+          "lang": "java",
+          "code": "@Test\npublic void staleElementAfterReRender() {\n    open(\"waits.html\");\n    WebElement firstItem = driver().findElement(By.cssSelector(\"#items li\"));\n\n    driver().findElement(By.id(\"refresh-list\")).click();\n    waitFor().until(ExpectedConditions.stalenessOf(firstItem));\n\n    // The old reference points at a node that was removed from the page.\n    assertThrows(StaleElementReferenceException.class, firstItem::getText);\n    // Fix: find the element again.\n    assertEquals(driver().findElements(By.cssSelector(\"#items li\")).size(), 4);\n}"
+        }
+      ],
+      "qa": [
+        {
+          "q": "Why do tests need waits?",
+          "a": [
+            "Modern pages load content with JavaScript after the `load` event.",
+            "Selenium does not know when your app is \"ready\", so looking for an element too early throws `NoSuchElementException`, or you read text before it updates.",
+            "Waits poll until a condition is true or a timeout is reached."
+          ],
+          "id": "03-1"
+        },
+        {
+          "q": "Implicit vs explicit vs fluent wait?",
+          "a": [
+            "Implicit: one global setting; every `findElement` retries until the element exists or the timeout ends.",
+            "It only waits for presence, not visibility or clickability.",
+            "Explicit: `WebDriverWait` + `ExpectedConditions` waits for a specific condition on a specific element.",
+            "Fluent: an explicit wait where you also set the polling interval, the exceptions to ignore and the timeout message (`WebDriverWait` is a `FluentWait` with defaults)."
+          ],
+          "id": "03-2"
+        },
+        {
+          "q": "Why should you not mix implicit and explicit waits?",
+          "a": [
+            "The Selenium docs warn that mixing them causes unpredictable wait times: an explicit wait calls `findElement`, which itself waits up to the implicit timeout on each poll, so timeouts add up and failures take much longer.",
+            "Pick explicit waits and keep the implicit wait at 0."
+          ],
+          "id": "03-3"
+        },
+        {
+          "q": "What is wrong with `Thread.sleep()`?",
+          "a": [
+            "It always waits the full time, even if the page was ready after 100 ms, which makes suites slow, and it is still flaky when the page is slower than the sleep.",
+            "A wait for a condition is both faster and more reliable."
+          ],
+          "id": "03-4"
+        },
+        {
+          "q": "What causes `StaleElementReferenceException`, and how do you fix it?",
+          "a": [
+            "The element you found was removed from the DOM or replaced, typically after a re-render, a page refresh or navigation.",
+            "Your `WebElement` points at a node that no longer exists.",
+            "Fix: find the element again after the change, wait for the change with `stalenessOf(old)` first, or locate elements right before using them (page objects with `By` locators or PageFactory proxies)."
+          ],
+          "id": "03-5"
+        },
+        {
+          "q": "Name some useful `ExpectedConditions`.",
+          "a": [
+            "`visibilityOfElementLocated`, `elementToBeClickable`, `invisibilityOfElementLocated`, `presenceOfElementLocated`, `textToBe` / `textToBePresentInElement`, `urlContains`, `titleIs`, `alertIsPresent`, `frameToBeAvailableAndSwitchToIt`, `numberOfWindowsToBe`, `stalenessOf`, `attributeToBe`.",
+            "For anything else, pass a lambda: `wait.until(d -> ...)`."
+          ],
+          "id": "03-6"
+        }
+      ]
+    },
+    {
+      "id": "04",
+      "section": "Selenium with Java",
+      "title": "TestNG essentials",
+      "summary": "Annotation order, priority, groups, dependsOnMethods, hard vs soft asserts, timeOut, invocationCount and expected exceptions.",
+      "code": [
+        {
+          "label": "Lesson04TestNgEssentialsTest.java",
+          "url": "https://github.com/YuneshSh/selenium-java-class/blob/main/src/test/java/lessons/Lesson04TestNgEssentialsTest.java"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "src/test/java/lessons/Lesson04TestNgEssentialsTest.java",
+          "lang": "java",
+          "code": "@Test(priority = 5)\npublic void softAssertCollectsEveryFailure() {\n    open(\"login.html\");\n    SoftAssert softly = new SoftAssert();\n\n    softly.assertEquals(driver().getTitle(), \"Login - ClickShop\", \"title\");\n    softly.assertTrue(driver().findElement(By.id(\"username\")).isDisplayed(), \"username visible\");\n    softly.assertTrue(driver().findElement(By.id(\"password\")).isDisplayed(), \"password visible\");\n    softly.assertEquals(driver().findElement(By.id(\"login-button\")).getText(), \"Log in\", \"button text\");\n\n    softly.assertAll(); // REQUIRED: reports every failed check at once. Forget it and nothing fails.\n}"
+        }
+      ],
+      "qa": [
+        {
+          "q": "What is the order of TestNG annotations?",
+          "a": [
+            "`@BeforeSuite` → `@BeforeTest` → `@BeforeClass` → `@BeforeMethod` → `@Test` → `@AfterMethod` → `@AfterClass` → `@AfterTest` → `@AfterSuite`.",
+            "`@BeforeMethod` / `@AfterMethod` run around every test; parent class configuration runs before the child's."
+          ],
+          "id": "04-1"
+        },
+        {
+          "q": "Hard assert vs soft assert?",
+          "a": [
+            "`Assert.assertEquals` (hard) throws on the first failure and the test stops there.",
+            "`SoftAssert` records failures and keeps going; `softAssert.assertAll()` at the end fails the test with every problem listed.",
+            "Forget `assertAll()` and the test passes even with failures.",
+            "Use soft asserts to check many fields of one page."
+          ],
+          "id": "04-2"
+        },
+        {
+          "q": "How do you control test order?",
+          "a": [
+            "Tests should be independent, but when needed: `priority` (lower runs first; default 0), `dependsOnMethods` / `dependsOnGroups` (run after, and skip if the dependency failed), or `preserve-order` in `testng.xml`.",
+            "Without them TestNG orders methods alphabetically."
+          ],
+          "id": "04-3"
+        },
+        {
+          "q": "What are groups for?",
+          "a": [
+            "Tagging tests (`groups = {\"smoke\", \"regression\"}`) and choosing which to run from the XML or command line, without moving code.",
+            "Configuration methods need `alwaysRun = true` to run when you filter by group."
+          ],
+          "id": "04-4"
+        },
+        {
+          "q": "How do you skip or disable a test?",
+          "a": [
+            "`@Test(enabled = false)` removes it from the run.",
+            "`throw new SkipException(\"reason\")` skips it at runtime (shown as skipped), for example when an environment is missing.",
+            "A failed `dependsOnMethods` dependency also causes a skip."
+          ],
+          "id": "04-5"
+        },
+        {
+          "q": "Other useful `@Test` attributes?",
+          "a": [
+            "`timeOut` (fail if slower), `invocationCount` (run N times) with `threadPoolSize`, `expectedExceptions`, `description`, `dataProvider`, `retryAnalyzer`, `alwaysRun`."
+          ],
+          "id": "04-6"
+        }
+      ]
+    },
+    {
+      "id": "05",
+      "section": "Selenium with Java",
+      "title": "Page Object Model",
+      "summary": "One class per page: private locators, user actions as methods, assertions in tests. Plain By locators and PageFactory side by side.",
+      "code": [
+        {
+          "label": "Lesson05PageObjectModelTest.java",
+          "url": "https://github.com/YuneshSh/selenium-java-class/blob/main/src/test/java/lessons/Lesson05PageObjectModelTest.java"
+        },
+        {
+          "label": "LoginPage.java",
+          "url": "https://github.com/YuneshSh/selenium-java-class/blob/main/src/test/java/framework/pages/LoginPage.java"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "src/test/java/lessons/Lesson05PageObjectModelTest.java",
+          "lang": "java",
+          "code": "@Test(groups = \"smoke\", description = \"The whole journey, written as a story\")\npublic void buyTwoProducts() {\n    ShopPage shop = new LoginPage(driver()).open()\n            .loginAs(\"standard_user\", \"secret123\")\n            .goShopping()\n            .addToCart(\"Backpack\")\n            .addToCart(\"Bike Light\");\n    assertEquals(shop.cartCount(), 2);\n\n    CartPage cart = shop.openCart();\n    assertEquals(cart.itemNames(), List.of(\"Backpack\", \"Bike Light\"));\n    assertEquals(cart.total(), \"$39.98\");\n\n    cart.checkout(\"Ava\", \"Perera\", \"10100\");\n    assertEquals(cart.confirmationMessage(), \"Thank you for your order!\");\n}"
+        },
+        {
+          "file": "src/test/java/framework/pages/LoginPage.java",
+          "lang": "java",
+          "code": "public AccountPage loginAs(String user, String pass) {\n    submit(user, pass);\n    wait.until(ExpectedConditions.urlContains(\"account.html\"));\n    return new AccountPage(driver);\n}"
+        }
+      ],
+      "qa": [
+        {
+          "q": "What is the Page Object Model?",
+          "a": [
+            "A design pattern where each page (or component) of the app has a class holding its locators and the actions a user can take there, like `loginAs(user, pass)`.",
+            "Tests call those methods and assert on results.",
+            "When the UI changes, you update one page class instead of every test."
+          ],
+          "id": "05-1"
+        },
+        {
+          "q": "What should and should not be in a page object?",
+          "a": [
+            "Should: locators (private), waits, user actions, and getters that return what the page shows.",
+            "Methods return the next page object to allow chaining.",
+            "Should not: assertions (keep those in tests, so pages stay reusable), test data, or `WebDriver` creation."
+          ],
+          "id": "05-2"
+        },
+        {
+          "q": "What is PageFactory, and is it still recommended?",
+          "a": [
+            "`PageFactory.initElements(driver, this)` fills `@FindBy` fields with lazy proxies that find the element each time you use it.",
+            "It is still in Selenium, but the Selenium team no longer recommends it as best practice: it hides when lookups happen, does not wait, makes stale and timing problems harder to debug, and its `@CacheLookup` causes stale elements.",
+            "Many teams use plain `By` fields with explicit waits instead.",
+            "This repo shows both."
+          ],
+          "id": "05-3"
+        },
+        {
+          "q": "Page Object vs Page Factory?",
+          "a": [
+            "Page Object Model is the design pattern.",
+            "PageFactory is one optional Selenium helper for building page objects with annotations.",
+            "You can follow POM without PageFactory."
+          ],
+          "id": "05-4"
+        },
+        {
+          "q": "How do you share common code between pages?",
+          "a": [
+            "A `BasePage` with the driver, a `WebDriverWait`, and helpers like `click(By)` and `type(By, text)` that wait first.",
+            "Components that appear on many pages (header, cart badge, modal) become their own small classes."
+          ],
+          "id": "05-5"
+        }
+      ]
+    },
+    {
+      "id": "06",
+      "section": "Selenium with Java",
+      "title": "Data-driven testing",
+      "summary": "@DataProvider with inline rows, CSV and JSON files, JSON into Java records, and @Parameters from testng.xml.",
+      "code": [
+        {
+          "label": "Lesson06DataDrivenTest.java",
+          "url": "https://github.com/YuneshSh/selenium-java-class/blob/main/src/test/java/lessons/Lesson06DataDrivenTest.java"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "src/test/java/lessons/Lesson06DataDrivenTest.java",
+          "lang": "java",
+          "code": "@Test(dataProvider = \"invalidLogins\")\npublic void invalidLoginsShowTheRightError(String username, String password, String expectedError) {\n    LoginPage page = new LoginPage(driver()).open().loginExpectingError(username, password);\n    assertEquals(page.errorMessage(), expectedError);\n}"
+        },
+        {
+          "file": "src/test/java/lessons/Lesson06DataDrivenTest.java",
+          "lang": "java",
+          "code": "@DataProvider(name = \"invalidLogins\")\npublic Iterator<Object[]> invalidLogins() {\n    return TestData.csv(\"login-cases.csv\").stream().map(row -> (Object[]) row).iterator();\n}"
+        }
+      ],
+      "qa": [
+        {
+          "q": "What is a `@DataProvider`?",
+          "a": [
+            "A method that returns test data as `Object[][]` (or `Iterator<Object[]>`).",
+            "Each row becomes one run of the test method, with the values passed as parameters, and each run is reported separately.",
+            "Link them with `@Test(dataProvider = \"name\")`."
+          ],
+          "id": "06-1"
+        },
+        {
+          "q": "`@DataProvider` vs `@Parameters`?",
+          "a": [
+            "`@Parameters` reads single values from `testng.xml` (environment, browser) and runs the test once.",
+            "`@DataProvider` supplies many rows from code, files or a database and runs the test once per row."
+          ],
+          "id": "06-2"
+        },
+        {
+          "q": "Where can test data come from?",
+          "a": [
+            "Inline arrays, CSV files, JSON (Jackson or Gson), Excel (Apache POI), a database (JDBC), or an API.",
+            "Keep data outside the code when non-programmers maintain it or it changes often."
+          ],
+          "id": "06-3"
+        },
+        {
+          "q": "How do you run data provider rows in parallel?",
+          "a": [
+            "`@DataProvider(parallel = true)`.",
+            "The pool size is set by `data-provider-thread-count` in `testng.xml` (default 10).",
+            "Each row needs its own browser, which a `ThreadLocal` driver gives you."
+          ],
+          "id": "06-4"
+        },
+        {
+          "q": "Can a data provider live in another class?",
+          "a": [
+            "Yes: `@Test(dataProvider = \"users\", dataProviderClass = UserData.class)`.",
+            "The provider method must then be `static` (or the class must have a no-arg constructor)."
+          ],
+          "id": "06-5"
+        }
+      ]
+    },
+    {
+      "id": "07",
+      "section": "Selenium with Java",
+      "title": "Alerts, frames and windows",
+      "summary": "switchTo() for JavaScript alerts and prompts, iframes and nested frames, new tabs and popups.",
+      "code": [
+        {
+          "label": "Lesson07AlertsFramesWindowsTest.java",
+          "url": "https://github.com/YuneshSh/selenium-java-class/blob/main/src/test/java/lessons/Lesson07AlertsFramesWindowsTest.java"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "src/test/java/lessons/Lesson07AlertsFramesWindowsTest.java",
+          "lang": "java",
+          "code": "@Test\npublic void switchToANewTab() {\n    open(\"windows.html\");\n    String original = driver().getWindowHandle();\n\n    driver().findElement(By.id(\"open-tab\")).click();\n    waitFor().until(ExpectedConditions.numberOfWindowsToBe(2));\n\n    Set<String> handles = driver().getWindowHandles();\n    for (String handle : handles) {\n        if (!handle.equals(original)) driver().switchTo().window(handle);\n    }\n    waitFor().until(ExpectedConditions.titleIs(\"Terms and help - ClickShop\"));\n    assertEquals(driver().findElement(By.id(\"page-heading\")).getText(), \"Terms and conditions\");\n\n    driver().close();                         // closes ONLY the current tab\n    driver().switchTo().window(original);     // Selenium does not switch back for you\n    assertEquals(driver().getTitle(), \"Alerts, frames and windows - ClickShop\");\n}"
+        }
+      ],
+      "qa": [
+        {
+          "q": "How do you handle JavaScript alerts?",
+          "a": [
+            "`Alert alert = wait.until(ExpectedConditions.alertIsPresent());` then `getText()`, `accept()` (OK), `dismiss()` (Cancel) or `sendKeys()` for a prompt.",
+            "While an alert is open, other commands fail with `UnhandledAlertException`."
+          ],
+          "id": "07-1"
+        },
+        {
+          "q": "How do you work inside an iframe?",
+          "a": [
+            "Switch into it with `driver.switchTo().frame(...)` by index, name/id, or `WebElement` (or `frameToBeAvailableAndSwitchToIt`).",
+            "Elements inside are not found until you switch.",
+            "Return with `switchTo().defaultContent()` (top page) or `switchTo().parentFrame()` (one level up).",
+            "Nested frames need one switch per level."
+          ],
+          "id": "07-2"
+        },
+        {
+          "q": "How do you switch to a new tab or window?",
+          "a": [
+            "Save `getWindowHandle()`, do the click, wait with `numberOfWindowsToBe(2)`, loop over `getWindowHandles()` and switch to the handle that is not the original.",
+            "After `close()`, switch back explicitly; Selenium does not."
+          ],
+          "id": "07-3"
+        },
+        {
+          "q": "What is `switchTo().newWindow()`?",
+          "a": [
+            "Selenium 4 API that opens a new tab (`WindowType.TAB`) or window (`WindowType.WINDOW`) and switches to it in one call."
+          ],
+          "id": "07-4"
+        },
+        {
+          "q": "Can Selenium handle browser authentication pop-ups or OS dialogs?",
+          "a": [
+            "OS dialogs (file picker, print, download prompt) are outside the browser, so no: avoid them with `sendKeys` on file inputs and download preferences.",
+            "Basic auth can be passed in the URL (`https://user:pass@host`) or, with BiDi/CDP, through the network authentication handler."
+          ],
+          "id": "07-5"
+        }
+      ]
+    },
+    {
+      "id": "08",
+      "section": "Selenium with Java",
+      "title": "Actions and JavaScriptExecutor",
+      "summary": "Hover, drag and drop, double and right click, keyboard shortcuts, scrolling, and when a JavaScript click is the wrong fix.",
+      "code": [
+        {
+          "label": "Lesson08ActionsAndJavaScriptTest.java",
+          "url": "https://github.com/YuneshSh/selenium-java-class/blob/main/src/test/java/lessons/Lesson08ActionsAndJavaScriptTest.java"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "src/test/java/lessons/Lesson08ActionsAndJavaScriptTest.java",
+          "lang": "java",
+          "code": "@Test\npublic void clickInterceptedByAnOverlay() {\n    open(\"interactions.html\");\n    WebElement covered = driver().findElement(By.id(\"covered-btn\"));\n\n    // A real click hits the cookie banner on top. Selenium tells you so.\n    assertThrows(ElementClickInterceptedException.class, covered::click);\n\n    // RIGHT fix: do what a user would do (close or remove the banner), then click.\n    js().executeScript(\"document.getElementById('cookie-overlay').remove()\");\n    covered.click();\n    assertEquals(driver().findElement(By.id(\"covered-result\")).getText(), \"Covered button clicked\");\n}"
+        }
+      ],
+      "qa": [
+        {
+          "q": "What is the Actions class used for?",
+          "a": [
+            "Gestures that `click()` and `sendKeys()` cannot do: hover (`moveToElement`), double click, right click (`contextClick`), drag and drop, click-and-hold, key combinations (`keyDown`/`keyUp`), and scrolling (`scrollToElement`, Selenium 4).",
+            "You chain steps and call `perform()`."
+          ],
+          "id": "08-1"
+        },
+        {
+          "q": "`build()` vs `perform()`?",
+          "a": [
+            "`build()` compiles the chain into an `Action`; `perform()` builds and executes it.",
+            "In Selenium 4 `perform()` already builds, so you rarely call `build()` yourself."
+          ],
+          "id": "08-2"
+        },
+        {
+          "q": "When do you use JavascriptExecutor?",
+          "a": [
+            "To read things WebDriver does not expose (`document.readyState`, scroll position, values from app JavaScript), to scroll, to set up state, or to remove an element that blocks a test (a cookie banner).",
+            "It returns Java types: `Long`, `Double`, `String`, `Boolean`, `List`, `Map`, `WebElement`."
+          ],
+          "id": "08-3"
+        },
+        {
+          "q": "Why is a JavaScript click risky?",
+          "a": [
+            "`arguments[0].click()` fires the click event even if the element is hidden, disabled-looking or covered by another element.",
+            "A real user could not do that, so the test can pass while the feature is broken for users.",
+            "Fix the real cause (wait, scroll, close the overlay) and use a JS click only when you know why."
+          ],
+          "id": "08-4"
+        },
+        {
+          "q": "What does `ElementClickInterceptedException` mean?",
+          "a": [
+            "Another element (overlay, banner, spinner, sticky header) is on top of the click point.",
+            "Wait for the overlay to disappear, close it, or scroll the element into a clear area."
+          ],
+          "id": "08-5"
+        }
+      ]
+    },
+    {
+      "id": "09",
+      "section": "Selenium with Java",
+      "title": "Screenshots, listeners and reports",
+      "summary": "Page and element screenshots, a TestNG listener that captures every failure, and an Extent HTML report.",
+      "code": [
+        {
+          "label": "Lesson09ScreenshotsAndReportsTest.java",
+          "url": "https://github.com/YuneshSh/selenium-java-class/blob/main/src/test/java/lessons/Lesson09ScreenshotsAndReportsTest.java"
+        },
+        {
+          "label": "ScreenshotListener.java",
+          "url": "https://github.com/YuneshSh/selenium-java-class/blob/main/src/test/java/framework/listeners/ScreenshotListener.java"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "src/test/java/lessons/Lesson09ScreenshotsAndReportsTest.java",
+          "lang": "java",
+          "code": "@Test\npublic void elementScreenshotIsSmaller() {\n    open(\"shop.html\");\n    WebElement card = visible(By.cssSelector(\".product-card\"));\n\n    byte[] page = ((TakesScreenshot) driver()).getScreenshotAs(OutputType.BYTES);\n    byte[] element = card.getScreenshotAs(OutputType.BYTES);\n\n    assertTrue(isPng(element));\n    assertTrue(element.length < page.length, \"one card is smaller than the whole page\");\n}"
+        },
+        {
+          "file": "src/test/java/framework/listeners/ScreenshotListener.java",
+          "lang": "java",
+          "code": "public void afterInvocation(IInvokedMethod method, ITestResult result) {\n    if (!method.isTestMethod() || result.getStatus() != ITestResult.FAILURE || !DriverManager.has()) return;\n    String name = result.getTestClass().getRealClass().getSimpleName() + \".\" + result.getMethod().getMethodName();\n    try {\n        Path file = capture(DriverManager.get(), name);\n        result.setAttribute(\"screenshot\", file.toAbsolutePath().toString());\n        Reporter.log(\"Screenshot: \" + file.toAbsolutePath(), true);\n    } catch (Exception e) {\n        Reporter.log(\"Could not take a screenshot: \" + e.getMessage(), true);\n    }\n}"
+        }
+      ],
+      "qa": [
+        {
+          "q": "How do you take a screenshot?",
+          "a": [
+            "Cast the driver: `((TakesScreenshot) driver).getScreenshotAs(OutputType.FILE)` (or `BYTES`, `BASE64`) and copy the file somewhere.",
+            "Selenium 4 can also screenshot one element: `element.getScreenshotAs(...)`.",
+            "Firefox can take full-page screenshots with `getFullPageScreenshotAs`."
+          ],
+          "id": "09-1"
+        },
+        {
+          "q": "How do you take a screenshot only when a test fails?",
+          "a": [
+            "A TestNG listener.",
+            "`ITestListener.onTestFailure` is the classic place; `IInvokedMethodListener.afterInvocation` runs right after the test method and before `@AfterMethod` closes the browser, which is safer.",
+            "Register it with `@Listeners` on a base class, in `testng.xml`, or via `META-INF/services`."
+          ],
+          "id": "09-2"
+        },
+        {
+          "q": "What TestNG listeners do you know?",
+          "a": [
+            "`ITestListener` (test start, pass, fail, skip), `ISuiteListener` (suite start and end), `IInvokedMethodListener` (before and after every method, including configuration), `IRetryAnalyzer` (retry), `IAnnotationTransformer` (change annotations at runtime, for example add a retry analyzer to every test), `IReporter` (custom reports)."
+          ],
+          "id": "09-3"
+        },
+        {
+          "q": "Which reports have you used?",
+          "a": [
+            "TestNG's built-in `index.html` and `emailable-report.html`, Extent Reports (HTML dashboard with screenshots and categories), and Allure (rich reports with steps and history).",
+            "In CI the report and screenshots are uploaded as build artifacts."
+          ],
+          "id": "09-4"
+        },
+        {
+          "q": "How do you log useful information during a test?",
+          "a": [
+            "`Reporter.log()` for the TestNG report, a logger (SLF4J/Log4j2) for console and files, and the report library's API (`extentTest.info()`) for steps.",
+            "Log the data used and the URL at failure time."
+          ],
+          "id": "09-5"
+        }
+      ]
+    },
+    {
+      "id": "10",
+      "section": "Selenium with Java",
+      "title": "Cross-browser and headless",
+      "summary": "One test on Chrome, Firefox or Edge, browser options, and why a test can pass headed but fail headless.",
+      "code": [
+        {
+          "label": "Lesson10CrossBrowserHeadlessTest.java",
+          "url": "https://github.com/YuneshSh/selenium-java-class/blob/main/src/test/java/lessons/Lesson10CrossBrowserHeadlessTest.java"
+        },
+        {
+          "label": "DriverFactory.java",
+          "url": "https://github.com/YuneshSh/selenium-java-class/blob/main/src/test/java/framework/DriverFactory.java"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "src/test/java/lessons/Lesson10CrossBrowserHeadlessTest.java",
+          "lang": "java",
+          "code": "@Test\npublic void headlessStillHasAWindowSize() {\n    // Headless browsers start small (800x600) unless you set a size: layouts and\n    // \"element not visible\" bugs differ. DriverFactory always sets 1366x900.\n    Dimension size = driver().manage().window().getSize();\n    assertTrue(size.getWidth() >= 1200, \"width \" + size.getWidth());\n}"
+        },
+        {
+          "file": "src/test/java/framework/DriverFactory.java",
+          "lang": "java",
+          "code": "case \"chrome\" -> {\n    ChromeOptions o = new ChromeOptions();\n    if (headless) o.addArguments(\"--headless=new\");\n    o.addArguments(\"--window-size=1366,900\", \"--disable-search-engine-choice-screen\");\n    // CHROME_BIN lets you point at a specific Chrome build (optional).\n    String bin = System.getenv(\"CHROME_BIN\");\n    if (bin != null && !bin.isBlank()) o.setBinary(bin);\n    if (\"root\".equals(System.getProperty(\"user.name\"))) o.addArguments(\"--no-sandbox\");\n    o.setExperimentalOption(\"prefs\", Map.of(\n            \"download.default_directory\", DOWNLOAD_DIR.toString(),\n            \"download.prompt_for_download\", false));\n    if (bidi) o.enableBiDi();\n    yield o;\n}"
+        }
+      ],
+      "qa": [
+        {
+          "q": "How do you run the same tests on different browsers?",
+          "a": [
+            "Make the browser a parameter (`-Dbrowser=firefox`, or `<parameter name=\"browser\">` per `<test>` in `testng.xml`) and use a factory that maps the name to `ChromeOptions`, `FirefoxOptions` or `EdgeOptions`.",
+            "Run the `<test>` blocks with `parallel=\"tests\"`, or use a Grid or cloud provider (BrowserStack, Sauce Labs, LambdaTest)."
+          ],
+          "id": "10-1"
+        },
+        {
+          "q": "What is headless mode, and why use it?",
+          "a": [
+            "The browser runs without a visible window.",
+            "It is faster to start, uses less memory and works on servers without a display, which is why CI uses it.",
+            "Chrome: `--headless=new`; Firefox: `-headless`."
+          ],
+          "id": "10-2"
+        },
+        {
+          "q": "Why can a test pass headed and fail headless?",
+          "a": [
+            "Different default window size (800x600 unless you set it), so responsive layouts hide elements; a different user agent (`HeadlessChrome`) that some sites treat differently; and timing differences.",
+            "Always set a window size, and re-run headed when debugging."
+          ],
+          "id": "10-3"
+        },
+        {
+          "q": "What are Options/Capabilities?",
+          "a": [
+            "Settings sent to the driver when the session starts: browser name and version, platform, headless, window size, download folder, proxy, page load strategy, accept insecure certs, BiDi.",
+            "Selenium 4 uses typed classes (`ChromeOptions`) instead of `DesiredCapabilities`."
+          ],
+          "id": "10-4"
+        },
+        {
+          "q": "What is a page load strategy?",
+          "a": [
+            "When `get()` returns: `normal` (default, after `load`), `eager` (after `DOMContentLoaded`, skips images) or `none` (immediately).",
+            "`eager` can speed up heavy pages, but then you rely on explicit waits even more."
+          ],
+          "id": "10-5"
+        }
+      ]
+    },
+    {
+      "id": "11",
+      "section": "Selenium with Java",
+      "title": "Parallel runs and ThreadLocal",
+      "summary": "parallel classes and methods, threadPoolSize, parallel data providers, and a ThreadLocal driver so each thread has its own browser.",
+      "code": [
+        {
+          "label": "Lesson11ParallelThreadLocalTest.java",
+          "url": "https://github.com/YuneshSh/selenium-java-class/blob/main/src/test/java/lessons/Lesson11ParallelThreadLocalTest.java"
+        },
+        {
+          "label": "DriverManager.java",
+          "url": "https://github.com/YuneshSh/selenium-java-class/blob/main/src/test/java/framework/DriverManager.java"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "src/test/java/lessons/Lesson11ParallelThreadLocalTest.java",
+          "lang": "java",
+          "code": "@Test(threadPoolSize = 3, invocationCount = 3, groups = \"parallel\")\npublic void eachThreadHasItsOwnBrowser() {\n    String sessionId = ((RemoteWebDriver) DriverManager.get()).getSessionId().toString();\n    SESSIONS.put(Thread.currentThread().getName() + \"#\" + sessionId, sessionId);\n\n    // Each browser has its own sessionStorage, so carts never mix.\n    ShopPage shop = new ShopPage(driver()).open().addToCart(\"Backpack\");\n    assertEquals(shop.cartCount(), 1);\n}"
+        },
+        {
+          "file": "src/test/java/framework/DriverManager.java",
+          "lang": "java",
+          "code": "private static final ThreadLocal<WebDriver> DRIVER = new ThreadLocal<>();\n\nprivate DriverManager() {\n}\n\npublic static WebDriver get() {\n    WebDriver driver = DRIVER.get();\n    if (driver == null) throw new IllegalStateException(\"No driver for this thread. Did the test extend BaseTest?\");\n    return driver;\n}\n\npublic static boolean has() {\n    return DRIVER.get() != null;\n}"
+        }
+      ],
+      "qa": [
+        {
+          "q": "How do you run tests in parallel with TestNG?",
+          "a": [
+            "In `testng.xml` set `parallel=\"methods\" | \"classes\" | \"tests\" | \"instances\"` and `thread-count`.",
+            "Also `@Test(threadPoolSize, invocationCount)` and `@DataProvider(parallel = true)`.",
+            "On the Maven side Surefire can fork JVMs, and a Grid gives you more browsers."
+          ],
+          "id": "11-1"
+        },
+        {
+          "q": "Why is a static WebDriver a problem in parallel tests?",
+          "a": [
+            "All threads share the one field: test A's `@BeforeMethod` replaces the driver test B is using, clicks go to the wrong browser, and one test's `quit()` kills another test's session.",
+            "Results become random."
+          ],
+          "id": "11-2"
+        },
+        {
+          "q": "What does ThreadLocal do?",
+          "a": [
+            "`ThreadLocal<WebDriver>` keeps a separate value per thread.",
+            "Each test thread calls `set()` with its own browser and `get()` returns that thread's browser only.",
+            "Call `remove()` after `quit()`, because thread pools reuse threads and would otherwise keep a stale driver."
+          ],
+          "id": "11-3"
+        },
+        {
+          "q": "What makes a test safe to run in parallel?",
+          "a": [
+            "No shared mutable state: its own browser, its own test data (unique users or records), no dependence on order, no static fields written by tests, and no shared files with the same name."
+          ],
+          "id": "11-4"
+        },
+        {
+          "q": "`parallel=\"methods\"` vs `parallel=\"classes\"`?",
+          "a": [
+            "Methods: any two test methods can run at the same time, even from one class, so instance fields shared by tests in a class break.",
+            "Classes: each class runs on one thread and its methods run in order, while different classes run side by side.",
+            "Classes is the safer default."
+          ],
+          "id": "11-5"
+        }
+      ]
+    },
+    {
+      "id": "12",
+      "section": "Selenium with Java",
+      "title": "Selenium Grid and RemoteWebDriver",
+      "summary": "Grid 4 components, a Docker Grid with one command, RemoteWebDriver, and what changes when the browser runs on another machine.",
+      "code": [
+        {
+          "label": "Lesson12SeleniumGridTest.java",
+          "url": "https://github.com/YuneshSh/selenium-java-class/blob/main/src/test/java/lessons/Lesson12SeleniumGridTest.java"
+        },
+        {
+          "label": "docker-compose.grid.yml",
+          "url": "https://github.com/YuneshSh/selenium-java-class/blob/main/docker-compose.grid.yml"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "src/test/java/lessons/Lesson12SeleniumGridTest.java",
+          "lang": "java",
+          "code": "@Test(groups = \"grid\")\npublic void loginThroughTheGrid() {\n    requireGrid();\n    String welcome = new LoginPage(driver()).open().loginAs(\"standard_user\", \"secret123\").welcomeText();\n    assertEquals(welcome, \"Welcome, Standard User\");\n}"
+        },
+        {
+          "file": "docker-compose.grid.yml",
+          "lang": "yaml",
+          "code": "services:\n  selenium-hub:\n    image: selenium/hub:4.54\n    ports:\n      - \"4442:4442\"\n      - \"4443:4443\"\n      - \"4444:4444\"\n\n  chrome:\n    image: selenium/node-chrome:4.54\n    shm_size: 2gb\n    depends_on: [selenium-hub]\n    environment:\n      SE_EVENT_BUS_HOST: selenium-hub\n      SE_EVENT_BUS_PUBLISH_PORT: 4442\n      SE_EVENT_BUS_SUBSCRIBE_PORT: 4443\n      SE_NODE_MAX_SESSIONS: 2\n    ports:\n      - \"7900:7900\"\n    extra_hosts:\n      - \"host.docker.internal:host-gateway\"   # lets the browser reach the demo app on your machine\n\n  firefox:"
+        }
+      ],
+      "qa": [
+        {
+          "q": "What is Selenium Grid?",
+          "a": [
+            "A server that runs your tests on remote browsers.",
+            "Tests talk to one URL; the Grid routes each new session to a node with the requested browser, version and platform.",
+            "It gives you parallel runs across machines and browsers you do not have locally."
+          ],
+          "id": "12-1"
+        },
+        {
+          "q": "What are the components of Grid 4?",
+          "a": [
+            "Router (entry point), Distributor (picks a node), Session Map (session to node), New Session Queue, Event Bus (internal messaging), and Nodes (run the browsers).",
+            "In **standalone** mode all run in one process; in **hub and node** mode the hub combines router, distributor, session map and queue."
+          ],
+          "id": "12-2"
+        },
+        {
+          "q": "What is RemoteWebDriver?",
+          "a": [
+            "The class that sends WebDriver commands to a remote URL: `new RemoteWebDriver(new URL(\"http://grid:4444\"), options)`.",
+            "`ChromeDriver` and friends extend it; they just talk to a driver on your own machine."
+          ],
+          "id": "12-3"
+        },
+        {
+          "q": "How do you run a Grid with Docker?",
+          "a": [
+            "Use the official `selenium/hub` and `selenium/node-chrome` / `node-firefox` images (or `selenium/standalone-chrome`) with Docker Compose.",
+            "Give nodes `shm_size: 2gb` so Chrome does not crash.",
+            "Port 4444 is the Grid; port 7900 shows a node's screen in the browser (noVNC)."
+          ],
+          "id": "12-4"
+        },
+        {
+          "q": "What changes when tests run on a Grid?",
+          "a": [
+            "`localhost` now means the node, so the app URL must be reachable from the node (`host.docker.internal`, a real host name, or the same Docker network).",
+            "File uploads need `LocalFileDetector`, downloads land on the node, and a little network latency is added to every command."
+          ],
+          "id": "12-5"
+        }
+      ]
+    },
+    {
+      "id": "13",
+      "section": "Selenium with Java",
+      "title": "Uploads, downloads and cookies",
+      "summary": "Upload with sendKeys, download to a known folder and check the file, and reuse a login with a session cookie.",
+      "code": [
+        {
+          "label": "Lesson13FilesAndCookiesTest.java",
+          "url": "https://github.com/YuneshSh/selenium-java-class/blob/main/src/test/java/lessons/Lesson13FilesAndCookiesTest.java"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "src/test/java/lessons/Lesson13FilesAndCookiesTest.java",
+          "lang": "java",
+          "code": "@Test\npublic void reuseALoginWithACookie() {\n    // 1. Log in once through the UI and keep the cookie.\n    new LoginPage(driver()).open().loginAs(\"standard_user\", \"secret123\").welcomeText();\n    Cookie session = driver().manage().getCookieNamed(\"session\");\n\n    // 2. A brand-new browser: no cookies, not logged in.\n    DriverManager.quit();\n    DriverManager.set(DriverFactory.create());\n\n    // 3. Cookies belong to a domain, so open a page on it first, then add the cookie.\n    open(\"index.html\");\n    driver().manage().addCookie(new Cookie.Builder(session.getName(), session.getValue()).path(\"/\").isHttpOnly(true).build());\n\n    open(\"account.html\");\n    assertEquals(waitForWelcome(), \"Welcome, Standard User\");\n}"
+        }
+      ],
+      "qa": [
+        {
+          "q": "How do you upload a file?",
+          "a": [
+            "Call `sendKeys(absolutePath)` on the `<input type=\"file\">`, then submit.",
+            "Never click it: the OS file dialog is outside the browser.",
+            "On a Grid, set `LocalFileDetector` so the file is copied to the node first.",
+            "If the input is hidden, make it visible with JavaScript or use the app's own upload component."
+          ],
+          "id": "13-1"
+        },
+        {
+          "q": "How do you test a file download?",
+          "a": [
+            "Set the browser's download folder and turn off the prompt through Options (Chrome prefs `download.default_directory`, Firefox `browser.download.dir`), click the link, then poll the folder until the file exists and is complete (no `.crdownload`).",
+            "Read and check its content.",
+            "For a plain link, you can also fetch the URL with an HTTP client and check the response."
+          ],
+          "id": "13-2"
+        },
+        {
+          "q": "How do you work with cookies?",
+          "a": [
+            "`driver.manage().getCookies()`, `getCookieNamed(name)`, `addCookie(new Cookie(...))`, `deleteCookieNamed(name)`, `deleteAllCookies()`.",
+            "You must be on a page of the cookie's domain before adding one.",
+            "WebDriver can read `HttpOnly` cookies that page JavaScript cannot."
+          ],
+          "id": "13-3"
+        },
+        {
+          "q": "How do you skip the login screen in most tests?",
+          "a": [
+            "Log in once (UI or API), save the session cookie (or token), and in other tests open the domain, add the cookie and go straight to the page.",
+            "It is faster and keeps tests focused on what they test; keep a few real UI login tests."
+          ],
+          "id": "13-4"
+        },
+        {
+          "q": "How do you clear browser state between tests?",
+          "a": [
+            "The cleanest way is a new browser per test (what `BaseTest` does).",
+            "Within a session: `deleteAllCookies()`, and clear `localStorage` / `sessionStorage` with JavaScript."
+          ],
+          "id": "13-5"
+        }
+      ]
+    },
+    {
+      "id": "14",
+      "section": "Selenium with Java",
+      "title": "Flaky tests and retries",
+      "summary": "Common causes of flakiness, waiting for animations to finish, and IRetryAnalyzer as a last resort.",
+      "code": [
+        {
+          "label": "Lesson14FlakyTestsTest.java",
+          "url": "https://github.com/YuneshSh/selenium-java-class/blob/main/src/test/java/lessons/Lesson14FlakyTestsTest.java"
+        },
+        {
+          "label": "RetryAnalyzer.java",
+          "url": "https://github.com/YuneshSh/selenium-java-class/blob/main/src/test/java/framework/listeners/RetryAnalyzer.java"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "src/test/java/lessons/Lesson14FlakyTestsTest.java",
+          "lang": "java",
+          "code": "@Test\npublic void waitForAnimationToFinish() {\n    open(\"flaky.html\");\n    driver().findElement(By.id(\"slide-trigger\")).click();\n\n    WebElement offer = waitFor().until(stoppedMoving(By.id(\"offer-btn\")));\n    offer.click();\n    assertEquals(driver().findElement(By.id(\"offer-result\")).getText(), \"Offer claimed\");\n}"
+        },
+        {
+          "file": "src/test/java/framework/listeners/RetryAnalyzer.java",
+          "lang": "java",
+          "code": "public class RetryAnalyzer implements IRetryAnalyzer {\n\n    public static final int MAX_RETRIES = 2;\n    private int attempt = 0;\n\n    @Override\n    public boolean retry(ITestResult result) {\n        if (attempt < MAX_RETRIES) {\n            attempt++;\n            System.out.printf(\"Retrying %s (attempt %d of %d)%n\", result.getName(), attempt + 1, MAX_RETRIES + 1);\n            return true;\n        }\n        return false;\n    }\n}"
+        }
+      ],
+      "qa": [
+        {
+          "q": "What is a flaky test?",
+          "a": [
+            "A test that passes and fails on the same code without any change.",
+            "It erodes trust: people re-run until green and start ignoring real failures."
+          ],
+          "id": "14-1"
+        },
+        {
+          "q": "What are common causes of flakiness in Selenium?",
+          "a": [
+            "`Thread.sleep()` or missing waits, animations and transitions, stale elements after re-renders, overlays and spinners, shared test data or order dependence, parallel tests sharing state, environment slowness, third-party scripts, and brittle locators."
+          ],
+          "id": "14-2"
+        },
+        {
+          "q": "How do you fix flaky tests?",
+          "a": [
+            "Reproduce it (run it many times: `invocationCount`), read the screenshot and logs, find the cause, then fix it: wait for the right condition, make the data unique, isolate the test, stabilise the locator.",
+            "Quarantine it with a ticket if it cannot be fixed right away."
+          ],
+          "id": "14-3"
+        },
+        {
+          "q": "How do you retry failed tests in TestNG?",
+          "a": [
+            "Implement `IRetryAnalyzer` (return `true` while attempts are below the maximum) and attach it with `@Test(retryAnalyzer = ...)`, or to every test with an `IAnnotationTransformer`.",
+            "Surefire can also re-run failures with `-Dsurefire.rerunFailingTestsCount=2`."
+          ],
+          "id": "14-4"
+        },
+        {
+          "q": "Are retries a good idea?",
+          "a": [
+            "Only as a temporary safety net for known, tracked flakiness, such as an unstable test environment.",
+            "A retry hides real intermittent bugs (race conditions) as easily as test problems.",
+            "Report retried tests separately and keep fixing the causes."
+          ],
+          "id": "14-5"
+        },
+        {
+          "q": "How do you wait for an animation to finish?",
+          "a": [
+            "`elementToBeClickable` is true while the element is still moving.",
+            "Wait for a stable state instead: the element's position is the same on two polls, a CSS class that marks the end of the animation, or `invisibilityOf` the loading overlay.",
+            "Turning off animations in the test environment helps too."
+          ],
+          "id": "14-6"
+        }
+      ]
+    },
+    {
+      "id": "15",
+      "section": "Selenium with Java",
+      "title": "Selenium 4 BiDi: console and network",
+      "summary": "WebDriver BiDi: capture console logs and JavaScript errors, listen to requests, and mock or fail an API response.",
+      "code": [
+        {
+          "label": "Lesson15BiDiTest.java",
+          "url": "https://github.com/YuneshSh/selenium-java-class/blob/main/src/test/java/lessons/Lesson15BiDiTest.java"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "src/test/java/lessons/Lesson15BiDiTest.java",
+          "lang": "java",
+          "code": "@Test(groups = \"smoke\")\npublic void mockAnApiResponse() {\n    try (Network network = new Network(driver())) {\n        // Stop matching requests before they are sent...\n        network.addIntercept(new AddInterceptParameters(InterceptPhase.BEFORE_REQUEST_SENT)\n                .urlStringPattern(DemoApp.url(\"api/products\")));\n        // ...and answer them ourselves. The server never sees them.\n        network.onBeforeRequestSent(request -> {\n            if (!request.isBlocked()) return;\n            network.provideResponse(new ProvideResponseParameters(request.getRequest().getRequestId())\n                    .statusCode(200)\n                    .headers(List.of(new Header(\"Content-Type\", new BytesValue(BytesValue.Type.STRING, \"application/json\"))))\n                    .body(new BytesValue(BytesValue.Type.STRING, \"[{\\\"id\\\": 99, \\\"name\\\": \\\"Mocked Hat\\\", \\\"price\\\": 1}]\")));\n        });\n\n        open(\"console.html\");\n        waitFor().until(ExpectedConditions.textToBe(By.id(\"first-product\"), \"Mocked Hat\"));\n        assertEquals(driver().findElement(By.id(\"product-count\")).getText(), \"1\");\n    }\n}"
+        }
+      ],
+      "qa": [
+        {
+          "q": "What is WebDriver BiDi?",
+          "a": [
+            "A W3C standard, bidirectional version of WebDriver.",
+            "Classic WebDriver is request and response over HTTP; BiDi keeps a WebSocket open, so the browser can push events to the test: console logs, JavaScript errors, network requests and responses, DOM changes.",
+            "Enable it with `options.enableBiDi()`."
+          ],
+          "id": "15-1"
+        },
+        {
+          "q": "BiDi vs Chrome DevTools Protocol (CDP)?",
+          "a": [
+            "CDP is Chrome's internal debugging protocol: powerful, but Chromium-only and versioned, so Selenium's `selenium-devtools-vNNN` packages are tied to Chrome versions.",
+            "BiDi is a cross-browser standard (Chrome, Edge, Firefox) and is replacing CDP use in Selenium."
+          ],
+          "id": "15-2"
+        },
+        {
+          "q": "How do you capture browser console errors?",
+          "a": [
+            "With BiDi, `new LogInspector(driver).onConsoleEntry(...)` and `onJavaScriptException(...)`.",
+            "Many teams fail a test, or log a warning, when the page throws an uncaught JavaScript error."
+          ],
+          "id": "15-3"
+        },
+        {
+          "q": "How can you mock or block a network request in Selenium?",
+          "a": [
+            "With BiDi's network module: `addIntercept` for a URL pattern at the `BEFORE_REQUEST_SENT` phase, then in `onBeforeRequestSent` answer with `provideResponse` (status, headers, body), `failRequest`, or `continueRequest`.",
+            "That lets you test error states and edge cases without changing the backend."
+          ],
+          "id": "15-4"
+        },
+        {
+          "q": "What else can BiDi do?",
+          "a": [
+            "Basic authentication handlers, listening to responses (status codes, timings), browsing context events (navigation, new tabs), running preload scripts, DOM mutation handlers, and emulation.",
+            "Support grows with each Selenium and browser release."
+          ],
+          "id": "15-5"
+        }
+      ]
+    },
+    {
+      "id": "16",
+      "section": "Selenium with Java",
+      "title": "Bonus: CI with GitHub Actions",
+      "summary": "Run every lesson headless on each push, a Firefox job, a Selenium Grid service container, and reports uploaded as artifacts.",
+      "code": [
+        {
+          "label": "Lesson16CiSmokeTest.java",
+          "url": "https://github.com/YuneshSh/selenium-java-class/blob/main/src/test/java/lessons/Lesson16CiSmokeTest.java"
+        },
+        {
+          "label": "selenium-tests.yml",
+          "url": "https://github.com/YuneshSh/selenium-java-class/blob/main/.github/workflows/selenium-tests.yml"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "src/test/java/lessons/Lesson16CiSmokeTest.java",
+          "lang": "java",
+          "code": "@Test(groups = \"smoke\")\npublic void criticalPathStillWorks() {\n    String welcome = new LoginPage(driver()).open().loginAs(\"standard_user\", \"secret123\").welcomeText();\n    assertEquals(welcome, \"Welcome, Standard User\");\n}"
+        },
+        {
+          "file": ".github/workflows/selenium-tests.yml",
+          "lang": "yaml",
+          "code": "chrome:\n  name: All lessons (headless Chrome)\n  runs-on: ubuntu-latest\n  timeout-minutes: 20\n  env:\n    HEADLESS: \"true\"\n  steps:\n    - uses: actions/checkout@v4\n\n    - uses: actions/setup-java@v4\n      with:\n        distribution: temurin\n        java-version: 21\n        cache: maven\n\n    - name: Run every lesson\n      run: mvn -B test"
+        }
+      ],
+      "qa": [
+        {
+          "q": "How do you run Selenium tests in CI?",
+          "a": [
+            "On every push and pull request: check out the code, set up Java (with Maven cache), run `mvn test` headless, and upload reports and screenshots as artifacts even when tests fail.",
+            "GitHub's Ubuntu runners include Chrome and Firefox; Selenium Manager gets the drivers."
+          ],
+          "id": "16-1"
+        },
+        {
+          "q": "Why must CI tests run headless?",
+          "a": [
+            "CI machines have no display.",
+            "Headless browsers need no screen (an alternative is a virtual display like Xvfb).",
+            "They are also faster and use less memory."
+          ],
+          "id": "16-2"
+        },
+        {
+          "q": "How do you keep CI fast?",
+          "a": [
+            "Run a smoke group on every push and the full regression nightly or before release, run in parallel (threads, a matrix of jobs, or a Grid), cache dependencies, skip the UI for setup (API or cookies), and keep each test short and independent."
+          ],
+          "id": "16-3"
+        },
+        {
+          "q": "How do you run tests against several browsers in CI?",
+          "a": [
+            "A job matrix (`strategy.matrix.browser: [chrome, firefox]`) or separate jobs, passing `-Dbrowser=${{ matrix.browser }}`.",
+            "A Selenium Grid service container or a cloud grid covers browsers the runner does not have."
+          ],
+          "id": "16-4"
+        },
+        {
+          "q": "What do you do when a test fails only in CI?",
+          "a": [
+            "Download the screenshots and reports, compare environment differences (window size, headless, timing, data, time zone, network), run locally headless with the same settings, and add logging.",
+            "Re-run with traces or a video if your setup records them."
+          ],
+          "id": "16-5"
+        }
+      ]
+    },
+    {
+      "id": "b1",
+      "section": "Build it: a Selenium framework from scratch",
+      "kind": "build",
+      "step": 1,
+      "title": "Create the Maven project",
+      "summary": "Start from an empty folder and a `pom.xml`. Maven downloads **Selenium**, **TestNG** and the reporting library, compiles the code and runs the tests with one command, the same way on every laptop and in CI.",
+      "steps": [
+        "Install Java 21 and Maven, then create the standard layout: `src/main/java`, `src/test/java`, `src/test/resources`.",
+        "In `pom.xml` set `maven.compiler.release` to 21 and add `selenium-java`, `testng` (test scope), `extentreports` and `jackson-databind`.",
+        "Keep versions in `<properties>` so an upgrade is a one-line change.",
+        "Add `maven-surefire-plugin` and point `suiteXmlFiles` at a `${suite}` property that defaults to `testng.xml`. Stay on Surefire 3.5.x: 3.6+ no longer reads TestNG suite files.",
+        "Run `mvn test` once: Maven downloads everything and reports zero tests. The project builds."
+      ],
+      "code": [
+        {
+          "label": "pom.xml",
+          "url": "https://github.com/YuneshSh/selenium-java-class/blob/main/pom.xml"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "pom.xml",
+          "lang": "xml",
+          "code": "<!-- Selenium 4: WebDriver API + Chrome/Firefox/Edge drivers + Selenium Manager -->\n<dependency>\n  <groupId>org.seleniumhq.selenium</groupId>\n  <artifactId>selenium-java</artifactId>\n  <version>${selenium.version}</version>\n</dependency>"
+        },
+        {
+          "file": "pom.xml",
+          "lang": "xml",
+          "code": "<!-- Surefire runs TestNG. Pick a suite with -Dsuite=..., one class with -Dtest=...\n     Stay on 3.5.x: Surefire 3.6+ runs TestNG through the JUnit Platform and no longer reads testng.xml. -->\n<plugin>\n  <groupId>org.apache.maven.plugins</groupId>\n  <artifactId>maven-surefire-plugin</artifactId>\n  <version>3.5.6</version>\n  <configuration>\n    <suiteXmlFiles>\n      <suiteXmlFile>${suite}</suiteXmlFile>\n    </suiteXmlFiles>\n    <trimStackTrace>true</trimStackTrace>\n  </configuration>\n</plugin>"
+        }
+      ],
+      "qa": [
+        {
+          "id": "b1-1",
+          "q": "Why use Maven (or Gradle) for a Selenium project?",
+          "a": [
+            "It manages every dependency with an exact version, gives a standard folder layout, and runs the tests the same way everywhere with one command, including CI.",
+            "Without it, every tester would download jars by hand and versions would drift."
+          ]
+        },
+        {
+          "id": "b1-2",
+          "q": "What is the role of the Surefire plugin?",
+          "a": [
+            "Surefire runs the tests during Maven's test phase.",
+            "With TestNG on the classpath it runs TestNG, either from a suite XML file or from the classes and methods named with -Dtest.",
+            "It also writes the reports to target/surefire-reports."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b2",
+      "section": "Build it: a Selenium framework from scratch",
+      "kind": "build",
+      "step": 2,
+      "title": "Give the tests an app to test",
+      "summary": "A framework needs a stable target. The repo ships a tiny **demo shop**: plain HTML pages served by the JDK's built-in `HttpServer`, plus a few JSON endpoints for login, products and downloads. Tests start it on a free port, so they never depend on a website you do not control.",
+      "steps": [
+        "Put the pages in `src/main/resources/demo-app/`: login, shop, cart, forms, waits, frames, files and more, each built for a lesson.",
+        "`DemoServer` (about 200 lines) serves those files and a few endpoints: `/api/login` sets a session cookie, `/api/products` returns JSON, `/download/orders.csv` sends a file.",
+        "`DemoApp.baseUrl()` starts it once on port 0, which means any free port, so parallel runs never clash.",
+        "If `baseUrl` is set in config, tests skip the built-in app and run against that URL instead, for example a staging server.",
+        "Run `mvn compile exec:java` to click around in it yourself on http://localhost:3200."
+      ],
+      "code": [
+        {
+          "label": "DemoApp.java",
+          "url": "https://github.com/YuneshSh/selenium-java-class/blob/main/src/test/java/framework/DemoApp.java"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "src/test/java/framework/DemoApp.java",
+          "lang": "java",
+          "code": "public static synchronized String baseUrl() {\n    if (baseUrl != null) return baseUrl;\n    String configured = Config.get(\"baseUrl\");\n    if (!configured.isBlank()) {\n        baseUrl = configured.replaceAll(\"/$\", \"\");\n        return baseUrl;\n    }\n    try {\n        server = new DemoServer();\n        server.start(0); // port 0 = any free port, so runs never clash\n    } catch (IOException e) {\n        throw new IllegalStateException(\"Could not start the demo app\", e);\n    }\n    Runtime.getRuntime().addShutdownHook(new Thread(server::stop));\n    baseUrl = \"http://\" + Config.get(\"appHost\") + \":\" + server.port();\n    return baseUrl;\n}"
+        }
+      ],
+      "qa": [
+        {
+          "id": "b2-1",
+          "q": "Why not practise or test against a public demo website?",
+          "a": [
+            "A public site can change, go down, rate-limit you or show different data each day, so tests fail for reasons that have nothing to do with your code.",
+            "A local app that the tests start themselves is fast, always the same, works offline and in CI, and lets you plant the exact edge cases you want to test."
+          ]
+        },
+        {
+          "id": "b2-2",
+          "q": "How do you make tests runnable against different environments?",
+          "a": [
+            "Never hard-code the URL.",
+            "Read a base URL from configuration that the command line or CI can override, and build every page URL from it.",
+            "The same tests then run against a local app, a test server or staging."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b3",
+      "section": "Build it: a Selenium framework from scratch",
+      "kind": "build",
+      "step": 3,
+      "title": "Read configuration from one place",
+      "summary": "Browser, headless mode, timeouts, base URL and Grid URL all come from `config.properties`, and a JVM system property or environment variable can override any of them. One tiny `Config` class does the lookup.",
+      "steps": [
+        "Create `src/test/resources/config.properties` with `browser`, `headless`, `timeout`, `baseUrl`, `appHost` and `gridUrl`.",
+        "`Config.get(key)` checks a system property first (`-Dbrowser=firefox`), then an environment variable (`BROWSER`), then the file.",
+        "Add typed helpers like `browser()`, `headless()` and `timeoutSeconds()` so tests never parse strings.",
+        "Secrets (passwords, API keys) only ever come from environment variables, never from the file in Git."
+      ],
+      "code": [
+        {
+          "label": "Config.java",
+          "url": "https://github.com/YuneshSh/selenium-java-class/blob/main/src/test/java/framework/Config.java"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "src/test/java/framework/Config.java",
+          "lang": "java",
+          "code": "public static String get(String key) {\n    String value = System.getProperty(key);\n    if (blank(value)) value = System.getenv(key.replaceAll(\"([a-z])([A-Z])\", \"$1_$2\").replace('.', '_').toUpperCase());\n    if (blank(value)) value = FILE.getProperty(key, \"\");\n    return value.trim();\n}"
+        }
+      ],
+      "qa": [
+        {
+          "id": "b3-1",
+          "q": "How do you manage configuration in a Selenium framework?",
+          "a": [
+            "Keep defaults in a properties (or YAML) file, and let system properties and environment variables override them.",
+            "Code asks a Config class for values instead of hard-coding them.",
+            "CI changes the browser, environment or headless mode with flags, and secrets come from environment variables or a vault."
+          ]
+        },
+        {
+          "id": "b3-2",
+          "q": "Why should system properties override the config file?",
+          "a": [
+            "So the same code runs anywhere without edits: a developer can run mvn test -Dheadless=false to watch a test, and CI can pass -Dbrowser=firefox to a matrix job.",
+            "Editing a shared file for a one-off run is error-prone and ends up committed by accident."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b4",
+      "section": "Build it: a Selenium framework from scratch",
+      "kind": "build",
+      "step": 4,
+      "title": "Build a driver factory",
+      "summary": "One class turns a browser name into a ready `WebDriver`: the right **Options** class, headless mode, window size, download folder, BiDi, and a `RemoteWebDriver` when a Grid URL is set. Selenium Manager finds the drivers, so there is no driver setup code at all.",
+      "steps": [
+        "`options(browser, headless, bidi)` builds `ChromeOptions`, `FirefoxOptions` or `EdgeOptions` with a `switch` and throws for unknown names.",
+        "Always set a window size: headless browsers start at 800x600 otherwise.",
+        "Set the download folder through browser preferences so download tests know where to look.",
+        "`create()` returns `new RemoteWebDriver(gridUrl, options)` when `gridUrl` is set, otherwise the local driver class.",
+        "Keep the implicit wait at 0: the framework uses explicit waits everywhere."
+      ],
+      "code": [
+        {
+          "label": "DriverFactory.java",
+          "url": "https://github.com/YuneshSh/selenium-java-class/blob/main/src/test/java/framework/DriverFactory.java"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "src/test/java/framework/DriverFactory.java",
+          "lang": "java",
+          "code": "public static WebDriver create(String browser, boolean headless, boolean bidi) {\n    MutableCapabilities options = options(browser, headless, bidi);\n    WebDriver driver;\n    String grid = Config.gridUrl();\n    if (!grid.isBlank()) {\n        try {\n            // RemoteWebDriver sends the same commands over HTTP to a Grid (lesson 12).\n            driver = new RemoteWebDriver(URI.create(grid).toURL(), options);\n            if (bidi) driver = new Augmenter().augment(driver);\n        } catch (MalformedURLException e) {\n            throw new IllegalArgumentException(\"Bad gridUrl: \" + grid, e);\n        }\n    } else {\n        driver = switch (browser) {\n            case \"chrome\" -> new ChromeDriver((ChromeOptions) options);\n            case \"firefox\" -> new FirefoxDriver((FirefoxOptions) options);\n            case \"edge\" -> new EdgeDriver((EdgeOptions) options);\n            default -> throw new IllegalArgumentException(\"Unknown browser: \" + browser);\n        };\n    }\n    if (!headless) driver.manage().window().setSize(new Dimension(1366, 900));\n    // Implicit wait stays at 0: we use explicit waits everywhere (lesson 03).\n    driver.manage().timeouts().implicitlyWait(Duration.ZERO);\n    driver.manage().timeouts().pageLoadTimeout(Duration.ofSeconds(30));\n    return driver;\n}"
+        }
+      ],
+      "qa": [
+        {
+          "id": "b4-1",
+          "q": "What is the factory pattern in a Selenium framework?",
+          "a": [
+            "A class with one job: create the WebDriver.",
+            "Tests ask it for a driver instead of calling new ChromeDriver themselves, so browser choice, options, headless mode and Grid support live in one place.",
+            "Adding a browser or changing an option is one edit."
+          ]
+        },
+        {
+          "id": "b4-2",
+          "q": "Do you still need WebDriverManager?",
+          "a": [
+            "Not with Selenium 4.6 or newer.",
+            "Selenium Manager is built in: it detects the installed browser, downloads the matching driver and caches it.",
+            "WebDriverManager is still fine in older projects, and you can pin a driver path when a machine has no internet access."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b5",
+      "section": "Build it: a Selenium framework from scratch",
+      "kind": "build",
+      "step": 5,
+      "title": "One driver per thread with ThreadLocal",
+      "summary": "Tests will run in parallel, so a single `static WebDriver` is not an option. `DriverManager` keeps the driver in a **ThreadLocal**: every test thread gets and quits its own browser.",
+      "steps": [
+        "`private static final ThreadLocal<WebDriver> DRIVER = new ThreadLocal<>();`",
+        "`set(driver)` stores the current thread's browser, `get()` returns it and fails with a clear message if none was created.",
+        "`quit()` quits the browser and then calls `remove()` in a `finally`, because thread pools reuse threads.",
+        "Page objects and listeners call `DriverManager.get()` instead of passing a driver through every method."
+      ],
+      "code": [
+        {
+          "label": "DriverManager.java",
+          "url": "https://github.com/YuneshSh/selenium-java-class/blob/main/src/test/java/framework/DriverManager.java"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "src/test/java/framework/DriverManager.java",
+          "lang": "java",
+          "code": "private static final ThreadLocal<WebDriver> DRIVER = new ThreadLocal<>();\n\nprivate DriverManager() {\n}\n\npublic static WebDriver get() {\n    WebDriver driver = DRIVER.get();\n    if (driver == null) throw new IllegalStateException(\"No driver for this thread. Did the test extend BaseTest?\");\n    return driver;\n}\n\npublic static boolean has() {\n    return DRIVER.get() != null;\n}\n\npublic static void set(WebDriver driver) {\n    DRIVER.set(driver);\n}\n\npublic static void quit() {\n    WebDriver driver = DRIVER.get();\n    if (driver != null) {\n        try {\n            driver.quit();\n        } finally {\n            DRIVER.remove(); // always remove, or the thread leaks the old driver\n        }\n    }\n}"
+        }
+      ],
+      "qa": [
+        {
+          "id": "b5-1",
+          "q": "How do you make a Selenium framework thread-safe?",
+          "a": [
+            "Give each thread its own WebDriver with ThreadLocal, create it in @BeforeMethod and quit it in @AfterMethod, and avoid static mutable state elsewhere: no shared page objects, counters or test data between tests.",
+            "Each test should also create its own data."
+          ]
+        },
+        {
+          "id": "b5-2",
+          "q": "Why call ThreadLocal.remove() after quitting the driver?",
+          "a": [
+            "Test runners use thread pools, so the same thread runs the next test.",
+            "Without remove(), the thread keeps a reference to a dead driver, which leaks memory and can make the next test use a quit session and fail with confusing errors."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b6",
+      "section": "Build it: a Selenium framework from scratch",
+      "kind": "build",
+      "step": 6,
+      "title": "A BaseTest that every test extends",
+      "summary": "`BaseTest` hides the setup: start the demo app once per suite, open a **fresh browser before every test**, close it after, even when the test failed, and offer small helpers like `open(\"login.html\")` and `waitFor()`.",
+      "steps": [
+        "`@BeforeSuite(alwaysRun = true)` starts the demo app once.",
+        "`@BeforeMethod(alwaysRun = true)` creates the driver. It reads a `browser` parameter from the suite XML first, so one suite can run several browsers.",
+        "`@AfterMethod(alwaysRun = true)` quits it. `alwaysRun` makes setup and teardown run even when you filter by group.",
+        "Register the screenshot listener with `@Listeners` on the class, so every test gets it.",
+        "A new browser per test costs a second, but it means no test can leak cookies or state into another."
+      ],
+      "code": [
+        {
+          "label": "BaseTest.java",
+          "url": "https://github.com/YuneshSh/selenium-java-class/blob/main/src/test/java/framework/BaseTest.java"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "src/test/java/framework/BaseTest.java",
+          "lang": "java",
+          "code": "@BeforeSuite(alwaysRun = true)\npublic void startDemoApp() {\n    DemoApp.baseUrl();\n}\n\n/**\n * A {@code <parameter name=\"browser\" value=\"firefox\"/>} in the suite XML wins over\n * config.properties, so one suite file can run the same tests on several browsers (lesson 10).\n */\n@BeforeMethod(alwaysRun = true)\npublic void openBrowser(ITestContext context) {\n    String browser = context.getCurrentXmlTest().getParameter(\"browser\");\n    if (browser == null || browser.isBlank()) browser = Config.browser();\n    DriverManager.set(DriverFactory.create(browser, Config.headless(), false));\n}\n\n@AfterMethod(alwaysRun = true)\npublic void closeBrowser() {\n    DriverManager.quit();\n}"
+        }
+      ],
+      "qa": [
+        {
+          "id": "b6-1",
+          "q": "What goes into a base test class?",
+          "a": [
+            "Shared setup and teardown: starting and quitting the browser, reading config, opening the start page, and registering listeners, plus small helpers every test uses.",
+            "It should not contain test steps or assertions for a specific feature."
+          ]
+        },
+        {
+          "id": "b6-2",
+          "q": "Why use alwaysRun = true on configuration methods?",
+          "a": [
+            "When you run only some groups, TestNG skips configuration methods that do not belong to those groups. alwaysRun = true makes setup and teardown run for every test anyway.",
+            "On @AfterMethod it also makes the browser close after a failure."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b7",
+      "section": "Build it: a Selenium framework from scratch",
+      "kind": "build",
+      "step": 7,
+      "title": "Page objects with a BasePage",
+      "summary": "Each page gets a class with **private locators** and **public user actions** that return the next page. A `BasePage` holds the driver, a `WebDriverWait`, and helpers that wait before they click or type, so page methods stay short and never flaky.",
+      "steps": [
+        "`BasePage(driver)` creates one `WebDriverWait` with the configured timeout.",
+        "Helpers `visible(By)`, `click(By)` and `type(By, text)` wait first, then act; `type` also clears the field.",
+        "`LoginPage.loginAs()` fills the form, waits for the account URL and returns an `AccountPage`; `loginExpectingError()` stays on the login page.",
+        "Assertions stay in tests. Pages only report what they show (`errorMessage()`, `total()`).",
+        "Optional: `ShopPage` shows the PageFactory style with `@FindBy` fields for comparison."
+      ],
+      "code": [
+        {
+          "label": "BasePage.java",
+          "url": "https://github.com/YuneshSh/selenium-java-class/blob/main/src/test/java/framework/pages/BasePage.java"
+        },
+        {
+          "label": "LoginPage.java",
+          "url": "https://github.com/YuneshSh/selenium-java-class/blob/main/src/test/java/framework/pages/LoginPage.java"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "src/test/java/framework/pages/BasePage.java",
+          "lang": "java",
+          "code": "protected BasePage(WebDriver driver) {\n    this.driver = driver;\n    this.wait = new WebDriverWait(driver, Duration.ofSeconds(Config.timeoutSeconds()));\n}\n\nprotected void openPath(String path) {\n    driver.get(DemoApp.url(path));\n}\n\nprotected WebElement visible(By locator) {\n    return wait.until(ExpectedConditions.visibilityOfElementLocated(locator));\n}\n\nprotected void click(By locator) {\n    wait.until(ExpectedConditions.elementToBeClickable(locator)).click();\n}"
+        },
+        {
+          "file": "src/test/java/framework/pages/LoginPage.java",
+          "lang": "java",
+          "code": "public AccountPage loginAs(String user, String pass) {\n    submit(user, pass);\n    wait.until(ExpectedConditions.urlContains(\"account.html\"));\n    return new AccountPage(driver);\n}"
+        }
+      ],
+      "qa": [
+        {
+          "id": "b7-1",
+          "q": "Should page objects contain assertions?",
+          "a": [
+            "Generally no.",
+            "A page object describes what a user can do and see; the test decides what is correct.",
+            "Keeping assertions in tests makes pages reusable for positive and negative cases and keeps the reason for a failure in the test.",
+            "Small checks that the right page loaded are a common exception."
+          ]
+        },
+        {
+          "id": "b7-2",
+          "q": "Why should page methods return page objects?",
+          "a": [
+            "Returning the page you land on lets tests chain steps like a user journey (login, go shopping, add to cart, open cart) and makes the flow readable.",
+            "It also makes the navigation explicit: if a method returns AccountPage, the test knows where it is."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b8",
+      "section": "Build it: a Selenium framework from scratch",
+      "kind": "build",
+      "step": 8,
+      "title": "Keep test data in files",
+      "summary": "Data-driven tests read their rows from **CSV** and **JSON** files in `src/test/resources/data`. A small `TestData` helper loads them, and `@DataProvider` methods turn them into test runs.",
+      "steps": [
+        "`login-cases.csv`: username, password and the expected error, one case per line, header first.",
+        "`TestData.csv(file)` reads lines and splits them with `split(\",\", -1)` so empty cells stay as empty strings.",
+        "`TestData.json(file, Product.class)` uses Jackson to map a JSON array straight into Java records.",
+        "A `@DataProvider` returns `Iterator<Object[]>` or `Object[][]`; each row becomes one test run in the report."
+      ],
+      "code": [
+        {
+          "label": "TestData.java",
+          "url": "https://github.com/YuneshSh/selenium-java-class/blob/main/src/test/java/framework/data/TestData.java"
+        },
+        {
+          "label": "Lesson06DataDrivenTest.java",
+          "url": "https://github.com/YuneshSh/selenium-java-class/blob/main/src/test/java/lessons/Lesson06DataDrivenTest.java"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "src/test/java/framework/data/TestData.java",
+          "lang": "java",
+          "code": "public static List<String[]> csv(String file) {\n    try (BufferedReader reader = new BufferedReader(new InputStreamReader(open(file), StandardCharsets.UTF_8))) {\n        List<String[]> rows = new ArrayList<>();\n        reader.readLine(); // header\n        String line;\n        while ((line = reader.readLine()) != null) {\n            if (line.isBlank() || line.startsWith(\"#\")) continue;\n            rows.add(line.split(\",\", -1));\n        }\n        return rows;\n    } catch (IOException e) {\n        throw new UncheckedIOException(e);\n    }\n}"
+        },
+        {
+          "file": "src/test/java/lessons/Lesson06DataDrivenTest.java",
+          "lang": "java",
+          "code": "@DataProvider(name = \"invalidLogins\")\npublic Iterator<Object[]> invalidLogins() {\n    return TestData.csv(\"login-cases.csv\").stream().map(row -> (Object[]) row).iterator();\n}"
+        }
+      ],
+      "qa": [
+        {
+          "id": "b8-1",
+          "q": "How do you read Excel test data in Java?",
+          "a": [
+            "With Apache POI: open the workbook with WorkbookFactory, take a sheet, loop over rows and read each cell with a DataFormatter so numbers and dates come back as the text you see.",
+            "Return the rows as Object[][] from a @DataProvider.",
+            "CSV and JSON need no extra library beyond Jackson, which is why many teams prefer them."
+          ]
+        },
+        {
+          "id": "b8-2",
+          "q": "Why keep test data outside the test code?",
+          "a": [
+            "Non-programmers can add and review cases, the same test logic covers many inputs, and changing data does not mean changing code.",
+            "It also keeps test methods short and makes the data visible in reviews."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b9",
+      "section": "Build it: a Selenium framework from scratch",
+      "kind": "build",
+      "step": 9,
+      "title": "Listeners: screenshots and an HTML report",
+      "summary": "Two listeners make failures easy to investigate: one saves a **screenshot whenever a test fails**, the other writes an **Extent HTML report** with every test, its timing and its screenshot.",
+      "steps": [
+        "`ScreenshotListener` implements `IInvokedMethodListener`: `afterInvocation` runs right after the test method, before `@AfterMethod` closes the browser.",
+        "It saves `target/screenshots/<Class>.<method>.png` and stores the path on the `ITestResult`.",
+        "`ExtentReportListener` implements `ITestListener`: create a report entry on start, mark pass, fail (with the screenshot) or skip, and `flush()` at the end.",
+        "Register the report listener in `testng.xml`, so it covers the whole suite; register the screenshot listener on `BaseTest`.",
+        "Keep state in thread-safe maps: tests run in parallel."
+      ],
+      "code": [
+        {
+          "label": "ScreenshotListener.java",
+          "url": "https://github.com/YuneshSh/selenium-java-class/blob/main/src/test/java/framework/listeners/ScreenshotListener.java"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "src/test/java/framework/listeners/ScreenshotListener.java",
+          "lang": "java",
+          "code": "public void afterInvocation(IInvokedMethod method, ITestResult result) {\n    if (!method.isTestMethod() || result.getStatus() != ITestResult.FAILURE || !DriverManager.has()) return;\n    String name = result.getTestClass().getRealClass().getSimpleName() + \".\" + result.getMethod().getMethodName();\n    try {\n        Path file = capture(DriverManager.get(), name);\n        result.setAttribute(\"screenshot\", file.toAbsolutePath().toString());\n        Reporter.log(\"Screenshot: \" + file.toAbsolutePath(), true);\n    } catch (Exception e) {\n        Reporter.log(\"Could not take a screenshot: \" + e.getMessage(), true);\n    }\n}"
+        }
+      ],
+      "qa": [
+        {
+          "id": "b9-1",
+          "q": "Where do you take the failure screenshot, and why does it matter?",
+          "a": [
+            "It must happen before the browser is quit.",
+            "ITestListener.onTestFailure works when teardown runs later, but IInvokedMethodListener.afterInvocation runs straight after the test method and before @AfterMethod, so the page is guaranteed to still be open."
+          ]
+        },
+        {
+          "id": "b9-2",
+          "q": "How do you register TestNG listeners?",
+          "a": [
+            "Three ways: the @Listeners annotation on a test class (or a base class), <listeners> in testng.xml, or a ServiceLoader file under META-INF/services for every run.",
+            "Suite-wide reporters usually go in testng.xml."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b10",
+      "section": "Build it: a Selenium framework from scratch",
+      "kind": "build",
+      "step": 10,
+      "title": "Suites: what runs, and how",
+      "summary": "TestNG XML files decide **which tests run and how**: the default suite runs every class in parallel, a smoke suite runs only `groups = \"smoke\"`, and a cross-browser suite runs the same tests on Chrome and Firefox side by side.",
+      "steps": [
+        "`testng.xml`: package `lessons`, `parallel=\"classes\"`, `thread-count=\"4\"`, the Extent listener and an `environment` parameter.",
+        "`suites/smoke.xml`: the same package filtered with `<groups><run><include name=\"smoke\"/></run></groups>`.",
+        "`suites/cross-browser.xml`: two `<test>` blocks with `<parameter name=\"browser\">`, run with `parallel=\"tests\"`.",
+        "Pick one with `mvn test -Dsuite=suites/smoke.xml`, or run a single class with `-Dtest=ClassName`."
+      ],
+      "code": [
+        {
+          "label": "testng.xml",
+          "url": "https://github.com/YuneshSh/selenium-java-class/blob/main/testng.xml"
+        },
+        {
+          "label": "cross-browser.xml",
+          "url": "https://github.com/YuneshSh/selenium-java-class/blob/main/suites/cross-browser.xml"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "testng.xml",
+          "lang": "xml",
+          "code": "<suite name=\"Selenium with Java class\" parallel=\"classes\" thread-count=\"4\">\n\n    <listeners>\n        <!-- HTML report at target/extent-report.html (lesson 09) -->\n        <listener class-name=\"framework.listeners.ExtentReportListener\"/>\n    </listeners>\n\n    <!-- Read by @Parameters(\"environment\") in lessons 00b and 06 -->\n    <parameter name=\"environment\" value=\"local\"/>\n\n    <test name=\"All lessons\">\n        <packages>\n            <package name=\"lessons\"/>\n        </packages>\n    </test>\n</suite>"
+        },
+        {
+          "file": "suites/cross-browser.xml",
+          "lang": "xml",
+          "code": "<suite name=\"Cross-browser\" parallel=\"tests\" thread-count=\"2\">\n    <test name=\"Chrome\">\n        <parameter name=\"browser\" value=\"chrome\"/>\n        <classes>\n            <class name=\"lessons.Lesson10CrossBrowserHeadlessTest\"/>\n            <class name=\"lessons.Lesson05PageObjectModelTest\"/>\n        </classes>\n    </test>\n    <test name=\"Firefox\">\n        <parameter name=\"browser\" value=\"firefox\"/>\n        <classes>\n            <class name=\"lessons.Lesson10CrossBrowserHeadlessTest\"/>\n            <class name=\"lessons.Lesson05PageObjectModelTest\"/>\n        </classes>\n    </test>\n</suite>"
+        }
+      ],
+      "qa": [
+        {
+          "id": "b10-1",
+          "q": "Why have several TestNG suite files?",
+          "a": [
+            "Different runs need different selections: a fast smoke suite on every push, full regression nightly, a cross-browser run before release.",
+            "Suites choose classes, groups, parallel mode, listeners and parameters without touching test code."
+          ]
+        },
+        {
+          "id": "b10-2",
+          "q": "How do you run the same tests on two browsers in parallel with TestNG?",
+          "a": [
+            "Create one <test> block per browser in the suite XML, each with a browser parameter, and set parallel=\"tests\".",
+            "The base class reads the parameter in @BeforeMethod and creates that browser, and a ThreadLocal driver keeps the two runs apart."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b11",
+      "section": "Build it: a Selenium framework from scratch",
+      "kind": "build",
+      "step": 11,
+      "title": "Run it all in CI",
+      "summary": "The last step: run the framework on every push and pull request with **GitHub Actions**. One job runs every lesson on headless Chrome, one runs the cross-browser lesson on Firefox, and one runs the Grid lesson against a Selenium **service container**.",
+      "steps": [
+        "`actions/setup-java` with `distribution: temurin`, `java-version: 21` and `cache: maven`.",
+        "`mvn -B test`: GitHub's Ubuntu runners already have Chrome and Firefox, and Selenium Manager gets the drivers.",
+        "Upload `target/extent-report.html`, `target/surefire-reports` and `target/screenshots` with `actions/upload-artifact` and `if: !cancelled()`, so failures can be investigated.",
+        "The Grid job starts `selenium/standalone-chrome` as a service, waits for `/status`, and passes `-DgridUrl` and `-DappHost=host.docker.internal`."
+      ],
+      "code": [
+        {
+          "label": "selenium-tests.yml",
+          "url": "https://github.com/YuneshSh/selenium-java-class/blob/main/.github/workflows/selenium-tests.yml"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": ".github/workflows/selenium-tests.yml",
+          "lang": "yaml",
+          "code": "chrome:\n  name: All lessons (headless Chrome)\n  runs-on: ubuntu-latest\n  timeout-minutes: 20\n  env:\n    HEADLESS: \"true\"\n  steps:\n    - uses: actions/checkout@v4\n\n    - uses: actions/setup-java@v4\n      with:\n        distribution: temurin\n        java-version: 21\n        cache: maven\n\n    - name: Run every lesson\n      run: mvn -B test\n\n    - name: Upload reports and screenshots\n      if: ${{ !cancelled() }}\n      uses: actions/upload-artifact@v4\n      with:\n        name: chrome-reports\n        path: |\n          target/extent-report.html\n          target/surefire-reports/\n          target/screenshots/\n        retention-days: 14"
+        }
+      ],
+      "qa": [
+        {
+          "id": "b11-1",
+          "q": "How do you run Selenium tests in GitHub Actions?",
+          "a": [
+            "Check out the code, set up Java with a Maven cache, and run mvn test headless; the hosted Ubuntu runners include Chrome and Firefox.",
+            "Upload the reports and screenshots as artifacts even when tests fail.",
+            "For more browsers or more parallelism, add a matrix or a Selenium Grid service container."
+          ]
+        },
+        {
+          "id": "b11-2",
+          "q": "A test passes locally but fails in CI. What do you check?",
+          "a": [
+            "The artifacts first: screenshot, report and logs.",
+            "Then the differences: headless and window size, slower machines (timing and waits), test data and environment URLs, time zone and locale, and parallel runs sharing state.",
+            "Reproduce locally with the same flags (headless, same browser) before changing the test."
+          ]
+        }
+      ]
+    }
+  ]
+}

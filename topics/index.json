@@ -19,6 +19,16 @@
       "icon": "SQL",
       "short": "SQL for testers, database testing, and a build-along DB test suite.",
       "logo": "postgresql"
+    },
+    {
+      "id": "selenium",
+      "title": "Selenium with Java",
+      "tagline": "Selenium WebDriver with Java, TestNG and Maven, from the first test to Grid, BiDi and CI, plus a build-along: create the whole test framework yourself.",
+      "level": "Beginner to interview-ready",
+      "status": "live",
+      "icon": "Se",
+      "short": "Selenium WebDriver with Java and TestNG, and a build-along test framework.",
+      "logo": "selenium"
     }
   ]
 }

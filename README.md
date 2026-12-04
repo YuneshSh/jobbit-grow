@@ -56,7 +56,7 @@ docs/DEPLOY.md             Cloudflare Pages + grow.jobbit.me setup
 Optional item fields:
 
 - `section`: a heading. The sidebar and the page show a section header whenever it changes from the item before.
-- `snippets`: a list of code blocks `{ "file", "lang", "code" }` (`lang`: `ts`, `sql`, `yaml` or `json`). Older topics use a single `snippet`.
+- `snippets`: a list of code blocks `{ "file", "lang", "code" }` (`lang`: `ts`, `java`, `sql`, `xml`, `yaml` or `json`). Older topics use a single `snippet`.
 - `kind: "build"` with `step: 1, 2, ...` and `steps: ["...", "..."]`: a build-along step. It is labelled "Step n" and shows a numbered "What you build" list.
 
 Rules: question `id`s must be unique within a topic and should never change, because saved answers and progress are keyed by them. Model answers are a list of bullet points (`a` is an array of strings; a single string also works) and support `inline code` and **bold**.
@@ -80,6 +80,16 @@ python3 scripts/build-sql-topic.py ../sql-db-testing-class/README.md
 ```
 
 Video links go in `VIDEOS` in that script (`"01"`, or `"b1"` for build step 1).
+
+### Selenium with Java topic
+
+`topics/selenium.json` is generated from [selenium-java-class](https://github.com/YuneshSh/selenium-java-class): lessons 00a-16 with the README Q&A, plus the "Build it: a Selenium framework from scratch" section (its text lives in `BUILD` in the script; its code is cut from the real repo files):
+
+```bash
+python3 scripts/build-selenium-topic.py ../selenium-java-class/README.md
+```
+
+Video links go in `VIDEOS` in that script (`"00a"`, `"01"`, or `"b1"` for build step 1).
 
 ## Study features
 
