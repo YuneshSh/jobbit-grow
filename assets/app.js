@@ -1,6 +1,7 @@
 // Grow by jobbit.me: a static, data-driven training portal.
 // Topics live in /topics/*.json and are listed in /topics/index.json.
 
+import { LOGOS } from './logos.js';
 const app = document.getElementById('app');
 const root = document.documentElement;
 const JSPDF_URL = 'assets/vendor/jspdf.umd.min.js'; // jsPDF 2.5.2 (MIT), loaded only when a PDF is requested
@@ -56,6 +57,12 @@ const md = (s) => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*(
 const plain = (s) => String(s).replace(/`([^`]+)`/g, '$1').replace(/\*\*([^*]+)\*\*/g, '$1');
 const bullets = (a) => (Array.isArray(a) ? a : [a]);
 const ulHTML = (a) => `<ul>${bullets(a).map((b) => `<li>${md(b)}</li>`).join('')}</ul>`;
+// A lesson can carry one `snippet` (older topics) or a list of `snippets`.
+const snips = (it) => it.snippets || (it.snippet ? [it.snippet] : []);
+// Short tag for a lesson: "03", or "Step 2" for build-along items.
+const tagOf = (it) => (it.kind === 'build' ? `Step ${it.step}` : it.id);
+// Each topic card gets its own tint, rotated a little from the theme accent (same colour family).
+const SHIFTS = [0, 38, -34, 72]; // hue steps (degrees)
 const words = (s) => String(s || '').split(/\s+/).filter(Boolean).length;
 const ICON_COPY = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>';
 const cache = {};
@@ -66,18 +73,23 @@ function getJSON(path) {
 
 // Reading-time estimate: reading at ~200 wpm, plus ~1 minute to write each answer and ~1 per 15 lines of code.
 function minutes(it) {
-  const w = words(it.summary) + it.qa.reduce((n, q) => n + words(q.q) + bullets(q.a).reduce((m, b) => m + words(b), 0), 0);
-  const code = it.snippet ? it.snippet.code.split('\n').length / 15 : 0;
+  const w = words(it.summary) + (it.steps || []).reduce((n, x) => n + words(x), 0) + it.qa.reduce((n, q) => n + words(q.q) + bullets(q.a).reduce((m, b) => m + words(b), 0), 0);
+  const code = snips(it).reduce((n, s) => n + s.code.split('\n').length, 0) / 15;
   return Math.max(2, Math.round(w / 200 + it.qa.length + code));
 }
 const fmtMin = (m) => (m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min`);
 
 // Tiny syntax highlighter for TypeScript and YAML snippets (no dependencies).
+const SQL_KW = 'select|from|where|and|or|not|in|is|null|as|on|join|left|right|full|inner|outer|cross|group|by|order|having|limit|offset|distinct|union|all|except|intersect|insert|into|values|update|set|delete|create|table|view|index|primary|key|foreign|references|unique|check|default|drop|alter|add|constraint|cascade|exists|case|when|then|else|end|with|recursive|over|partition|returning|begin|commit|rollback|savepoint|desc|asc|between|like|ilike|serial|text|int|integer|numeric|boolean|date|timestamptz|char|varchar|true|false|if|schema|function|procedure|trigger|call|explain|analyze';
 function highlight(code, lang) {
+  if (lang === 'sql') return paint(code, new RegExp(`(--.*$)|('(?:[^']|'')*')|\\b(${SQL_KW})\\b|\\b(\\d+(?:\\.\\d+)?)\\b|([A-Za-z_][\\w.]*)(?=\\s*\\()`, 'gmi'), ['com', 'str', 'kw', 'num', 'fn']);
+  if (lang === 'json') return paint(code, /("(?:[^"\\\n]|\\.)*")(?=\s*:)|("(?:[^"\\\n]|\\.)*")|\b(true|false|null)\b|(-?\d+(?:\.\d+)?)/gm, ['key', 'str', 'kw', 'num']);
   const re = lang === 'yaml'
     ? /(#.*$)|("(?:[^"\\\n]|\\.)*"|'[^'\n]*')|(^[ \t]*-?[ \t]*[\w.-]+(?=:))|\b(\d+)\b/gm
     : /(\/\/.*$|\/\*[\s\S]*?\*\/)|(`(?:[^`\\]|\\.)*`|'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*")|\b(import|from|export|const|let|var|await|async|return|if|else|for|of|in|new|function|true|false|null|undefined|typeof|default|type|interface|extends)\b|\b(\d+(?:\.\d+)?)\b|([A-Za-z_$][\w$]*)(?=\s*\()/gm;
-  const cls = lang === 'yaml' ? ['com', 'str', 'key', 'num'] : ['com', 'str', 'kw', 'num', 'fn'];
+  return paint(code, re, lang === 'yaml' ? ['com', 'str', 'key', 'num'] : ['com', 'str', 'kw', 'num', 'fn']);
+}
+function paint(code, re, cls) {
   let out = '', last = 0, m;
   while ((m = re.exec(code))) {
     if (!m[0]) { re.lastIndex++; continue; }
@@ -210,16 +222,26 @@ async function home() {
   const lessons = loaded.reduce((n, t) => n + t.items.length, 0);
   const qs = loaded.reduce((n, t) => n + t.items.reduce((m, i) => m + i.qa.length, 0), 0);
 
-  const cards = topics.map((t) => {
-    if (t.status !== 'live') return `<div class="card soon rv"><span class="kicker">COMING SOON</span><h3>${esc(t.title)}</h3><p>${esc(t.tagline)}</p></div>`;
+  const cards = topics.map((t, n) => {
+    const logo = `<span class="t-logo">${LOGOS[t.logo] || `<b>${esc(t.icon || t.title.slice(0, 2))}</b>`}</span>`;
+    if (t.status !== 'live') return `<div class="card soon rv" style="--shift:${SHIFTS[n % SHIFTS.length]}">
+      <div class="card-top">${logo}<div><h3>${esc(t.title)}</h3><p>${esc(t.short || t.tagline)}</p></div></div><span class="card-btn off">Coming soon</span></div>`;
     const topic = loaded[live.indexOf(t)]; const st = load(t.id); const s = stats(topic, st);
-    const resume = st.last && topic.items.find((i) => i.id === st.last);
-    return `<a class="card rv" href="#/t/${t.id}${resume ? '/' + resume.id : ''}">
-      <span class="kicker">${esc((t.level || 'Topic').toUpperCase())}</span>
-      <h3>${esc(t.title)}</h3><p>${esc(t.tagline)}</p>
-      <div class="tags"><span class="tag">${topic.items.length} lessons</span><span class="tag">${s.qs} questions</span><span class="tag">≈ ${fmtMin(topic.items.reduce((n, i) => n + minutes(i), 0))}</span></div>
-      ${progHTML(s)}
-      <span class="go">${resume ? `Continue: ${esc(resume.title)}` : 'Start learning'}</span></a>`;
+    // "Started" = finished a lesson or answered/typed something. Continue goes back to the last lesson open.
+    const started = Object.keys(st.done).length > 0 || Object.keys(st.answers).length > 0;
+    const resume = started && st.last && topic.items.find((i) => i.id === st.last);
+    const target = resume || topic.items[0];
+    return `<a class="card rv" style="--shift:${SHIFTS[n % SHIFTS.length]}" href="#/t/${t.id}/${target.id}" aria-label="${started ? 'Continue' : 'Start'} ${esc(t.title)}">
+      <div class="card-top">${logo}<div><h3>${esc(t.title)}</h3><p>${esc(t.short || t.tagline)}</p></div></div>
+      <dl class="meta">
+        <div><dt>Lessons</dt><dd>${topic.items.length}</dd></div>
+        <div><dt>Questions</dt><dd>${s.qs}</dd></div>
+        <div><dt>Learning time</dt><dd>≈ ${fmtMin(topic.items.reduce((m, i) => m + minutes(i), 0))}</dd></div>
+      </dl>
+      <div class="card-foot">
+        ${started ? `<div class="mini" title="${s.done} of ${s.items} lessons done"><span><i style="width:${s.pct}%"></i></span><small>${s.pct}%</small></div>` : '<span></span>'}
+        <span class="card-btn">${started ? 'Continue' : 'Start'}</span>
+      </div></a>`;
   }).join('');
 
   app.innerHTML = `<div class="wrap">
@@ -250,20 +272,23 @@ async function topicView(id, jumpTo) {
   const idx = (lid) => items.findIndex((i) => i.id === lid);
   let current = jumpTo && idx(jumpTo) >= 0 ? jumpTo : (state.last && idx(state.last) >= 0 ? state.last : items[0].id);
   let reading = ls.get('grow-reading') === '1';
-  const label = (it) => (it.id === 'intro' ? 'START' : `LESSON ${it.id}`);
+  const label = (it) => (it.id === 'intro' ? 'START' : it.kind === 'build' ? `STEP ${it.step}` : `LESSON ${it.id}`);
   const answeredIn = (it) => it.qa.filter((q) => state.answers[q.id]?.revealed).length;
 
   const ICON_VID = '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M5 3.5v9l7.5-4.5z"/></svg>';
-  const outlineHTML = () => items.map((it) => `<li><a href="#/t/${id}/${it.id}" data-go="${it.id}" class="${state.done[it.id] ? 'done' : ''} ${it.id === current ? 'cur' : ''}">
-      <span class="n">${it.id === 'intro' ? '★' : esc(it.id)}</span><span>${esc(it.title)}</span><span class="tm">${minutes(it)}m</span></a>${it.video
+  const secHead = (it, i) => (it.section && (i === 0 || items[i - 1].section !== it.section) ? `<li class="sec">${esc(it.section)}</li>` : '');
+  const outlineHTML = () => items.map((it, i) => `${secHead(it, i)}<li><a href="#/t/${id}/${it.id}" data-go="${it.id}" class="${state.done[it.id] ? 'done' : ''} ${it.id === current ? 'cur' : ''}">
+      <span class="n">${it.id === 'intro' ? '★' : it.kind === 'build' ? `S${it.step}` : esc(it.id)}</span><span>${esc(it.title)}</span><span class="tm">${minutes(it)}m</span></a>${it.video
         ? `<a class="vid" href="${esc(it.video)}" target="_blank" rel="noopener" title="Watch the ${esc(it.title)} video" aria-label="Watch the ${esc(it.title)} video">${ICON_VID}</a>`
         : `<span class="vid off" title="Video coming soon" aria-label="${esc(it.title)} video coming soon" role="img">${ICON_VID}</span>`}</li>`).join('');
 
-  const codeHTML = (it) => it.snippet ? `<figure class="code">
-      <div class="code-h"><a href="${esc(topic.repo)}/blob/main/${esc(it.snippet.file)}" target="_blank" rel="noopener">${esc(it.snippet.file)}</a>${copyBtn('code', it.id)}</div>
-      <pre><code>${highlight(it.snippet.code, it.snippet.lang)}</code></pre></figure>` : '';
+  const codeHTML = (it) => snips(it).map((sn, k) => `<figure class="code">
+      <div class="code-h"><a href="${esc(topic.repo)}/blob/main/${esc(sn.file)}" target="_blank" rel="noopener">${esc(sn.file)}</a>${copyBtn('code', `${it.id}|${k}`)}</div>
+      <pre><code>${highlight(sn.code, sn.lang)}</code></pre></figure>`).join('');
+  const stepsHTML = (it) => (it.steps?.length ? `<div class="steps"><p class="steps-h">What you build</p><ol>${it.steps.map((x) => `<li>${md(x)}</li>`).join('')}</ol></div>` : '');
 
   const lessonHTML = (it, i) => `
+    ${it.section && (i === 0 || items[i - 1].section !== it.section) ? `<div class="sec-h" data-sec="${esc(it.section)}"><span>Section</span>${esc(it.section)}</div>` : ''}
     <article class="lesson ${state.done[it.id] ? 'done' : ''} ${it.id === current ? 'current' : ''}" id="l-${it.id}" data-lesson="${it.id}">
       <div class="lesson-h">
         <div class="kicker">${label(it)} <span>≈ ${minutes(it)} min</span> <span data-count="${it.id}">${it.qa.length ? `${answeredIn(it)}/${it.qa.length} answered` : ''}</span></div>
@@ -275,6 +300,7 @@ async function topicView(id, jumpTo) {
         ${it.code.map((c) => `<a class="btn sm" href="${esc(c.url)}" target="_blank" rel="noopener"><span class="mono">{ }</span>${esc(c.label)}</a>`).join('')}
         ${it.video ? `<a class="btn sm primary" href="${esc(it.video)}" target="_blank" rel="noopener">▶ Watch video</a>` : '<span class="btn sm off" title="The video is being made">▶ Video coming soon</span>'}
       </div>
+      ${stepsHTML(it)}
       ${codeHTML(it)}
       ${it.qa.length ? `<p class="qs-h">Interview questions</p>${it.qa.map((q, n) => qHTML(q, state.answers[q.id], n + 1)).join('')}` : ''}
       <div class="lesson-foot">
@@ -414,7 +440,7 @@ async function topicView(id, jumpTo) {
     if (t.dataset.dict === 'stop') { stopDictation(); return; }
     if (t.dataset.copy) {
       const ref = t.dataset.ref; let text = '';
-      if (t.dataset.copy === 'code') text = items[idx(ref)].snippet.code;
+      if (t.dataset.copy === 'code') { const [lid, k] = ref.split('|'); text = snips(items[idx(lid)])[+k || 0].code; }
       else if (t.dataset.copy === 'mine') text = state.answers[ref]?.text || '';
       else text = bullets(allQ.find((x) => x.id === ref).a).map((b) => `• ${plain(b)}`).join('\n');
       if (text.trim()) await copyText(text, t);
@@ -657,7 +683,7 @@ function saveBlob(blob, name) {
 
 function downloadHTML(topic, state) {
   const body = topic.items.filter((i) => i.qa.length).map((it) => `
-    <section><h2>${it.id === 'intro' ? '' : esc(it.id) + ' · '}${esc(it.title)}</h2>
+    <section><h2>${it.id === 'intro' ? '' : esc(tagOf(it)) + ' · '}${esc(it.title)}</h2>
     <p class="links">${it.code.map((c) => `<a href="${esc(c.url)}">${esc(c.label)}</a>`).join(' · ')}${it.video ? ` · <a href="${esc(it.video)}">Video</a>` : ''}</p>
     ${it.qa.map((q) => `<div class="q"><h3>${md(q.q)}</h3>${ulHTML(q.a)}
       ${state.answers[q.id]?.text ? `<p class="mine"><b>My answer:</b> ${esc(state.answers[q.id].text)}</p>` : ''}</div>`).join('')}
@@ -698,7 +724,7 @@ async function downloadPDF(topic, state) {
   write(`Grow by jobbit.me  |  ${topic.repo}`, { size: 10, color: [89, 96, 85], gap: 14 });
   for (const it of topic.items.filter((i) => i.qa.length)) {
     y += 8;
-    write(`${it.id === 'intro' ? '' : it.id + '  '}${it.title}`, { size: 15, style: 'bold', color: [74, 115, 0], gap: 6 });
+    write(`${it.id === 'intro' ? '' : tagOf(it) + '  '}${it.title}`, { size: 15, style: 'bold', color: [74, 115, 0], gap: 6 });
     for (const q of it.qa) {
       write(q.q, { size: 11.5, style: 'bold', gap: 3 });
       for (const b of bullets(q.a)) write(b, { size: 10.5, gap: 1, indent: 14, bullet: true });
