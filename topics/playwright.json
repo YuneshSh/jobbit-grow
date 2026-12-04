@@ -15,7 +15,7 @@
           "url": "https://github.com/YuneshSh/playwright-class"
         }
       ],
-      "video": null,
+      "video": "https://youtu.be/SYPPJSfUe_Q",
       "qa": [
         {
           "q": "What is Playwright and why choose it over Selenium or Cypress?",
@@ -57,7 +57,7 @@
           "url": "https://github.com/YuneshSh/playwright-class/blob/main/playwright.config.ts"
         }
       ],
-      "video": null,
+      "video": "https://youtu.be/luIoE648AUQ",
       "snippet": {
         "file": "playwright.config.ts",
         "lang": "ts",
@@ -856,7 +856,7 @@
           "url": "https://github.com/YuneshSh/playwright-class/blob/main/.github/workflows/playwright.yml"
         }
       ],
-      "video": null,
+      "video": "https://youtu.be/782mBqCaBHs",
       "snippet": {
         "file": ".github/workflows/playwright.yml",
         "lang": "yaml",
