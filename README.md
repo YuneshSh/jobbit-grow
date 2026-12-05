@@ -19,12 +19,15 @@ python3 -m http.server 8000   # then open http://localhost:8000
 ```
 index.html                 page shell
 assets/app.js              router, progress tracking, Q&A, downloads, grading hook
+assets/player.js           lesson video player: YouTube, with R2 copy + banner as fallback
 assets/style.css           styles: light, sepia and dark themes, reading mode, code blocks
 assets/vendor/jspdf…js     jsPDF 2.5.2 (MIT), loaded only when someone downloads a PDF
 topics/index.json          list of topics shown on the home page
 topics/<id>.json           one file per topic
+topics/videos.json         SQL + Selenium video links, R2 file names, YouTube publish times
 scripts/                   helpers that generate topic files
 docs/DEPLOY.md             Cloudflare Pages + grow.jobbit.me setup
+docs/VIDEOS.md             lesson videos: YouTube with a Cloudflare R2 backup
 ```
 
 ## Add a new topic
@@ -79,7 +82,7 @@ To add a YouTube link, put it in `VIDEOS` in that script (for example `"01": "ht
 python3 scripts/build-sql-topic.py ../sql-db-testing-class/README.md
 ```
 
-Video links go in `VIDEOS` in that script (`"01"`, or `"b1"` for build step 1).
+SQL lesson videos (YouTube link, R2 file, publish time) go in `topics/videos.json`, see `docs/VIDEOS.md`.
 
 ### Selenium with Java topic
 
@@ -89,7 +92,7 @@ Video links go in `VIDEOS` in that script (`"01"`, or `"b1"` for build step 1).
 python3 scripts/build-selenium-topic.py ../selenium-java-class/README.md
 ```
 
-Video links go in `VIDEOS` in that script (`"00a"`, `"01"`, or `"b1"` for build step 1).
+Selenium lesson videos (YouTube link, R2 file, publish time) go in `topics/videos.json`, see `docs/VIDEOS.md`.
 
 ## Study features
 

@@ -1,0 +1,51 @@
+{
+  "_how": [
+      "One entry per lesson video. The site plays YouTube when it can and our own copy on Cloudflare R2 when it can't.",
+      "r2Base: the bucket's public URL, no trailing slash (e.g. https://pub-xxxx.r2.dev or https://videos.jobbit.me). Empty = no R2 copies yet.",
+      "file: the mp4's name in the bucket. youtube: the video link (youtu.be/... or watch?v=...).",
+      "live: when the video goes public on YouTube, with its time zone, e.g. 2026-12-14T19:30:00+05:30 (Colombo). Before then the site plays the R2 copy and shows a 'premieres on YouTube' banner.",
+      "Topics not listed here (Playwright) use the YouTube link inside their own topic file."
+  ],
+  "r2Base": "",
+  "channel": "https://www.youtube.com/@howitclicks-by",
+  "topics": {
+    "sql": {
+      "intro": {"file": "intro-why-sql-db-testing.mp4", "youtube": "", "live": ""},
+      "00": {"file": "00-sql-basics.mp4", "youtube": "", "live": ""},
+      "01": {"file": "01-joins.mp4", "youtube": "", "live": ""},
+      "02": {"file": "02-aggregates.mp4", "youtube": "", "live": ""},
+      "03": {"file": "03-subqueries-ctes.mp4", "youtube": "", "live": ""},
+      "04": {"file": "04-window-functions.mp4", "youtube": "", "live": ""},
+      "05": {"file": "05-data-validation.mp4", "youtube": "", "live": ""},
+      "06": {"file": "06-constraints.mp4", "youtube": "", "live": ""},
+      "07": {"file": "07-transactions.mp4", "youtube": "", "live": ""},
+      "08": {"file": "08-procs-triggers-views.mp4", "youtube": "", "live": ""},
+      "09": {"file": "09-indexes-performance.mp4", "youtube": "", "live": ""},
+      "10": {"file": "10-test-data-management.mp4", "youtube": "", "live": ""},
+      "11": {"file": "11-db-testing-in-automation.mp4", "youtube": "", "live": ""},
+      "12": {"file": "12-etl-testing.mp4", "youtube": "", "live": ""},
+      "13": {"file": "13-nosql-mongodb.mp4", "youtube": "", "live": ""},
+      "14": {"file": "14-db-testing-in-ci.mp4", "youtube": "", "live": ""}
+    },
+    "selenium": {
+      "00a": {"file": "00a-first-test.mp4", "youtube": "", "live": ""},
+      "00b": {"file": "00b-project-structure.mp4", "youtube": "", "live": ""},
+      "01": {"file": "01-locators.mp4", "youtube": "", "live": ""},
+      "02": {"file": "02-interactions.mp4", "youtube": "", "live": ""},
+      "03": {"file": "03-waits.mp4", "youtube": "", "live": ""},
+      "04": {"file": "04-testng-essentials.mp4", "youtube": "", "live": ""},
+      "05": {"file": "05-page-object-model.mp4", "youtube": "", "live": ""},
+      "06": {"file": "06-data-driven.mp4", "youtube": "", "live": ""},
+      "07": {"file": "07-alerts-frames-windows.mp4", "youtube": "", "live": ""},
+      "08": {"file": "08-actions-javascript.mp4", "youtube": "", "live": ""},
+      "09": {"file": "09-screenshots-reports.mp4", "youtube": "", "live": ""},
+      "10": {"file": "10-cross-browser-headless.mp4", "youtube": "", "live": ""},
+      "11": {"file": "11-parallel-threadlocal.mp4", "youtube": "", "live": ""},
+      "12": {"file": "12-selenium-grid.mp4", "youtube": "", "live": ""},
+      "13": {"file": "13-files-cookies.mp4", "youtube": "", "live": ""},
+      "14": {"file": "14-flaky-tests.mp4", "youtube": "", "live": ""},
+      "15": {"file": "15-bidi.mp4", "youtube": "", "live": ""},
+      "16": {"file": "16-ci-github-actions.mp4", "youtube": "", "live": ""}
+    }
+  }
+}

@@ -2,6 +2,7 @@
 // Topics live in /topics/*.json and are listed in /topics/index.json.
 
 import { LOGOS } from './logos.js';
+import { videoFor, openPlayer, playerOpen, isEarly, publicYouTube } from './player.js';
 const app = document.getElementById('app');
 const root = document.documentElement;
 const JSPDF_URL = 'assets/vendor/jspdf.umd.min.js'; // jsPDF 2.5.2 (MIT), loaded only when a PDF is requested
@@ -205,6 +206,7 @@ let view = {};
 document.addEventListener('keydown', (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   const typing = e.target.closest('input, textarea, select, [contenteditable]');
+  if (playerOpen()) return; // the video dialog handles its own keys
   if (e.key === 'Escape') { if (typing) e.target.blur(); view.escape?.(); return; }
   if (typing) return;
   if (e.key === '?') { e.preventDefault(); help.open ? help.close() : help.showModal(); return; }
@@ -271,6 +273,8 @@ async function topicView(id, jumpTo) {
   let topic;
   try { topic = await getJSON(`topics/${id}.json`); } catch { app.innerHTML = '<div class="wrap"><p style="padding:140px 0">Topic not found. <a href="#/">Back to topics</a></p></div>'; return; }
   document.title = `${topic.title} · Grow by jobbit.me`;
+  const vids = await getJSON('topics/videos.json').catch(() => ({}));
+  topic.items.forEach((it) => { it.vid = videoFor(vids, id, it); });
   const state = load(id);
   const items = topic.items;
   const allQ = items.flatMap((i) => i.qa.map((q) => ({ ...q, lesson: i })));
@@ -283,8 +287,8 @@ async function topicView(id, jumpTo) {
   const ICON_VID = '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M5 3.5v9l7.5-4.5z"/></svg>';
   const secHead = (it, i) => (it.section && (i === 0 || items[i - 1].section !== it.section) ? `<li class="sec">${esc(it.section)}</li>` : '');
   const outlineHTML = () => items.map((it, i) => `${secHead(it, i)}<li><a href="#/t/${id}/${it.id}" data-go="${it.id}" class="${state.done[it.id] ? 'done' : ''} ${it.id === current ? 'cur' : ''}">
-      <span class="n">${it.id === 'intro' ? '★' : it.kind === 'build' ? `S${it.step}` : esc(it.id)}</span><span>${esc(it.title)}</span><span class="tm">${minutes(it)}m</span></a>${it.video
-        ? `<a class="vid" href="${esc(it.video)}" target="_blank" rel="noopener" title="Watch the ${esc(it.title)} video" aria-label="Watch the ${esc(it.title)} video">${ICON_VID}</a>`
+      <span class="n">${it.id === 'intro' ? '★' : it.kind === 'build' ? `S${it.step}` : esc(it.id)}</span><span>${esc(it.title)}</span><span class="tm">${minutes(it)}m</span></a>${it.vid
+        ? `<button type="button" class="vid" data-play="${it.id}" title="Watch the ${esc(it.title)} video" aria-label="Watch the ${esc(it.title)} video">${ICON_VID}</button>`
         : `<span class="vid off" title="Video coming soon" aria-label="${esc(it.title)} video coming soon" role="img">${ICON_VID}</span>`}</li>`).join('');
 
   const codeHTML = (it) => snips(it).map((sn, k) => `<figure class="code">
@@ -303,7 +307,7 @@ async function topicView(id, jumpTo) {
       <p class="sum">${md(it.summary)}</p>
       <div class="links">
         ${it.code.map((c) => `<a class="btn sm" href="${esc(c.url)}" target="_blank" rel="noopener"><span class="mono">{ }</span>${esc(c.label)}</a>`).join('')}
-        ${it.video ? `<a class="btn sm primary" href="${esc(it.video)}" target="_blank" rel="noopener">▶ Watch video</a>` : '<span class="btn sm off" title="The video is being made">▶ Video coming soon</span>'}
+        ${it.vid ? `<button type="button" class="btn sm primary" data-play="${it.id}">▶ Watch video${isEarly(it.vid) ? ' <small class="early">early access</small>' : ''}</button>` : '<span class="btn sm off" title="The video is being made">▶ Video coming soon</span>'}
       </div>
       ${stepsHTML(it)}
       ${codeHTML(it)}
@@ -436,6 +440,7 @@ async function topicView(id, jumpTo) {
   app.onclick = async (e) => {
     const t = e.target.closest('button, a[data-go]'); if (!t) return;
     if (t.dataset.go) { e.preventDefault(); if (t.closest('#results')) openResult(t); else goTo(t.dataset.go); return; }
+    if (t.dataset.play) { const it = items[idx(t.dataset.play)]; openPlayer(it.title, it.vid, { channel: vids.channel }); return; }
     if (t.dataset.say) {
       const q = allQ.find((x) => x.id === t.dataset.ref);
       speak(t.dataset.say === 'q' ? plain(q.q) : bullets(q.a).map(plain).join(' '), t); return;
@@ -689,7 +694,7 @@ function saveBlob(blob, name) {
 function downloadHTML(topic, state) {
   const body = topic.items.filter((i) => i.qa.length).map((it) => `
     <section><h2>${it.id === 'intro' ? '' : esc(tagOf(it)) + ' · '}${esc(it.title)}</h2>
-    <p class="links">${it.code.map((c) => `<a href="${esc(c.url)}">${esc(c.label)}</a>`).join(' · ')}${it.video ? ` · <a href="${esc(it.video)}">Video</a>` : ''}</p>
+    <p class="links">${it.code.map((c) => `<a href="${esc(c.url)}">${esc(c.label)}</a>`).join(' · ')}${publicYouTube(it.vid) ? ` · <a href="${esc(publicYouTube(it.vid))}">Video</a>` : ''}</p>
     ${it.qa.map((q) => `<div class="q"><h3>${md(q.q)}</h3>${ulHTML(q.a)}
       ${state.answers[q.id]?.text ? `<p class="mine"><b>My answer:</b> ${esc(state.answers[q.id].text)}</p>` : ''}</div>`).join('')}
     </section>`).join('');
