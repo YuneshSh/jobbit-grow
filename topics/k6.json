@@ -1,0 +1,1773 @@
+{
+  "id": "k6",
+  "title": "Performance testing with k6",
+  "tagline": "Load, stress, spike and soak tests with k6 and TypeScript: thresholds, scenarios, p95 and p99, bottlenecks, Grafana dashboards and CI.",
+  "repo": "https://github.com/YuneshSh/k6-performance-class",
+  "source": "https://github.com/YuneshSh/k6-performance-class#interview-questions--answers",
+  "items": [
+    {
+      "id": "intro",
+      "section": "Performance testing with k6",
+      "title": "Why performance testing with k6",
+      "summary": "What performance testing is, the numbers that matter (p95, throughput, error rate), SLOs, and why k6: tests as code in TypeScript, thresholds for pass/fail, and Grafana for live results. Clone the repo, run `npm run api`, then `k6 run lessons/00-first-test/smoke.ts`.",
+      "code": [
+        {
+          "label": "k6-performance-class repo",
+          "url": "https://github.com/YuneshSh/k6-performance-class"
+        }
+      ],
+      "video": null,
+      "qa": [
+        {
+          "q": "What is performance testing?",
+          "a": [
+            "Testing how fast, stable and scalable a system is under a given load: response times, throughput, error rate and resource use when many users act at once.",
+            "Functional tests ask \"does it work?\", performance tests ask \"does it still work, fast enough, for this many users, for this long?\""
+          ],
+          "id": "g-1"
+        },
+        {
+          "q": "What is the difference between load testing and performance testing?",
+          "a": [
+            "Performance testing is the umbrella term.",
+            "Load testing is one type of it: the system under its expected, normal load.",
+            "Stress, spike, soak and breakpoint tests are the other common types (lesson 05)."
+          ],
+          "id": "g-2"
+        },
+        {
+          "q": "Why k6?",
+          "a": [
+            "Tests are code (JavaScript or TypeScript), so they live in Git, get reviewed and run in CI like any other test.",
+            "It is a single fast binary written in Go, uses little memory per virtual user, has built-in thresholds for pass/fail, many outputs (Prometheus, Grafana Cloud, InfluxDB, JSON) and a browser module.",
+            "JMeter is GUI-first and XML-based; Gatling uses Scala, Java or Kotlin; Locust uses Python."
+          ],
+          "id": "g-3"
+        },
+        {
+          "q": "Which numbers matter most in a performance test?",
+          "a": [
+            "Response time percentiles (p95, p99), throughput (requests or iterations per second), error rate, and the load level at which they were measured (VUs or arrival rate).",
+            "On the server side: CPU, memory, connection pools, queue lengths and database time.",
+            "A response time without its load level means nothing."
+          ],
+          "id": "g-4"
+        },
+        {
+          "q": "What is an SLA, an SLO and an SLI?",
+          "a": [
+            "An SLI is a measurement (p95 latency of checkout).",
+            "An SLO is the internal goal for it (p95 under 300 ms, 99.9% of requests succeed).",
+            "An SLA is a contract with customers, usually looser than the SLO, with consequences if broken.",
+            "In k6, SLOs become thresholds."
+          ],
+          "id": "g-5"
+        },
+        {
+          "q": "When in a project should performance testing start?",
+          "a": [
+            "As early as possible: small smoke and load tests in CI on every change (shift left), bigger load, stress and soak tests before releases in a production-like environment, and monitoring in production (shift right).",
+            "Finding a design bottleneck a week before go-live is the expensive way."
+          ],
+          "id": "g-6"
+        }
+      ]
+    },
+    {
+      "id": "00",
+      "section": "Performance testing with k6",
+      "title": "What performance testing is, and your first test",
+      "summary": "Response time, throughput and error rate under load. Install k6, start the demo API, and run a **smoke test**: one virtual user, a few iterations, and checks that never stop the test.",
+      "code": [
+        {
+          "label": "smoke.ts",
+          "url": "https://github.com/YuneshSh/k6-performance-class/blob/main/lessons/00-first-test/smoke.ts"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "lessons/00-first-test/smoke.ts",
+          "lang": "ts",
+          "code": "export const options: Options = {\n  vus: 1,          // one virtual user: a loop that runs the default function\n  iterations: 5,   // ... five times in total, then the test ends\n};"
+        },
+        {
+          "file": "lessons/00-first-test/smoke.ts",
+          "lang": "ts",
+          "code": "export default function (): void {\n  const res = http.get(`${BASE_URL}/health`);\n\n  // A check is an assertion that does NOT stop the test. It is counted in the\n  // summary as a pass rate (\"checks_succeeded ... 100%\").\n  check(res, {\n    'status is 200': (r) => r.status === 200,\n    'says ok': (r) => (r.json('status') as string) === 'ok',\n  });\n\n  const products = http.get(`${BASE_URL}/api/products`);\n  check(products, {\n    'products status is 200': (r) => r.status === 200,\n    'responds in under 500 ms': (r) => r.timings.duration < 500,\n  });\n\n  sleep(1); // pause like a real user would, and to be kind to the server\n}"
+        }
+      ],
+      "qa": [
+        {
+          "q": "What is a smoke test in performance testing?",
+          "a": [
+            "A test with minimal load (1 or 2 VUs, a few iterations) that proves the script works and the system responds.",
+            "Run it after every script change and before every bigger test, so a broken script does not waste a one-hour load test."
+          ],
+          "id": "00-1"
+        },
+        {
+          "q": "What is a virtual user (VU)?",
+          "a": [
+            "An independent loop that runs your default function over and over, with its own cookies, connections and variables.",
+            "It simulates one user, or one client, sending requests. k6 runs many VUs in parallel in one process."
+          ],
+          "id": "00-2"
+        },
+        {
+          "q": "What is the difference between a check and an assertion in other test tools?",
+          "a": [
+            "A k6 check records pass or fail but does NOT stop the test: one failed request among 10,000 should not end a load test.",
+            "Checks show up as a pass rate in the summary, and you turn that into pass/fail with a threshold on the `checks` metric."
+          ],
+          "id": "00-3"
+        },
+        {
+          "q": "What does `k6 run script.ts` print at the end?",
+          "a": [
+            "The end-of-test summary: thresholds (pass/fail), checks, HTTP metrics (`http_req_duration` with avg, min, med, max, p90, p95; `http_req_failed`; `http_reqs`), execution metrics (`iterations`, `vus`) and network bytes sent and received."
+          ],
+          "id": "00-4"
+        },
+        {
+          "q": "Can you load test any website?",
+          "a": [
+            "No.",
+            "Only systems you own or have written permission to test.",
+            "A load test against someone else's site looks exactly like a denial-of-service attack.",
+            "That is why this course ships its own demo API."
+          ],
+          "id": "00-5"
+        }
+      ]
+    },
+    {
+      "id": "01",
+      "section": "Performance testing with k6",
+      "title": "Anatomy of a k6 script",
+      "summary": "The four stages: **init**, **setup**, the **default function** that every VU loops over, and **teardown**. VUs, iterations, duration and stages, and command-line flags that override options.",
+      "code": [
+        {
+          "label": "lifecycle.ts",
+          "url": "https://github.com/YuneshSh/k6-performance-class/blob/main/lessons/01-script-anatomy/lifecycle.ts"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "lessons/01-script-anatomy/lifecycle.ts",
+          "lang": "ts",
+          "code": "export function setup(): SetupData {\n  const res = http.get(`${BASE_URL}/api/products`);\n  if (res.status !== 200) throw new Error(`the API is not ready: ${res.status}`);\n  const data = { productCount: res.json('total') as number, startedAt: new Date().toISOString() };\n  console.log(`setup: the shop has ${data.productCount} products`);\n  return data;\n}"
+        },
+        {
+          "file": "lessons/01-script-anatomy/lifecycle.ts",
+          "lang": "ts",
+          "code": "export default function (data: SetupData): void {\n  const id = (exec.scenario.iterationInTest % data.productCount) + 1;\n  const res = http.get(`${BASE_URL}/api/products/${id}`);\n  check(res, { 'status is 200': (r) => r.status === 200 });\n  console.log(`default: VU ${exec.vu.idInTest}, iteration ${exec.vu.iterationInScenario}, product ${id}`);\n  sleep(1);\n}"
+        }
+      ],
+      "qa": [
+        {
+          "q": "What are the stages of a k6 test's life cycle?",
+          "a": [
+            "Init (top-level code, once per VU: imports, options, reading files), setup() (once, before the load, returns data to every VU), the default function (the VU code, in a loop) and teardown() (once, after the load, gets the setup data). handleSummary() runs at the very end."
+          ],
+          "id": "01-1"
+        },
+        {
+          "q": "Why can't you make HTTP requests in the init stage?",
+          "a": [
+            "Init code runs for every VU while k6 is preparing the test, before the load starts, and also when k6 only reads your options.",
+            "Requests there would hit the system many times outside the measured test.",
+            "Use setup() for one-time requests."
+          ],
+          "id": "01-2"
+        },
+        {
+          "q": "What is the difference between `vus`, `iterations` and `duration`?",
+          "a": [
+            "`vus` is how many users run in parallel.",
+            "`iterations` is how many times the default function runs in total.",
+            "`duration` is how long the test runs.",
+            "With `vus: 10, duration: '1m'` each VU loops for a minute; with `vus: 10, iterations: 100` they share 100 iterations."
+          ],
+          "id": "01-3"
+        },
+        {
+          "q": "How do you ramp users up and down?",
+          "a": [
+            "With `stages`: a list of `{ duration, target }` steps. k6 moves the VU count linearly to each target.",
+            "From the command line: `--stage 30s:20,1m:20,10s:0`."
+          ],
+          "id": "01-4"
+        },
+        {
+          "q": "How do you share data from setup() with VUs?",
+          "a": [
+            "Return it from setup(); k6 passes a copy to the default function and teardown() as their first argument.",
+            "It is serialised to JSON, so only data (no functions or class instances), and every VU gets its own copy."
+          ],
+          "id": "01-5"
+        },
+        {
+          "q": "Do VUs share variables?",
+          "a": [
+            "No.",
+            "Each VU runs its own copy of the script, so a module-level variable is per VU.",
+            "That is useful (a token per VU, lesson 08).",
+            "To share read-only data use SharedArray; there is no shared writable state."
+          ],
+          "id": "01-6"
+        }
+      ]
+    },
+    {
+      "id": "02",
+      "section": "Performance testing with k6",
+      "title": "HTTP requests and checks",
+      "summary": "GET with query parameters, POST with a JSON body, typed responses, `expectedStatuses` for answers like 401, parallel requests with `http.batch()`, and what is inside `res.timings`.",
+      "code": [
+        {
+          "label": "http-requests.ts",
+          "url": "https://github.com/YuneshSh/k6-performance-class/blob/main/lessons/02-http-and-checks/http-requests.ts"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "lessons/02-http-and-checks/http-requests.ts",
+          "lang": "ts",
+          "code": "// POST with a JSON body and headers\nconst login = http.post(\n  `${BASE_URL}/api/login`,\n  JSON.stringify({ username: 'user1', password: 'secret123' }),\n  { headers: JSON_HEADERS },\n);\nconst { token } = login.json() as unknown as LoginResponse;\ncheck(login, {\n  'login: status is 200': (r) => r.status === 200,\n  'login: returns a token': () => typeof token === 'string' && token.length === 32,\n});\n\n// A negative case: a wrong password must be rejected (and fast).\nconst bad = http.post(\n  `${BASE_URL}/api/login`,\n  JSON.stringify({ username: 'user1', password: 'wrong' }),\n  {\n    headers: JSON_HEADERS,\n    // 401 is the EXPECTED answer here, so do not count it in http_req_failed\n    responseCallback: http.expectedStatuses(401),\n  },\n);\ncheck(bad, { 'wrong password: 401': (r) => r.status === 401 });"
+        }
+      ],
+      "qa": [
+        {
+          "q": "How do you send a POST request with a JSON body in k6?",
+          "a": [
+            "`http.post(url, JSON.stringify(body), { headers: { 'Content-Type': 'application/json' } })`.",
+            "The third argument (params) also takes tags, timeout, cookies, auth and a responseCallback."
+          ],
+          "id": "02-1"
+        },
+        {
+          "q": "How do you read a JSON response?",
+          "a": [
+            "`res.json()` parses the whole body; `res.json('items.0.id')` reads one value with a path.",
+            "In TypeScript cast it to an interface (`res.json() as unknown as ProductPage`) to get autocomplete and type checks."
+          ],
+          "id": "02-2"
+        },
+        {
+          "q": "What does `http.batch()` do?",
+          "a": [
+            "Sends several requests in parallel from one VU and waits for all of them, like a browser loading a page's resources at once.",
+            "It returns the responses in the same order."
+          ],
+          "id": "02-3"
+        },
+        {
+          "q": "What is in `res.timings`?",
+          "a": [
+            "`blocked` (waiting for a free connection), `connecting` (TCP), `tls_handshaking`, `sending`, `waiting` (time to first byte: the server's work), `receiving` (downloading the body) and `duration` (sending + waiting + receiving).",
+            "`waiting` is the one to look at for slow servers."
+          ],
+          "id": "02-4"
+        },
+        {
+          "q": "When is a request counted as failed?",
+          "a": [
+            "By default when the status is 400 or above, or there was no response at all (status 0: timeout, refused connection).",
+            "It shows in `http_req_failed`.",
+            "If a 401 or 429 is the expected answer, mark it with `responseCallback: http.expectedStatuses(401)` so it does not count as a failure."
+          ],
+          "id": "02-5"
+        },
+        {
+          "q": "What is the default request timeout?",
+          "a": [
+            "60 seconds.",
+            "Set a lower one with `timeout: '5s'` in the params: a real user does not wait a minute, and long timeouts hide problems."
+          ],
+          "id": "02-6"
+        }
+      ]
+    },
+    {
+      "id": "03",
+      "section": "Performance testing with k6",
+      "title": "Thresholds: pass or fail",
+      "summary": "SLOs as code: `p(95)<200`, `rate<0.01`, thresholds for one endpoint via tags, `abortOnFail`, and exit code **99** when a threshold fails.",
+      "code": [
+        {
+          "label": "thresholds.ts",
+          "url": "https://github.com/YuneshSh/k6-performance-class/blob/main/lessons/03-thresholds/thresholds.ts"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "lessons/03-thresholds/thresholds.ts",
+          "lang": "ts",
+          "code": "export const options: Options = {\n  vus: 5,\n  duration: '15s',\n  thresholds: {\n    // 95 percent of requests faster than 200 ms, 99 percent faster than 400 ms\n    http_req_duration: ['p(95)<200', 'p(99)<400'],\n\n    // fewer than 1 percent of requests failed (status >= 400 or a network error)\n    http_req_failed: ['rate<0.01'],\n\n    // more than 99 percent of checks passed\n    checks: ['rate>0.99'],\n\n    // a threshold on ONE endpoint only, using a tag (lesson 09)\n    'http_req_duration{name:GET /api/products/:id}': ['p(95)<100'],\n\n    // stop the test early if things go really wrong: no point running 30 more minutes\n    'http_req_duration{name:GET /api/products}': [\n      { threshold: 'p(99)<1000', abortOnFail: true, delayAbortEval: '5s' },\n    ],\n\n    // the throughput we expect: at least 4 requests per second\n    http_reqs: ['rate>4'],\n\n    // SHOW_FAILURE=1 adds a goal no system can meet, to show a failing threshold\n    ...(SHOW_FAILURE ? { 'http_req_duration{name:GET /api/slow}': ['p(95)<100'] } : {}),\n  },\n};"
+        }
+      ],
+      "qa": [
+        {
+          "q": "What is a threshold?",
+          "a": [
+            "A pass/fail rule on a metric for the whole test, like `http_req_duration: ['p(95)<300']`.",
+            "If any threshold fails, k6 marks it in the summary and exits with code 99, which fails a CI job."
+          ],
+          "id": "03-1"
+        },
+        {
+          "q": "What is the difference between checks and thresholds?",
+          "a": [
+            "Checks validate single responses and never stop or fail the test by themselves.",
+            "Thresholds judge aggregated metrics for the whole test and decide pass or fail.",
+            "A common pattern combines them: `checks: ['rate>0.99']`."
+          ],
+          "id": "03-2"
+        },
+        {
+          "q": "How do you set a threshold for only one endpoint?",
+          "a": [
+            "Use a tag filter on the metric: `'http_req_duration{name:GET /api/products/:id}': ['p(95)<100']`.",
+            "Any tag works: name, method, status, scenario, group or your own tags."
+          ],
+          "id": "03-3"
+        },
+        {
+          "q": "What does abortOnFail do?",
+          "a": [
+            "Stops the test as soon as the threshold fails, instead of running to the end.",
+            "Use `delayAbortEval` so it does not abort on the first noisy seconds.",
+            "Good for breakpoint tests and CI, where there is no point continuing a clearly broken run."
+          ],
+          "id": "03-4"
+        },
+        {
+          "q": "What exit code does k6 return?",
+          "a": [
+            "0 when everything passed, 99 when a threshold failed, other non-zero codes for script errors, aborted tests and invalid configuration.",
+            "CI tools treat any non-zero code as a failed step."
+          ],
+          "id": "03-5"
+        },
+        {
+          "q": "Which thresholds would you put on a typical API test?",
+          "a": [
+            "`http_req_failed: ['rate<0.01']`, `http_req_duration: ['p(95)<300', 'p(99)<1000']` (numbers from your SLOs), `checks: ['rate>0.99']`, and tighter per-endpoint thresholds for critical calls like login and checkout."
+          ],
+          "id": "03-6"
+        }
+      ]
+    },
+    {
+      "id": "04",
+      "section": "Performance testing with k6",
+      "title": "Reading results: p90, p95, p99",
+      "summary": "Why the average lies and the tail matters: a run where 1 request in 20 is slow, read line by line. Then `handleSummary()` to save JSON and Markdown reports.",
+      "code": [
+        {
+          "label": "percentiles.ts",
+          "url": "https://github.com/YuneshSh/k6-performance-class/blob/main/lessons/04-reading-results/percentiles.ts"
+        },
+        {
+          "label": "custom-summary.ts",
+          "url": "https://github.com/YuneshSh/k6-performance-class/blob/main/lessons/04-reading-results/custom-summary.ts"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "lessons/04-reading-results/percentiles.ts",
+          "lang": "ts",
+          "code": "// /api/slow?ms=50 answers in 50 ms. But here 1 request in 20 is a \"slow\" one (1 s).\n// Look at http_req_duration in the summary:\n//   avg  ~ 100 ms   -> looks fine, and describes NO real request\n//   med  ~  50 ms   -> half the users wait less than this\n//   p(90) ~  50 ms  -> 90 percent of users wait less than this\n//   p(95) ~ 1 s     -> 5 percent of users wait a second or more: the tail\n//   max   ~ 1 s     -> the single worst request (noisy, one outlier)\n//\n// Report percentiles, not averages. A p95 of 1 s means 1 in 20 clicks is slow,\n// and a user who clicks 20 times will almost surely hit one."
+        },
+        {
+          "file": "lessons/04-reading-results/custom-summary.ts",
+          "lang": "ts",
+          "code": "export function handleSummary(data: SummaryData): Record<string, string> {\n  const d = data.metrics.http_req_duration.values;\n  const failed = data.metrics.http_req_failed.values.rate;\n  const reqs = data.metrics.http_reqs.values;\n\n  const thresholdLines: string[] = [];\n  for (const [name, metric] of Object.entries(data.metrics)) {\n    for (const [rule, result] of Object.entries(metric.thresholds || {})) {\n      thresholdLines.push(`| ${result.ok ? 'PASS' : 'FAIL'} | \\`${name}\\` | \\`${rule}\\` |`);\n    }\n  }"
+        }
+      ],
+      "qa": [
+        {
+          "q": "What does p95 = 300 ms mean?",
+          "a": [
+            "95% of requests took 300 ms or less, and 5% took longer.",
+            "It describes what almost every user experiences, and unlike the average it is not pulled around by a few extreme values."
+          ],
+          "id": "04-1"
+        },
+        {
+          "q": "Why not use the average response time?",
+          "a": [
+            "Response times are skewed: most are fast, a few are very slow.",
+            "The average sits somewhere in between and describes no real request.",
+            "In lesson 04 the average is 113 ms while 95% of requests take 50 ms and 5% take a full second."
+          ],
+          "id": "04-2"
+        },
+        {
+          "q": "Why does p99 matter if it is only 1% of requests?",
+          "a": [
+            "A page makes many requests, and a user makes many clicks, so most users hit the p99 sometimes.",
+            "The slowest requests are often your most valuable users (big carts, long histories).",
+            "And the tail is where queues and timeouts first show up."
+          ],
+          "id": "04-3"
+        },
+        {
+          "q": "What is throughput, and how is it different from response time?",
+          "a": [
+            "Throughput is work done per second (requests/s or iterations/s).",
+            "Response time is how long each piece takes.",
+            "A healthy system keeps response time flat while throughput grows with load; when throughput stops growing and response time climbs, it is saturated."
+          ],
+          "id": "04-4"
+        },
+        {
+          "q": "What is `http_req_duration` made of, and what does it not include?",
+          "a": [
+            "Sending, waiting (server time) and receiving.",
+            "It does not include DNS lookups, waiting for a connection or TCP/TLS setup; those are in `http_req_blocked`, `http_req_connecting` and `http_req_tls_handshaking`.",
+            "`iteration_duration` is the whole loop including think time."
+          ],
+          "id": "04-5"
+        },
+        {
+          "q": "How do you save k6 results?",
+          "a": [
+            "`handleSummary()` to write a custom JSON, Markdown or HTML summary; `--out json=file.json` or `--out csv=file.csv` for every data point; `K6_WEB_DASHBOARD_EXPORT=report.html` for a single-file HTML report; or stream to Prometheus, InfluxDB or Grafana Cloud (lesson 12)."
+          ],
+          "id": "04-6"
+        }
+      ]
+    },
+    {
+      "id": "05",
+      "section": "Performance testing with k6",
+      "title": "Test types: smoke, load, stress, spike, soak, breakpoint",
+      "summary": "One set of user journeys, six load shapes, six questions. The soak test finds a planted problem that only shows up with time, and the breakpoint test stops itself at the system's limit.",
+      "code": [
+        {
+          "label": "load.ts",
+          "url": "https://github.com/YuneshSh/k6-performance-class/blob/main/lessons/05-test-types/load.ts"
+        },
+        {
+          "label": "breakpoint.ts",
+          "url": "https://github.com/YuneshSh/k6-performance-class/blob/main/lessons/05-test-types/breakpoint.ts"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "lessons/05-test-types/load.ts",
+          "lang": "ts",
+          "code": "export const options: Options = {\n  stages: [\n    { duration: '10s', target: 20 },  // ramp up to 20 users\n    { duration: '30s', target: 20 },  // stay at 20 users\n    { duration: '10s', target: 0 },   // ramp down\n  ],\n  thresholds: {\n    http_req_duration: ['p(95)<300', 'p(99)<600'],\n    http_req_failed: ['rate<0.05'],\n    checks: ['rate>0.95'],\n  },\n};"
+        },
+        {
+          "file": "lessons/05-test-types/breakpoint.ts",
+          "lang": "ts",
+          "code": "scenarios: {\n  breakpoint: {\n    executor: 'ramping-arrival-rate',\n    startRate: 10,\n    timeUnit: '1s',\n    preAllocatedVUs: 20,\n    maxVUs: 300,\n    stages: [{ duration: '90s', target: 1500 }], // keep climbing: 10 -> 1500 searches per second\n  },\n},"
+        }
+      ],
+      "qa": [
+        {
+          "q": "Name the main types of performance tests.",
+          "a": [
+            "Smoke (minimal load, does it work), load (expected normal traffic), stress (above normal, how does it degrade), spike (sudden jump), soak or endurance (normal load for hours), and breakpoint or capacity (increase until it breaks).",
+            "They often share one script and differ only in the load shape."
+          ],
+          "id": "05-1"
+        },
+        {
+          "q": "What does a soak test find that a load test does not?",
+          "a": [
+            "Problems that grow with time: memory leaks, connections that are never returned, growing tables without indexes, filling disks and logs, caches that never expire, tokens that expire mid-test.",
+            "In lesson 05 the orders list gets slower with every order placed, which a 1-minute test never notices."
+          ],
+          "id": "05-2"
+        },
+        {
+          "q": "What is the difference between a stress test and a spike test?",
+          "a": [
+            "A stress test raises the load gradually above normal to see how the system degrades and where.",
+            "A spike test jumps to a very high load in seconds, to test autoscaling, queues and recovery when traffic arrives all at once."
+          ],
+          "id": "05-3"
+        },
+        {
+          "q": "How do you decide the load for a load test?",
+          "a": [
+            "From production data: peak concurrent users or requests per second from analytics, logs or APM, plus expected growth (say +30% for a sale).",
+            "Then translate it into VUs (with think time) or an arrival rate.",
+            "Without production data, use business estimates and say so in the report."
+          ],
+          "id": "05-4"
+        },
+        {
+          "q": "What is a breakpoint test and when do you NOT run it?",
+          "a": [
+            "Increasing load until the system breaks, to find its real capacity.",
+            "Never against production or shared environments, and usually only after the system passes its load test.",
+            "Use thresholds with abortOnFail to stop at the breaking point."
+          ],
+          "id": "05-5"
+        },
+        {
+          "q": "What should happen after a stress test ends?",
+          "a": [
+            "The system should recover by itself: response times and error rates go back to normal once the load drops, without restarts.",
+            "A system that stays slow after the spike has a resource leak or a stuck queue."
+          ],
+          "id": "05-6"
+        }
+      ]
+    },
+    {
+      "id": "06",
+      "section": "Performance testing with k6",
+      "title": "Scenarios and executors",
+      "summary": "Mix visitors, buyers and back-office reports in one test. The seven executors, and the most important choice: **closed model** (VUs) vs **open model** (arrival rate) and `dropped_iterations`.",
+      "code": [
+        {
+          "label": "scenarios.ts",
+          "url": "https://github.com/YuneshSh/k6-performance-class/blob/main/lessons/06-scenarios-executors/scenarios.ts"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "lessons/06-scenarios-executors/scenarios.ts",
+          "lang": "ts",
+          "code": "scenarios: {\n  // 1. visitors: a fixed number of users looping for a while\n  visitors: {\n    executor: 'constant-vus',\n    vus: 10,\n    duration: '30s',\n    exec: 'visitor',                    // which exported function to run\n  },\n  // 2. buyers: start later and ramp up\n  buyers: {\n    executor: 'ramping-vus',\n    startTime: '5s',                    // start 5 s after the test begins\n    startVUs: 0,\n    stages: [\n      { duration: '10s', target: 5 },\n      { duration: '10s', target: 5 },\n      { duration: '5s', target: 0 },\n    ],\n    gracefulRampDown: '10s',            // let a buyer finish the checkout before stopping\n    exec: 'buyer',\n  },\n  // 3. back office: exactly 2 report requests per second, however slow they get\n  reports: {\n    executor: 'constant-arrival-rate',\n    rate: 2,\n    timeUnit: '1s',\n    duration: '30s',\n    preAllocatedVUs: 2,\n    maxVUs: 10,\n    exec: 'salesReport',\n    tags: { team: 'finance' },          // extra tag on every request of this scenario\n  },\n},"
+        }
+      ],
+      "qa": [
+        {
+          "q": "What is a scenario in k6?",
+          "a": [
+            "A named workload inside one test with its own executor (load shape), start time, function to run (`exec`), tags and env.",
+            "Several scenarios run in parallel, so one test can mix visitors, buyers and back-office reports."
+          ],
+          "id": "06-1"
+        },
+        {
+          "q": "What is an executor?",
+          "a": [
+            "The engine that schedules VUs and iterations for a scenario.",
+            "There are seven: shared-iterations, per-vu-iterations, constant-vus, ramping-vus, constant-arrival-rate, ramping-arrival-rate and externally-controlled."
+          ],
+          "id": "06-2"
+        },
+        {
+          "q": "What is the difference between an open and a closed model?",
+          "a": [
+            "In a closed model (constant-vus, ramping-vus) a VU starts its next iteration only after the previous one finished, so a slow system receives fewer requests.",
+            "In an open model (arrival-rate executors) iterations start at a fixed rate no matter how slow responses are, like real users arriving.",
+            "The open model shows queueing, which is what happens in production."
+          ],
+          "id": "06-3"
+        },
+        {
+          "q": "What are dropped_iterations?",
+          "a": [
+            "In an arrival-rate scenario, iterations k6 could not start because all VUs were busy and `maxVUs` was reached.",
+            "They mean the load you asked for was not generated: raise `maxVUs`, or accept that the system is too slow for that rate."
+          ],
+          "id": "06-4"
+        },
+        {
+          "q": "When would you use shared-iterations vs per-vu-iterations?",
+          "a": [
+            "shared-iterations: a fixed amount of work done as fast as possible (create 1,000 test users). per-vu-iterations: each VU must do exactly N iterations (each user places 3 orders)."
+          ],
+          "id": "06-5"
+        },
+        {
+          "q": "How do you run only one scenario of a test?",
+          "a": [
+            "`k6 run --scenario buyers script.ts`, or several with a comma-separated list."
+          ],
+          "id": "06-6"
+        }
+      ]
+    },
+    {
+      "id": "07",
+      "section": "Performance testing with k6",
+      "title": "Test data",
+      "summary": "`SharedArray` for CSV and JSON files (one copy for all VUs), the CSV module, picking a row per VU or per iteration, and unique data built from the VU id and iteration number.",
+      "code": [
+        {
+          "label": "shared-array.ts",
+          "url": "https://github.com/YuneshSh/k6-performance-class/blob/main/lessons/07-test-data/shared-array.ts"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "lessons/07-test-data/shared-array.ts",
+          "lang": "ts",
+          "code": "const users = new SharedArray<TestUser>('users', () => {\n  const [header, ...rows] = open('../../data/users.csv').trim().split('\\n');\n  const keys = header.split(',');\n  return rows.map((row) => {\n    const values = row.split(',');\n    return Object.fromEntries(keys.map((k, i) => [k, values[i]])) as unknown as TestUser;\n  });\n});"
+        },
+        {
+          "file": "lessons/07-test-data/shared-array.ts",
+          "lang": "ts",
+          "code": "// Three ways to pick a row:\n// 1. random: realistic, but the same user can be picked twice at the same time\nconst searchCase = searchCases[Math.floor(Math.random() * searchCases.length)];\n\n// 2. one row per VU: VU 1 is always user1, VU 2 is user2 ... (no two VUs share a user)\nconst vuUser = users[(exec.vu.idInTest - 1) % users.length];\n\n// 3. one row per iteration across the whole test: every row used once, in order\nconst iterUser = users[exec.scenario.iterationInTest % users.length];"
+        }
+      ],
+      "qa": [
+        {
+          "q": "Why use SharedArray?",
+          "a": [
+            "Every VU runs the init code, so a data file opened normally is loaded once per VU: 500 VUs times a 20 MB file is 10 GB of memory.",
+            "SharedArray loads it once and shares one read-only copy with all VUs."
+          ],
+          "id": "07-1"
+        },
+        {
+          "q": "How do you read a CSV file in k6?",
+          "a": [
+            "For simple files, `open()` and split lines inside a SharedArray.",
+            "For real CSV (quotes, commas in values) use the CSV module: open the file with `k6/experimental/fs` and `csv.parse()` from `k6/experimental/csv`, which returns a SharedArray."
+          ],
+          "id": "07-2"
+        },
+        {
+          "q": "How do you give each VU a different user?",
+          "a": [
+            "Index the data by `exec.vu.idInTest` (unique per VU) for one user per VU, or by `exec.scenario.iterationInTest` (unique across the whole scenario) for one row per iteration.",
+            "Random picks are fine when it does not matter if two VUs share a row."
+          ],
+          "id": "07-3"
+        },
+        {
+          "q": "Why does unique data matter in load tests?",
+          "a": [
+            "Duplicate sign-ups, emails or order numbers cause 409 or validation errors that look like performance problems but are test bugs.",
+            "Reusing the same user from 100 VUs also hits one cached row and one lock, which hides or creates bottlenecks that real traffic would not have."
+          ],
+          "id": "07-4"
+        },
+        {
+          "q": "Where can `open()` be used?",
+          "a": [
+            "Only in the init stage (top-level code).",
+            "Paths are relative to the script file.",
+            "It cannot run in setup() or the default function."
+          ],
+          "id": "07-5"
+        },
+        {
+          "q": "How do you prepare and clean up test data?",
+          "a": [
+            "Create it in setup() (or before the test with an API or SQL script), pass ids to VUs, and remove it in teardown().",
+            "For large data sets, generate files in advance.",
+            "Keep production-like volumes: an empty database is always fast."
+          ],
+          "id": "07-6"
+        }
+      ]
+    },
+    {
+      "id": "08",
+      "section": "Performance testing with k6",
+      "title": "Auth and correlation",
+      "summary": "Log in once in `setup()`, once per VU, or every iteration, and when each one is right. Then **correlation**: take a token, a product id and an order id from responses and use them in the next requests.",
+      "code": [
+        {
+          "label": "login-once.ts",
+          "url": "https://github.com/YuneshSh/k6-performance-class/blob/main/lessons/08-auth-correlation/login-once.ts"
+        },
+        {
+          "label": "correlation.ts",
+          "url": "https://github.com/YuneshSh/k6-performance-class/blob/main/lessons/08-auth-correlation/correlation.ts"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "lessons/08-auth-correlation/login-once.ts",
+          "lang": "ts",
+          "code": "// B: module-level variables are PER VU (each VU has its own copy of the script)\nlet myToken = '';\n\nexport function withOwnToken(): void {\n  if (!myToken) {\n    myToken = login(`user${exec.vu.idInTest}`); // VU 7 is user7, VU 8 is user8 ...\n  }\n  const res = http.get(`${BASE_URL}/api/me`, { headers: authHeaders(myToken), tags: { name: 'GET /api/me' } });\n  check(res, { 'own token works': (r) => r.json('username') === `user${exec.vu.idInTest}` });\n  sleep(1);\n}"
+        },
+        {
+          "file": "lessons/08-auth-correlation/correlation.ts",
+          "lang": "ts",
+          "code": "// 4. checkout -> extract the NEW order id\nconst orderRes = http.post(`${BASE_URL}/api/orders`, null, { headers: auth });\nif (orderRes.status !== 201) return;                     // the flaky 2%: nothing to correlate\nconst order = orderRes.json() as unknown as Order;\n\n// 5. read the order back with the extracted id\nconst readBack = http.get(`${BASE_URL}/api/orders/${order.id}`, { headers: auth, tags: { name: 'GET /api/orders/:id' } });\ncheck(readBack, {\n  'order found': (r) => r.status === 200,\n  'same order id': (r) => r.json('id') === order.id,\n  // the cart may hold items left over from an earlier failed checkout, so search all items\n  'contains our product': (r) => (r.json('items.#.productId') as number[]).includes(productId),\n}, { step: 'read order' });                              // tags on a check"
+        }
+      ],
+      "qa": [
+        {
+          "q": "Where should virtual users log in?",
+          "a": [
+            "Usually once per VU (first iteration, token kept in a module variable): realistic, and the login endpoint gets a fair share of load.",
+            "Login in setup() when you only test other endpoints and one shared user is acceptable.",
+            "Login every iteration only when testing the login itself."
+          ],
+          "id": "08-1"
+        },
+        {
+          "q": "What is correlation?",
+          "a": [
+            "Extracting a dynamic value from one response (a token, session id, order id, CSRF token) and using it in later requests.",
+            "Recorded scripts contain hard-coded values that only worked once, so you replace them with extracted ones."
+          ],
+          "id": "08-2"
+        },
+        {
+          "q": "How do you extract values from responses in k6?",
+          "a": [
+            "`res.json('path.to.value')` for JSON, `res.html().find(selector).attr('value')` for HTML, a regex on `res.body` or `res.headers` for anything else.",
+            "Check that the value exists, and fail the iteration with `fail()` if it does not."
+          ],
+          "id": "08-3"
+        },
+        {
+          "q": "Why is login often a bottleneck?",
+          "a": [
+            "Passwords are hashed with deliberately slow algorithms (bcrypt, argon2, PBKDF2) that use a lot of CPU.",
+            "A test that logs in every iteration mostly measures password hashing.",
+            "In the demo API each login costs about 15 ms of CPU, and in the stress test it is the first endpoint to slow down."
+          ],
+          "id": "08-4"
+        },
+        {
+          "q": "How do you handle tokens that expire during a long test?",
+          "a": [
+            "Store the token with its expiry time per VU, and log in again (or call refresh) when it is about to expire.",
+            "Soak tests often find bugs here."
+          ],
+          "id": "08-5"
+        },
+        {
+          "q": "How do you keep secrets out of test scripts?",
+          "a": [
+            "Pass them as environment variables (`-e PASSWORD=...` or CI secrets) or with k6 secret sources (`--secret-source`, read with `k6/secrets`), never commit them.",
+            "Mask sensitive headers in debug output with `--http-debug-redact`."
+          ],
+          "id": "08-6"
+        }
+      ]
+    },
+    {
+      "id": "09",
+      "section": "Performance testing with k6",
+      "title": "Tags, groups and custom metrics",
+      "summary": "The `name` tag for URLs with ids, groups for journey steps, thresholds per tag and group, and **Counter, Gauge, Rate and Trend** for business metrics like checkout success rate.",
+      "code": [
+        {
+          "label": "tags-and-groups.ts",
+          "url": "https://github.com/YuneshSh/k6-performance-class/blob/main/lessons/09-tags-groups-metrics/tags-and-groups.ts"
+        },
+        {
+          "label": "custom-metrics.ts",
+          "url": "https://github.com/YuneshSh/k6-performance-class/blob/main/lessons/09-tags-groups-metrics/custom-metrics.ts"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "lessons/09-tags-groups-metrics/tags-and-groups.ts",
+          "lang": "ts",
+          "code": "group('view product', () => {\n  const id = randomIntBetween(1, 24);\n  // URL GROUPING: without `name`, every id is a different URL in the results\n  // (24 lines, 24 time series in Grafana). The name tag groups them.\n  const res = http.get(`${BASE_URL}/api/products/${id}`, { tags: { name: 'GET /api/products/:id' } });\n  check(res, { 'product 200': (r) => r.status === 200 });\n\n  // the same with a tagged template literal: k6 sets name to \"${}\" for you\n  http.get(http.url`${BASE_URL}/api/inventory/${id}`, {\n    responseCallback: http.expectedStatuses(200, 429), // 429 is fine here (lesson 11)\n  });\n});"
+        },
+        {
+          "file": "lessons/09-tags-groups-metrics/custom-metrics.ts",
+          "lang": "ts",
+          "code": "const ordersPlaced = new Counter('orders_placed');\nconst revenue = new Counter('revenue_usd');\nconst checkoutSuccess = new Rate('checkout_success');\nconst checkoutTime = new Trend('checkout_time', true);       // true = it is a time (shown in ms)\nconst reportQueueWait = new Trend('report_queue_wait', true);\nconst lastCartSize = new Gauge('last_cart_size');"
+        }
+      ],
+      "qa": [
+        {
+          "q": "What are tags in k6?",
+          "a": [
+            "Key-value labels on every metric sample. k6 adds system tags (method, status, url, name, group, scenario, expected_response); you can add your own per request, per scenario or for the whole test.",
+            "Thresholds and dashboards filter and split metrics by tag."
+          ],
+          "id": "09-1"
+        },
+        {
+          "q": "Why do you need the `name` tag for URLs with ids?",
+          "a": [
+            "`/api/products/1` and `/api/products/2` are different URLs, so each id becomes its own line in results and its own time series in Prometheus.",
+            "Setting `name: 'GET /api/products/:id'` (or using `http.url` template literals) groups them into one."
+          ],
+          "id": "09-2"
+        },
+        {
+          "q": "What is a group?",
+          "a": [
+            "A named block of requests, like a step of a journey (`group('checkout', ...)`).",
+            "Requests inside get a `group` tag, and k6 records `group_duration` for the whole block.",
+            "Useful for end-to-end step timings."
+          ],
+          "id": "09-3"
+        },
+        {
+          "q": "What custom metric types does k6 have?",
+          "a": [
+            "Counter (sum: orders placed), Gauge (last value: queue length), Rate (percentage of true values: checkout success rate) and Trend (statistics with percentiles: time of a business transaction).",
+            "All four can have thresholds."
+          ],
+          "id": "09-4"
+        },
+        {
+          "q": "Give an example of a business metric in a load test.",
+          "a": [
+            "Orders placed per minute, checkout success rate, revenue processed, or end-to-end checkout time from login to payment.",
+            "They show whether the business still works under load, not just whether HTTP calls return."
+          ],
+          "id": "09-5"
+        },
+        {
+          "q": "What is the cost of too many tags?",
+          "a": [
+            "Every unique combination of tag values becomes a separate time series.",
+            "Unbounded values (user ids, raw URLs, timestamps) can blow up memory in k6 and in Prometheus.",
+            "Keep tag values to a small, fixed set."
+          ],
+          "id": "09-6"
+        }
+      ]
+    },
+    {
+      "id": "10",
+      "section": "Performance testing with k6",
+      "title": "Realistic user journeys: think time and pacing",
+      "summary": "Think time makes VUs behave like people; without it, 20 VUs act like hundreds. A weighted journey mix from analytics, pacing with an arrival-rate executor or a sleep, and Little's Law.",
+      "code": [
+        {
+          "label": "realistic-journey.ts",
+          "url": "https://github.com/YuneshSh/k6-performance-class/blob/main/lessons/10-user-journeys/realistic-journey.ts"
+        },
+        {
+          "label": "pacing.ts",
+          "url": "https://github.com/YuneshSh/k6-performance-class/blob/main/lessons/10-user-journeys/pacing.ts"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "lessons/10-user-journeys/realistic-journey.ts",
+          "lang": "ts",
+          "code": "export default function (): void {\n  // Weighted choice: 60% browse only, 30% search, 10% buy (from \"analytics\")\n  const roll = Math.random();\n\n  const products = group('01 landing', () => productsFrom(listProducts()));\n  thinkTime(2, 5);                                  // reading the home page\n\n  if (roll < 0.6) {\n    group('02 view products', () => {\n      for (let i = 0; i < randomIntBetween(1, 3); i++) {\n        getProduct(randomItem(products).id);\n        thinkTime(3, 8);                            // reading a product page\n      }\n    });\n    return;\n  }"
+        },
+        {
+          "file": "lessons/10-user-journeys/pacing.ts",
+          "lang": "ts",
+          "code": "export function pacedBySleep(): void {\n  const started = Date.now();\n  browse();\n  const elapsed = (Date.now() - started) / 1000;\n  sleep(Math.max(0, PACING_SECONDS - elapsed));   // if the journey took 4 s, wait 6 s\n}"
+        }
+      ],
+      "qa": [
+        {
+          "q": "What is think time and why add it?",
+          "a": [
+            "Pauses between actions (`sleep()`), the time a real user spends reading or typing.",
+            "Without it, each VU sends requests back to back, so 20 VUs produce the traffic of hundreds of real users, and the VU count in your report is misleading."
+          ],
+          "id": "10-1"
+        },
+        {
+          "q": "What is pacing?",
+          "a": [
+            "Controlling how often a whole journey starts, for example once every 10 seconds per user, so throughput stays steady even when responses slow down.",
+            "In k6 the clean way is an arrival-rate executor; the manual way is sleeping for what is left of the interval."
+          ],
+          "id": "10-2"
+        },
+        {
+          "q": "How do you build a realistic workload model?",
+          "a": [
+            "From production data: which journeys users take and in what mix (80% browse, 15% search, 5% buy), how long they pause, peak traffic per hour, and data variety (different users and products).",
+            "Analytics, access logs and APM tools give these numbers."
+          ],
+          "id": "10-3"
+        },
+        {
+          "q": "What is Little's Law and how does it help?",
+          "a": [
+            "Concurrent users = arrival rate x time each user spends in the system.",
+            "If 10 users arrive per second and each session lasts 30 s, there are about 300 concurrent users.",
+            "It converts between \"users\" and \"requests per second\" when planning load."
+          ],
+          "id": "10-4"
+        },
+        {
+          "q": "Should a load test have random data and timings?",
+          "a": [
+            "Yes, within limits: random think time and data avoid unrealistic patterns (every VU hitting the same cache line at the same second).",
+            "Keep the mix and ranges fixed so runs are comparable."
+          ],
+          "id": "10-5"
+        },
+        {
+          "q": "How do VUs relate to real users?",
+          "a": [
+            "One VU can represent one user (with realistic think time), or one client sending traffic (without).",
+            "Saying \"the system supports 1,000 users\" only means something together with the journey and think time used."
+          ],
+          "id": "10-6"
+        }
+      ]
+    },
+    {
+      "id": "11",
+      "section": "Performance testing with k6",
+      "title": "Finding bottlenecks",
+      "summary": "Raise load in steps and watch each endpoint: a 2-connection pool queues up while fast endpoints stay flat. Rate limits (429 and `Retry-After`) and error rates that grow with load.",
+      "code": [
+        {
+          "label": "find-the-bottleneck.ts",
+          "url": "https://github.com/YuneshSh/k6-performance-class/blob/main/lessons/11-bottlenecks/find-the-bottleneck.ts"
+        },
+        {
+          "label": "rate-limits.ts",
+          "url": "https://github.com/YuneshSh/k6-performance-class/blob/main/lessons/11-bottlenecks/rate-limits.ts"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "lessons/11-bottlenecks/find-the-bottleneck.ts",
+          "lang": "ts",
+          "code": "// Load grows from 5 to 60 VUs. Every request has a `name` tag, so the summary\n// (and Grafana) shows p95 PER ENDPOINT. Read the thresholds block at the end:\n//\n//   GET /api/products         stays fast: in-memory, async          -> scales\n//   GET /api/reports/sales    climbs with load: only 2 \"DB connections\",\n//                              the rest wait in a queue             -> pool too small\n//   POST /api/login           ~15 ms of CPU per call: fine at THIS load. In the\n//                              stress test (lesson 05) it climbs first, and drags\n//                              the fast endpoints with it            -> CPU bound\n//\n// Notice the closed-model effect (lesson 06): VUs stuck waiting for reports send\n// fewer logins, so one bottleneck can HIDE another. Fix one, then test again.\n//\n// How to read it like a performance engineer:\n//   1. Response time flat while throughput grows   = healthy\n//   2. Throughput stops growing, response time climbs = saturated (a queue formed)\n//   3. Errors appear                                 = past the breaking point\n// Then confirm on the SERVER side (lesson 12's Grafana shows the API's own\n// metrics: shop_report_queue_length). Client numbers say WHERE, server metrics say WHY."
+        },
+        {
+          "file": "lessons/11-bottlenecks/rate-limits.ts",
+          "lang": "ts",
+          "code": "export function polite(): void {\n  // its own token (and so its own limit) via a fresh login in the first iteration\n  const token = cachedToken || (cachedToken = login('user43'));\n  let res = http.get(`${BASE_URL}/api/inventory/2`, {\n    headers: { Authorization: `Bearer ${token}` },\n    responseCallback: http.expectedStatuses(200, 429),\n  });\n  for (let attempt = 1; res.status === 429 && attempt <= 3; attempt++) {\n    retries.add(1);\n    sleep(Number(res.headers['Retry-After'] || 1));       // do what the server asks\n    res = http.get(`${BASE_URL}/api/inventory/2`, { headers: { Authorization: `Bearer ${token}` } });\n  }\n  check(res, { 'eventually 200': (r) => r.status === 200 });\n  sleep(0.05);\n}"
+        }
+      ],
+      "qa": [
+        {
+          "q": "What is a bottleneck?",
+          "a": [
+            "The one resource that limits the whole system's throughput: CPU, memory, a thread or connection pool, a lock, a slow query, a downstream service, or a rate limit.",
+            "Adding load beyond it only makes the queue in front of it longer."
+          ],
+          "id": "11-1"
+        },
+        {
+          "q": "How do you find a bottleneck with a load test?",
+          "a": [
+            "Increase load in steps and watch per-endpoint response times (with name tags) and throughput.",
+            "The endpoint whose p95 climbs first, while others stay flat, points at the bottleneck.",
+            "Then confirm with server-side metrics (CPU, pool usage, queue length, slow query logs) to find the cause."
+          ],
+          "id": "11-2"
+        },
+        {
+          "q": "What does it mean when response time rises but throughput stays flat?",
+          "a": [
+            "The system is saturated: it is already doing as much work per second as it can, and extra requests wait in a queue.",
+            "That is the knee of the curve and the practical capacity limit."
+          ],
+          "id": "11-3"
+        },
+        {
+          "q": "What does an HTTP 429 mean in a load test?",
+          "a": [
+            "Too Many Requests: a rate limiter rejected the call.",
+            "Decide whether the limit is what you test (then 429s are expected, mark them with expectedStatuses and count them) or in your way (then respect Retry-After, or ask for a higher limit for test clients).",
+            "Never ignore them; they hide real capacity."
+          ],
+          "id": "11-4"
+        },
+        {
+          "q": "What does status 0 mean in k6?",
+          "a": [
+            "No HTTP response at all: a timeout, a refused or reset connection, or a DNS error.",
+            "`res.error` and `res.error_code` tell you which.",
+            "Status 0 under load often means the server or a load balancer ran out of connections."
+          ],
+          "id": "11-5"
+        },
+        {
+          "q": "How do you tell if errors are caused by load?",
+          "a": [
+            "Compare the error rate at different load levels.",
+            "A constant 2% at every level is a functional bug; an error rate that grows with load (0% at 10 VUs, 15% at 100) is a capacity problem."
+          ],
+          "id": "11-6"
+        }
+      ]
+    },
+    {
+      "id": "12",
+      "section": "Performance testing with k6",
+      "title": "Live dashboards: Grafana and the HTML report",
+      "summary": "The built-in web dashboard and HTML report, then the team setup: k6 pushes metrics with OpenTelemetry to Prometheus, and Grafana shows them next to the API's own metrics.",
+      "code": [
+        {
+          "label": "k6-grafana.sh",
+          "url": "https://github.com/YuneshSh/k6-performance-class/blob/main/scripts/k6-grafana.sh"
+        },
+        {
+          "label": "docker-compose.yml",
+          "url": "https://github.com/YuneshSh/k6-performance-class/blob/main/docker-compose.yml"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "scripts/k6-grafana.sh",
+          "lang": "yaml",
+          "code": "export K6_OTEL_METRIC_PREFIX=k6_                       # k6_vus, k6_http_reqs_total ...\nexport K6_OTEL_SERVICE_NAME=k6\nexport K6_OTEL_EXPORTER_PROTOCOL=http/protobuf\nexport K6_OTEL_HTTP_EXPORTER_INSECURE=true\nexport K6_OTEL_HTTP_EXPORTER_ENDPOINT=\"${PROMETHEUS_HOST:-localhost:9090}\"\nexport K6_OTEL_HTTP_EXPORTER_URL_PATH=/api/v1/otlp/v1/metrics\nexport K6_OTEL_EXPORT_INTERVAL=5s\nexport K6_OTEL_FLUSH_INTERVAL=5s\n\nexec k6 run --out opentelemetry \"$script\" \"$@\""
+        },
+        {
+          "file": "docker-compose.yml",
+          "lang": "yaml",
+          "code": "prometheus:\n  image: prom/prometheus:v3.16.0\n  command:\n    - --config.file=/etc/prometheus/prometheus.yml\n    - --web.enable-otlp-receiver          # k6 pushes metrics here with OpenTelemetry\n    - --storage.tsdb.retention.time=7d\n  ports:\n    - \"9090:9090\"\n  volumes:\n    - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro\n  depends_on:\n    - api"
+        }
+      ],
+      "qa": [
+        {
+          "q": "Why watch a test live instead of reading the summary?",
+          "a": [
+            "The summary aggregates the whole test, which hides when things changed.",
+            "Live graphs show the moment response times climbed, at what load, and which endpoint and server resource moved with it.",
+            "You can also stop a test that is clearly broken."
+          ],
+          "id": "12-1"
+        },
+        {
+          "q": "How does k6 send metrics to Prometheus?",
+          "a": [
+            "With the OpenTelemetry output (`--out opentelemetry`) pushing to Prometheus's OTLP receiver (`--web.enable-otlp-receiver`).",
+            "The older Prometheus remote-write output still works but is deprecated.",
+            "Grafana then queries Prometheus."
+          ],
+          "id": "12-2"
+        },
+        {
+          "q": "What is the k6 web dashboard?",
+          "a": [
+            "A live dashboard built into k6: `K6_WEB_DASHBOARD=true k6 run ...` and open http://localhost:5665.",
+            "`K6_WEB_DASHBOARD_EXPORT=report.html` saves a single-file HTML report at the end, good for attaching to tickets."
+          ],
+          "id": "12-3"
+        },
+        {
+          "q": "Why look at server-side metrics too?",
+          "a": [
+            "k6 tells you WHAT users experience and WHERE (which endpoint).",
+            "Server metrics (CPU, memory, pool usage, queue length, garbage collection, database time) tell you WHY.",
+            "In lesson 12, the report queue length explains the slow report endpoint."
+          ],
+          "id": "12-4"
+        },
+        {
+          "q": "How do you calculate p95 from a Prometheus histogram?",
+          "a": [
+            "`histogram_quantile(0.95, sum by (le) (rate(k6_http_req_duration_milliseconds_bucket[1m])))`.",
+            "Add labels to the `by` clause (like `name`) to get one line per endpoint."
+          ],
+          "id": "12-5"
+        },
+        {
+          "q": "How do you compare two test runs?",
+          "a": [
+            "Tag each run (a `testid` tag), keep the same script, data and environment, and compare the same metrics side by side: p95 per endpoint, throughput and error rate at the same load level.",
+            "Change one thing at a time."
+          ],
+          "id": "12-6"
+        }
+      ]
+    },
+    {
+      "id": "13",
+      "section": "Performance testing with k6",
+      "title": "Browser module: front-end performance",
+      "summary": "A real Chromium driven from k6: log in, add to cart and check out while k6 records **Core Web Vitals** (LCP, CLS, INP). Then a hybrid test: HTTP load plus one browser user.",
+      "code": [
+        {
+          "label": "browser-test.ts",
+          "url": "https://github.com/YuneshSh/k6-performance-class/blob/main/lessons/13-browser/browser-test.ts"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "lessons/13-browser/browser-test.ts",
+          "lang": "ts",
+          "code": "export const options: Options = {\n  scenarios: {\n    ui: {\n      executor: 'shared-iterations',\n      vus: 1,\n      iterations: 3,\n      options: { browser: { type: 'chromium' } },   // this is what makes it a browser test\n    },\n  },\n  thresholds: {\n    // Google's \"good\" limits for Core Web Vitals\n    browser_web_vital_lcp: ['p(75)<2500'],   // Largest Contentful Paint: main content shown\n    browser_web_vital_cls: ['p(75)<0.1'],    // Cumulative Layout Shift: the page does not jump\n    browser_web_vital_fcp: ['p(75)<1800'],   // First Contentful Paint\n    products_visible: ['p(95)<2000'],\n    checks: ['rate==1'],\n  },\n};"
+        },
+        {
+          "file": "lessons/13-browser/browser-test.ts",
+          "lang": "ts",
+          "code": "await page.goto(`${BASE_URL}/`);\nawait page.locator('#products li').first().waitFor();   // products are loaded by JavaScript\nproductsVisible.add(Date.now() - started);\n\n// log in like a user\nawait page.locator('#username').fill('user7');\nawait page.locator('#password').fill('secret123');\nawait page.locator('#login-button').click();\nawait page.locator('#who').filter({ hasText: 'Hi, user7' }).waitFor();"
+        }
+      ],
+      "qa": [
+        {
+          "q": "What is the k6 browser module?",
+          "a": [
+            "`k6/browser` drives a real Chromium from a k6 script, with an API similar to Playwright.",
+            "It measures what users see: Core Web Vitals and page timings.",
+            "A scenario becomes a browser test with `options: { browser: { type: 'chromium' } }`."
+          ],
+          "id": "13-1"
+        },
+        {
+          "q": "What are Core Web Vitals?",
+          "a": [
+            "Google's user-experience metrics: LCP (Largest Contentful Paint, main content visible, good under 2.5 s), INP (Interaction to Next Paint, responsiveness, good under 200 ms) and CLS (Cumulative Layout Shift, visual stability, good under 0.1). k6 reports them as `browser_web_vital_*` metrics."
+          ],
+          "id": "13-2"
+        },
+        {
+          "q": "Why not run the whole load test with browsers?",
+          "a": [
+            "Each browser VU is a full Chromium, using hundreds of MB of memory and a lot of CPU.",
+            "A load generator can run thousands of HTTP VUs but only a few dozen browsers.",
+            "Put the load on the API with HTTP VUs and add a few browser VUs."
+          ],
+          "id": "13-3"
+        },
+        {
+          "q": "What is a hybrid test?",
+          "a": [
+            "HTTP scenarios generate the load while a small browser scenario measures the user experience at the same time.",
+            "It answers \"how does the page feel for a user during peak traffic?\""
+          ],
+          "id": "13-4"
+        },
+        {
+          "q": "How is the k6 browser module different from Playwright?",
+          "a": [
+            "Playwright is for functional end-to-end tests with a test runner, fixtures and many browsers. k6 browser is for performance: it reports Web Vitals as metrics, supports thresholds and scenarios, and can run alongside HTTP load in one test.",
+            "Its API is similar and async."
+          ],
+          "id": "13-5"
+        }
+      ]
+    },
+    {
+      "id": "14",
+      "section": "Performance testing with k6",
+      "title": "Config and environments",
+      "summary": "One script for local, CI and staging: profiles in JSON, `-e` overrides, the order of precedence for options, shared modules in `lib/`, and keeping secrets out of the repo.",
+      "code": [
+        {
+          "label": "environments.ts",
+          "url": "https://github.com/YuneshSh/k6-performance-class/blob/main/lessons/14-config-environments/environments.ts"
+        },
+        {
+          "label": "slo.ts",
+          "url": "https://github.com/YuneshSh/k6-performance-class/blob/main/lib/slo.ts"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "lessons/14-config-environments/environments.ts",
+          "lang": "ts",
+          "code": "const profiles = JSON.parse(open('./environments.json')) as Record<string, EnvProfile>;\nconst ENV_NAME = __ENV.ENV_NAME || 'local';\nconst profile = profiles[ENV_NAME];\nif (!profile) throw new Error(`unknown ENV_NAME \"${ENV_NAME}\", use one of: ${Object.keys(profiles).join(', ')}`);\n\n// env variables override single values of the profile\nconst config: EnvProfile = {\n  baseUrl: __ENV.BASE_URL || profile.baseUrl,\n  vus: Number(__ENV.VUS || profile.vus),\n  duration: __ENV.DURATION || profile.duration,\n  p95Ms: Number(__ENV.P95_MS || profile.p95Ms),\n};"
+        },
+        {
+          "file": "lib/slo.ts",
+          "lang": "ts",
+          "code": "export const baseSlo: Thresholds = {\n  http_req_failed: ['rate<0.02'],\n  checks: ['rate>0.98'],\n};"
+        }
+      ],
+      "qa": [
+        {
+          "q": "How do you run the same k6 script against different environments?",
+          "a": [
+            "Read settings from `__ENV` (`-e BASE_URL=...` or environment variables), often picking a profile from a JSON file by an `ENV_NAME`.",
+            "Nothing environment-specific is hard-coded in the script."
+          ],
+          "id": "14-1"
+        },
+        {
+          "q": "What is the order of precedence for k6 options?",
+          "a": [
+            "Command-line flags beat `K6_*` environment variables, which beat the script's exported `options`, which beat a `--config` JSON file.",
+            "Default values come last."
+          ],
+          "id": "14-2"
+        },
+        {
+          "q": "How do you reuse code between k6 scripts?",
+          "a": [
+            "Put it in modules (`lib/api.ts`, `lib/journeys.ts`, `lib/slo.ts`) and import them with relative paths including the `.ts` extension.",
+            "Remote modules (jslib.k6.io) and npm packages bundled with a tool such as esbuild also work."
+          ],
+          "id": "14-3"
+        },
+        {
+          "q": "Does k6 run on Node.js?",
+          "a": [
+            "No. k6 is written in Go and runs JavaScript in its own embedded runtime (Sobek).",
+            "Node.js modules that use the file system, network or Node APIs do not work; k6 has its own modules for HTTP, data, metrics and more.",
+            "TypeScript is supported natively by stripping the types."
+          ],
+          "id": "14-4"
+        },
+        {
+          "q": "How do you handle secrets in k6?",
+          "a": [
+            "Never in the repo.",
+            "Use environment variables set from a secret store in CI, or k6 secret sources (`--secret-source=file=...` or a URL), read with `await secrets.get('name')` from `k6/secrets`; k6 redacts them in logs."
+          ],
+          "id": "14-5"
+        }
+      ]
+    },
+    {
+      "id": "15",
+      "section": "Performance testing with k6",
+      "title": "CI with GitHub Actions",
+      "summary": "A short, stable performance gate on every push: thresholds fail the build with exit code 99, a summary table on the job page, and the HTML report kept as an artifact.",
+      "code": [
+        {
+          "label": "ci-smoke.ts",
+          "url": "https://github.com/YuneshSh/k6-performance-class/blob/main/lessons/15-ci/ci-smoke.ts"
+        },
+        {
+          "label": "k6.yml",
+          "url": "https://github.com/YuneshSh/k6-performance-class/blob/main/.github/workflows/k6.yml"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "lessons/15-ci/ci-smoke.ts",
+          "lang": "ts",
+          "code": "export const options: Options = {\n  scenarios: {\n    browsing: { executor: 'constant-vus', vus: 5, duration: '30s', exec: 'browsing' },\n    buying: { executor: 'constant-vus', vus: 2, duration: '30s', exec: 'buying' },\n  },\n  thresholds: {\n    ...baseSlo,\n    ...latencySlo(300),\n    // fail fast: no point waiting 30 s if the release is clearly broken\n    http_req_failed: [{ threshold: 'rate<0.05', abortOnFail: true, delayAbortEval: '10s' }],\n  },\n};"
+        },
+        {
+          "file": ".github/workflows/k6.yml",
+          "lang": "yaml",
+          "code": "gate:\n  name: Performance gate (CI smoke)\n  runs-on: ubuntu-latest\n  timeout-minutes: 10\n  steps:\n    - uses: actions/checkout@v4\n\n    - uses: actions/setup-node@v4\n      with:\n        node-version: 22\n        cache: npm\n\n    - name: Type-check the TypeScript scripts\n      run: |\n        npm ci\n        npm run typecheck\n\n    - name: Start the demo API\n      run: |\n        node demo-api/server.js &\n        for i in $(seq 30); do curl -sf http://localhost:3333/health && break; sleep 1; done\n\n    - uses: grafana/setup-k6-action@v1\n      with:\n        k6-version: \"2.4.0\"\n\n    - name: Run the CI smoke test (thresholds pass or fail the build)\n      run: k6 run lessons/15-ci/ci-smoke.ts\n      env:\n        K6_NO_USAGE_REPORT: \"true\"\n        K6_WEB_DASHBOARD: \"true\"\n        K6_WEB_DASHBOARD_EXPORT: reports/ci-report.html\n\n    - name: Keep the reports\n      if: ${{ !cancelled() }}\n      uses: actions/upload-artifact@v4\n      with:\n        name: k6-ci-reports\n        path: reports/\n        retention-days: 14"
+        }
+      ],
+      "qa": [
+        {
+          "q": "Should performance tests run in CI?",
+          "a": [
+            "Short ones, yes: a 1 to 2 minute smoke or load test with stable thresholds on every push catches big regressions early.",
+            "Long load, stress and soak tests run on a schedule or before releases, in a production-like environment, because shared CI runners are noisy."
+          ],
+          "id": "15-1"
+        },
+        {
+          "q": "How does k6 fail a CI build?",
+          "a": [
+            "When a threshold fails, k6 exits with code 99, so the CI step fails.",
+            "Script errors also return non-zero. abortOnFail thresholds stop clearly broken runs early."
+          ],
+          "id": "15-2"
+        },
+        {
+          "q": "How do you keep CI performance tests from being flaky?",
+          "a": [
+            "Low, fixed load; thresholds with headroom over the normal results; a warm-up before measuring; a dedicated or consistent runner; and tracking results over time instead of trusting one run.",
+            "A gate that fails randomly gets ignored."
+          ],
+          "id": "15-3"
+        },
+        {
+          "q": "What do you keep from a CI performance run?",
+          "a": [
+            "The summary (JSON and a short Markdown table, here also on the GitHub job summary page), the HTML report, and ideally the metrics in a time-series database to compare runs over weeks and spot slow drift."
+          ],
+          "id": "15-4"
+        },
+        {
+          "q": "How do you install k6 in GitHub Actions?",
+          "a": [
+            "With `grafana/setup-k6-action` (then `k6 run`), or `grafana/run-k6-action` which also runs scripts and can comment on pull requests, or the `grafana/k6` Docker image."
+          ],
+          "id": "15-5"
+        },
+        {
+          "q": "What is the difference between a functional test and a performance test in CI?",
+          "a": [
+            "A functional test fails on a wrong answer.",
+            "A performance test fails on a slow or unreliable one, measured statistically over many requests.",
+            "Both are code reviewed in pull requests; performance results also need context (load level, environment) to be read."
+          ],
+          "id": "15-6"
+        }
+      ]
+    },
+    {
+      "id": "b1",
+      "section": "Build it: a performance test suite with k6",
+      "kind": "build",
+      "step": 1,
+      "title": "Set up k6 with TypeScript",
+      "summary": "Install **k6**, create a folder with a `package.json` for the TypeScript types and a `tsconfig.json`. k6 runs `.ts` files directly, so there is no build step: TypeScript is only there to catch mistakes before a long test.",
+      "steps": [
+        "Install k6 2.x (`brew install k6`, `winget install k6`, or the Docker image) and check it with `k6 version`.",
+        "Run `npm init -y` and `npm install -D @types/k6 typescript`: types for your editor and a type-check.",
+        "In `tsconfig.json`, set `types: [\"k6\"]`, `noEmit`, and `allowImportingTsExtensions`, because k6 imports need the `.ts` extension.",
+        "Add `\"typecheck\": \"tsc --noEmit\"` to the scripts and a `reports/` folder that Git ignores."
+      ],
+      "code": [
+        {
+          "label": "tsconfig.json",
+          "url": "https://github.com/YuneshSh/k6-performance-class/blob/main/tsconfig.json"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "tsconfig.json",
+          "lang": "json",
+          "code": "\"compilerOptions\": {\n  \"target\": \"ES2022\",\n  \"module\": \"ESNext\",\n  \"moduleResolution\": \"Bundler\",\n  \"lib\": [\"ES2022\", \"DOM\"],          // DOM: for page.evaluate() code in lesson 13\n  \"types\": [\"k6\"],\n  \"strict\": true,\n  \"noEmit\": true,\n  \"allowImportingTsExtensions\": true, // k6 needs the .ts extension in imports\n  \"skipLibCheck\": true\n},"
+        }
+      ],
+      "qa": [
+        {
+          "id": "b1-1",
+          "q": "Does k6 need a build step for TypeScript?",
+          "a": [
+            "No. k6 2.x strips the types itself when it loads a .ts file.",
+            "You still run tsc --noEmit (or your editor) to check the types, because k6 does not type-check: it only removes the types."
+          ]
+        },
+        {
+          "id": "b1-2",
+          "q": "Why type-check a load test script at all?",
+          "a": [
+            "A typo in a response field or a wrong option name may only show up minutes into a long test, or silently produce wrong numbers.",
+            "TypeScript catches it before you start, and typed responses give you autocomplete."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b2",
+      "section": "Build it: a performance test suite with k6",
+      "kind": "build",
+      "step": 2,
+      "title": "Build a safe system to test",
+      "summary": "Never load test a site you do not own. A small **Node.js** API with no dependencies is the target: fast endpoints, and deliberately slow, flaky, CPU-heavy and rate-limited ones, so every lesson has something real to find.",
+      "steps": [
+        "Create `demo-api/server.js` with `node:http`: products, login with tokens, cart and orders, all in memory.",
+        "Plant the problems: a 2-connection pool for the sales report, password hashing for login, 2% checkout failures, a 10 requests/second limit, and an orders list that scans every row.",
+        "Expose `/metrics` in Prometheus format, so the server side can be watched too (lesson 12).",
+        "Add a `Dockerfile`, and `npm run api` to start it on port 3333."
+      ],
+      "code": [
+        {
+          "label": "server.js",
+          "url": "https://github.com/YuneshSh/k6-performance-class/blob/main/demo-api/server.js"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "demo-api/server.js",
+          "lang": "ts",
+          "code": "// LIMITED POOL: 150 ms per report, only REPORT_POOL_SIZE at a time. More users = longer queue.\n['GET', /^\\/api\\/reports\\/sales$/, '/api/reports/sales', async (req, res) => {\n  const queuedAt = Date.now();\n  const report = await withReportConnection(async () => {\n    await sleep(150);\n    return { orders: orders.length, revenue: Math.round(orders.reduce((s, o) => s + o.total, 0) * 100) / 100 };\n  });\n  send(res, 200, { ...report, waitedMs: Date.now() - queuedAt - 150 });\n}],"
+        }
+      ],
+      "qa": [
+        {
+          "id": "b2-1",
+          "q": "Why is it dangerous to load test a public website?",
+          "a": [
+            "Without permission it looks like a denial-of-service attack, can break the site for real users and may be illegal.",
+            "Load tests only target systems you own or have written permission to test, ideally a production-like test environment."
+          ]
+        },
+        {
+          "id": "b2-2",
+          "q": "What makes a good load test environment?",
+          "a": [
+            "As close to production as possible: same versions, similar hardware and configuration, realistic data volumes, and the same dependencies or good stubs.",
+            "Results from a much smaller environment do not scale linearly."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b3",
+      "section": "Build it: a performance test suite with k6",
+      "kind": "build",
+      "step": 3,
+      "title": "One place for settings",
+      "summary": "Every script reads the base URL and other settings from **environment variables** through one small module. The same script then runs on a laptop, in Docker and in CI without edits.",
+      "steps": [
+        "Create `lib/config.ts` and export `BASE_URL` from `__ENV.BASE_URL`, with `http://localhost:3333` as the default.",
+        "Pass values with `k6 run -e BASE_URL=...` or a normal environment variable.",
+        "Add a `SHOW_FAILURE` switch for examples that fail on purpose, so CI can leave them off."
+      ],
+      "code": [
+        {
+          "label": "config.ts",
+          "url": "https://github.com/YuneshSh/k6-performance-class/blob/main/lib/config.ts"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "lib/config.ts",
+          "lang": "ts",
+          "code": "export const BASE_URL: string = (__ENV.BASE_URL || 'http://localhost:3333').replace(/\\/$/, '');"
+        },
+        {
+          "file": "lib/config.ts",
+          "lang": "ts",
+          "code": "export const SHOW_FAILURE: boolean = __ENV.SHOW_FAILURE === '1';"
+        }
+      ],
+      "qa": [
+        {
+          "id": "b3-1",
+          "q": "What is __ENV in k6?",
+          "a": [
+            "An object with the environment variables k6 was started with, plus anything passed with -e KEY=value.",
+            "It is how scripts get settings like base URLs, credentials and load levels from outside the code."
+          ]
+        },
+        {
+          "id": "b3-2",
+          "q": "Why not hard-code the base URL?",
+          "a": [
+            "The same test has to run against local, CI, staging and sometimes production-like environments.",
+            "Hard-coded URLs mean edited copies of scripts, which drift apart and get committed by mistake."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b4",
+      "section": "Build it: a performance test suite with k6",
+      "kind": "build",
+      "step": 4,
+      "title": "A typed API client",
+      "summary": "Wrap the API in small functions: `login()`, `listProducts()`, `addToCart()`, `checkout()`. Each one sends the request with a **name tag**, checks it and returns typed data, so scripts read like the user's journey.",
+      "steps": [
+        "Describe the responses in `lib/types.ts`: `Product`, `ProductPage`, `LoginResponse`, `Order`.",
+        "Each function in `lib/api.ts` tags its request (`name: 'GET /api/products/:id'`), so ids never split your results.",
+        "`login()` calls `fail()` when it does not get a token: nothing after it could work anyway.",
+        "`checkout()` returns `null` on the known flaky failure, so callers can count it."
+      ],
+      "code": [
+        {
+          "label": "api.ts",
+          "url": "https://github.com/YuneshSh/k6-performance-class/blob/main/lib/api.ts"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "lib/api.ts",
+          "lang": "ts",
+          "code": "export function login(username: string, password = DEFAULT_PASSWORD): string {\n  const res = http.post(`${BASE_URL}/api/login`, JSON.stringify({ username, password }), {\n    headers: JSON_HEADERS,\n    tags: { name: 'POST /api/login' },\n  });\n  const ok = check(res, { 'login: status 200': (r) => r.status === 200 });\n  if (!ok) fail(`login failed for ${username}: ${res.status} ${res.body}`);\n  return (res.json() as unknown as LoginResponse).token;\n}"
+        },
+        {
+          "file": "lib/api.ts",
+          "lang": "ts",
+          "code": "export function checkout(token: string): Order | null {\n  const res = http.post(`${BASE_URL}/api/orders`, null, {\n    headers: authHeaders(token),\n    tags: { name: 'POST /api/orders' },\n  });\n  const ok = check(res, { 'checkout: status 201': (r) => r.status === 201 });\n  return ok ? (res.json() as unknown as Order) : null;\n}"
+        }
+      ],
+      "qa": [
+        {
+          "id": "b4-1",
+          "q": "Why wrap requests in functions instead of calling http.get everywhere?",
+          "a": [
+            "Tags, headers, checks and parsing live in one place, so every script measures the same thing the same way.",
+            "When an endpoint changes, you fix one function instead of twenty scripts."
+          ]
+        },
+        {
+          "id": "b4-2",
+          "q": "What does fail() do in k6?",
+          "a": [
+            "It throws an error that ends the current iteration (the VU starts the next one) and logs the message.",
+            "Use it when the rest of the iteration depends on a step that failed, like login."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b5",
+      "section": "Build it: a performance test suite with k6",
+      "kind": "build",
+      "step": 5,
+      "title": "User journeys",
+      "summary": "A journey is what one user does in one iteration. `browse()` and `buy()` use the API client with **think time** between steps, and `shopperMix()` picks between them 80/20, like real traffic.",
+      "steps": [
+        "Add `thinkTime(min, max)` and `randomItem()` helpers in `lib/helpers.ts`; `THINK_TIME=0` turns pauses off while you write a script.",
+        "Write `browse()`: list products, open one, search. Wrap it in `group('browse')` to time the whole step.",
+        "Write `buy()`: log in, add one to three products, check out.",
+        "`shopperMix()` sends 80% of iterations to browse and 20% to buy."
+      ],
+      "code": [
+        {
+          "label": "journeys.ts",
+          "url": "https://github.com/YuneshSh/k6-performance-class/blob/main/lib/journeys.ts"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "lib/journeys.ts",
+          "lang": "ts",
+          "code": "export function buy(username = `user${randomIntBetween(1, 100)}`): void {\n  group('buy', () => {\n    const token = login(username);\n    const products = productsFrom(listProducts());\n    thinkTime(1, 2);\n    const count = randomIntBetween(1, 3);\n    for (let i = 0; i < count; i++) {\n      addToCart(token, randomItem(products).id);\n      thinkTime(0.5, 1);\n    }\n    checkout(token);\n    thinkTime(1, 2);\n  });\n}"
+        },
+        {
+          "file": "lib/journeys.ts",
+          "lang": "ts",
+          "code": "export function shopperMix(): void {\n  if (Math.random() < 0.8) browse();\n  else buy();\n}"
+        }
+      ],
+      "qa": [
+        {
+          "id": "b5-1",
+          "q": "Why separate journeys from load shapes?",
+          "a": [
+            "The same journey runs in a smoke, load, stress or soak test; only the number of users and the timing change.",
+            "Keeping them apart means one place to update when the app changes, and tests that are easy to compare."
+          ]
+        },
+        {
+          "id": "b5-2",
+          "q": "How do you decide the mix of journeys?",
+          "a": [
+            "From production data: analytics, access logs or APM show which pages and API calls happen and how often.",
+            "If buyers are 5% of sessions, they are about 5% of iterations, not 50%."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b6",
+      "section": "Build it: a performance test suite with k6",
+      "kind": "build",
+      "step": 6,
+      "title": "SLOs as shared thresholds",
+      "summary": "The goals come from the product's SLOs, so define them **once** in `lib/slo.ts` and spread them into each test's thresholds. When a goal changes, every test follows.",
+      "steps": [
+        "`baseSlo`: under 2% failed requests and over 98% passing checks, whatever the load.",
+        "`latencySlo(p95Ms)`: p95 and p99 for all requests and for the key endpoints, with the limit as a parameter.",
+        "Use them with spread syntax: `thresholds: { ...baseSlo, ...latencySlo(300) }`."
+      ],
+      "code": [
+        {
+          "label": "slo.ts",
+          "url": "https://github.com/YuneshSh/k6-performance-class/blob/main/lib/slo.ts"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "lib/slo.ts",
+          "lang": "ts",
+          "code": "export const baseSlo: Thresholds = {\n  http_req_failed: ['rate<0.02'],\n  checks: ['rate>0.98'],\n};\n\n/** Response-time goals for the shop's main endpoints. */\nexport function latencySlo(p95Ms = 300): Thresholds {\n  return {\n    http_req_duration: [`p(95)<${p95Ms}`, `p(99)<${p95Ms * 3}`],\n    'http_req_duration{name:GET /api/products}': [`p(95)<${p95Ms}`],\n    'http_req_duration{name:GET /api/products/:id}': [`p(95)<${p95Ms}`],\n  };\n}"
+        }
+      ],
+      "qa": [
+        {
+          "id": "b6-1",
+          "q": "Where should performance goals come from?",
+          "a": [
+            "From SLOs agreed with the product owner, based on what users need and what production does today, not from whatever the first test run measured.",
+            "Write them down as thresholds, so a test can pass or fail against them."
+          ]
+        },
+        {
+          "id": "b6-2",
+          "q": "Why define thresholds in a shared module?",
+          "a": [
+            "Different tests (smoke, load, CI gate) should judge the system by the same goals.",
+            "A shared module keeps them consistent and gives one place to change a goal."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b7",
+      "section": "Build it: a performance test suite with k6",
+      "kind": "build",
+      "step": 7,
+      "title": "One script per test type",
+      "summary": "Now each test type is a few lines: import a journey, set a **load shape** with `stages` or an executor, and set thresholds. Smoke, load, stress, spike, soak and breakpoint all reuse the same journeys.",
+      "steps": [
+        "`smoke.ts`: 2 VUs for 20 seconds. Run it first, every time.",
+        "`load.ts`: ramp up, hold at normal load, ramp down.",
+        "`stress.ts` and `spike.ts`: higher steps, or a sudden jump.",
+        "`soak.ts`: normal load for a long time, with the duration from `SOAK_DURATION`.",
+        "`breakpoint.ts`: `ramping-arrival-rate` with `abortOnFail` thresholds, so it stops at the limit."
+      ],
+      "code": [
+        {
+          "label": "load.ts",
+          "url": "https://github.com/YuneshSh/k6-performance-class/blob/main/lessons/05-test-types/load.ts"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "lessons/05-test-types/load.ts",
+          "lang": "ts",
+          "code": "export const options: Options = {\n  stages: [\n    { duration: '10s', target: 20 },  // ramp up to 20 users\n    { duration: '30s', target: 20 },  // stay at 20 users\n    { duration: '10s', target: 0 },   // ramp down\n  ],\n  thresholds: {\n    http_req_duration: ['p(95)<300', 'p(99)<600'],\n    http_req_failed: ['rate<0.05'],\n    checks: ['rate>0.95'],\n  },\n};\n\nexport default function (): void {\n  shopperMix();\n}"
+        }
+      ],
+      "qa": [
+        {
+          "id": "b7-1",
+          "q": "In what order do you run performance tests?",
+          "a": [
+            "Smoke first to check the script, then load at normal traffic, then stress, spike and soak as needed, and a breakpoint test when you need the real capacity.",
+            "Each step only makes sense if the previous one passed."
+          ]
+        },
+        {
+          "id": "b7-2",
+          "q": "Why do stress and load tests use stages?",
+          "a": [
+            "Ramping up gradually lets caches, connection pools and autoscaling warm up like real traffic does, and steps let you see at which level response times start to climb."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b8",
+      "section": "Build it: a performance test suite with k6",
+      "kind": "build",
+      "step": 8,
+      "title": "Mixed traffic with scenarios",
+      "summary": "Real traffic is a mix. One test runs **scenarios** in parallel, each with its own executor, start time, function and tags: visitors on constant VUs, buyers ramping up, and reports at a fixed **arrival rate**.",
+      "steps": [
+        "Export one function per kind of user (`visitor`, `buyer`, `salesReport`) and point each scenario at it with `exec`.",
+        "Use `constant-arrival-rate` where the rate is fixed by the outside world (reports per second).",
+        "Set thresholds per scenario with the automatic tag: `'http_req_duration{scenario:buyers}'`.",
+        "Run one scenario alone with `--scenario buyers` while you work on it."
+      ],
+      "code": [
+        {
+          "label": "scenarios.ts",
+          "url": "https://github.com/YuneshSh/k6-performance-class/blob/main/lessons/06-scenarios-executors/scenarios.ts"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "lessons/06-scenarios-executors/scenarios.ts",
+          "lang": "ts",
+          "code": "thresholds: {\n  // a goal per scenario, using the automatic `scenario` tag\n  'http_req_duration{scenario:visitors}': ['p(95)<300'],\n  'http_req_duration{scenario:buyers}': ['p(95)<500'],\n  'http_req_duration{scenario:reports}': ['p(95)<1000'],\n  http_req_failed: ['rate<0.05'],\n},"
+        }
+      ],
+      "qa": [
+        {
+          "id": "b8-1",
+          "q": "When should you use an arrival-rate executor?",
+          "a": [
+            "When you want a fixed throughput regardless of response times, like real users arriving on a website: requests per second from production, or a breakpoint test.",
+            "VU-based executors are simpler but send less load when the system slows down."
+          ]
+        },
+        {
+          "id": "b8-2",
+          "q": "How many VUs does an arrival-rate scenario need?",
+          "a": [
+            "Roughly rate x response time (Little's Law): 50 iterations per second that each take 2 seconds need about 100 VUs.",
+            "Set preAllocatedVUs near that and maxVUs higher; dropped_iterations means it was not enough."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b9",
+      "section": "Build it: a performance test suite with k6",
+      "kind": "build",
+      "step": 9,
+      "title": "A Grafana and Prometheus lab",
+      "summary": "One `docker compose up -d` starts the API, **Prometheus** and **Grafana** with a ready-made dashboard. k6 pushes its metrics with **OpenTelemetry**; Prometheus also scrapes the API's own `/metrics`.",
+      "steps": [
+        "Start Prometheus with `--web.enable-otlp-receiver`, and scrape `api:3333` every 5 seconds.",
+        "Provision Grafana with the Prometheus data source and the dashboard JSON, with anonymous access for the lab.",
+        "Run k6 with `--out opentelemetry` and the `K6_OTEL_*` variables (wrapped in `scripts/k6-grafana.sh`).",
+        "Graph p95 per endpoint with `histogram_quantile(0.95, sum by (le, name) (rate(k6_http_req_duration_milliseconds_bucket[$__rate_interval])))`."
+      ],
+      "code": [
+        {
+          "label": "prometheus.yml",
+          "url": "https://github.com/YuneshSh/k6-performance-class/blob/main/prometheus/prometheus.yml"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "prometheus/prometheus.yml",
+          "lang": "yaml",
+          "code": "global:\n  scrape_interval: 5s\n  evaluation_interval: 5s\n\nscrape_configs:\n  - job_name: shop-api\n    static_configs:\n      - targets: [\"api:3333\"]"
+        }
+      ],
+      "qa": [
+        {
+          "id": "b9-1",
+          "q": "Push or pull: how do k6 metrics reach Prometheus?",
+          "a": [
+            "k6 pushes them: a load test is short-lived, so there is nothing stable to scrape.",
+            "It sends OpenTelemetry metrics to Prometheus's OTLP receiver.",
+            "Long-running services like the API are pulled (scraped) instead."
+          ]
+        },
+        {
+          "id": "b9-2",
+          "q": "Why put client and server metrics on one dashboard?",
+          "a": [
+            "Client metrics show what users feel and which endpoint is slow; server metrics (queues, CPU, pools) show why.",
+            "Seeing them on the same time axis is how you tie a slowdown to its cause."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b10",
+      "section": "Build it: a performance test suite with k6",
+      "kind": "build",
+      "step": 10,
+      "title": "A performance gate in CI",
+      "summary": "Last step: a 30-second test with the shared SLOs runs on **every push**. A crossed threshold makes k6 exit with **99**, the job fails, and the summary and HTML report are kept for whoever looks into it.",
+      "steps": [
+        "Write `ci-smoke.ts`: low, fixed load, the shared SLOs, and an `abortOnFail` threshold to stop clearly broken runs early.",
+        "In `handleSummary()`, write a Markdown table and, in GitHub Actions, add it to the job summary page.",
+        "In the workflow: type-check, start the API, install k6 with `grafana/setup-k6-action`, run the gate, upload `reports/`.",
+        "Keep long load, stress and soak tests for a schedule or a release, not every push."
+      ],
+      "code": [
+        {
+          "label": "k6.yml",
+          "url": "https://github.com/YuneshSh/k6-performance-class/blob/main/.github/workflows/k6.yml"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": ".github/workflows/k6.yml",
+          "lang": "yaml",
+          "code": "gate:\n  name: Performance gate (CI smoke)\n  runs-on: ubuntu-latest\n  timeout-minutes: 10\n  steps:\n    - uses: actions/checkout@v4\n\n    - uses: actions/setup-node@v4\n      with:\n        node-version: 22\n        cache: npm\n\n    - name: Type-check the TypeScript scripts\n      run: |\n        npm ci\n        npm run typecheck\n\n    - name: Start the demo API\n      run: |\n        node demo-api/server.js &\n        for i in $(seq 30); do curl -sf http://localhost:3333/health && break; sleep 1; done\n\n    - uses: grafana/setup-k6-action@v1\n      with:\n        k6-version: \"2.4.0\"\n\n    - name: Run the CI smoke test (thresholds pass or fail the build)\n      run: k6 run lessons/15-ci/ci-smoke.ts\n      env:\n        K6_NO_USAGE_REPORT: \"true\"\n        K6_WEB_DASHBOARD: \"true\"\n        K6_WEB_DASHBOARD_EXPORT: reports/ci-report.html\n\n    - name: Keep the reports\n      if: ${{ !cancelled() }}\n      uses: actions/upload-artifact@v4\n      with:\n        name: k6-ci-reports\n        path: reports/\n        retention-days: 14"
+        }
+      ],
+      "qa": [
+        {
+          "id": "b10-1",
+          "q": "What makes a good CI performance gate?",
+          "a": [
+            "Short, stable and clear: a minute or two of fixed, modest load, thresholds with some headroom over normal results so a busy runner does not fail it, and reports saved as artifacts.",
+            "A flaky gate gets ignored."
+          ]
+        },
+        {
+          "id": "b10-2",
+          "q": "How do you catch slow drift that never crosses a threshold?",
+          "a": [
+            "Store results from every run (summary JSON or metrics in a time-series database) and chart p95 per endpoint over weeks.",
+            "A gate catches big regressions; trends catch the slow ones."
+          ]
+        }
+      ]
+    }
+  ]
+}
