@@ -22,7 +22,11 @@ The videos themselves are never edited: every banner lives on the site.
 - `youtube`: the YouTube link. Leave it empty until you have it; the R2 copy plays meanwhile with a "Coming to YouTube soon" banner.
 - `live`: the date and time the video goes public on YouTube, with `+05:30` for Colombo time.
 
-Playwright videos are already public, so they keep their links in `topics/playwright.json` and need no R2 copy.
+Playwright videos are already public, so their YouTube links stay in `topics/playwright.json`. Their R2 copies are listed in `videos.json` as a backup only.
+
+The bucket is flat, so every file name must be unique across all three courses. Playwright and Selenium both have a `05-page-object-model.mp4`, so the Playwright one is uploaded as `pw-05-page-object-model.mp4`.
+
+Live bucket: `https://videos.jobbit.me` (custom domain on the `grow-videos` bucket).
 
 ## One-time setup: the R2 bucket (free tier)
 
