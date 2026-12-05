@@ -14,7 +14,7 @@
       "intro": {"file": "00a-playwright-basics.mp4"},
       "00": {"file": "00b-config-projects-webserver.mp4"},
       "01": {"file": "01-locators-autowait-v3.mp4"},
-      "02": {"file": "02-assertions.mp4"},
+      "02": {"file": "02-assertions.mp4", "live": "2026-12-05T19:30:00+05:30"},
       "03": {"file": "03-hooks-and-grouping.mp4"},
       "04": {"file": "04-fixtures.mp4"},
       "05": {"file": "pw-05-page-object-model.mp4"},
