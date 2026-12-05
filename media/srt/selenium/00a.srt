@@ -1,0 +1,155 @@
+1
+00:00:00,700 --> 00:00:02,119
+Bonus · before you begin.
+
+2
+00:00:02,119 --> 00:00:03,246
+Your first test.
+
+3
+00:00:03,466 --> 00:00:06,550
+Selenium with Java has 18 short lessons for
+
+4
+00:00:06,550 --> 00:00:09,062
+testers. This is a bonus lesson.
+
+5
+00:00:09,282 --> 00:00:11,123
+What does Selenium actually do?
+
+6
+00:00:13,800 --> 00:00:15,982
+Your test is plain Java.
+
+7
+00:00:15,982 --> 00:00:19,998
+Selenium turns each step into a W3C WebDriver
+
+8
+00:00:19,998 --> 00:00:22,381
+command, sent over HTTP.
+
+9
+00:00:22,601 --> 00:00:25,053
+A driver program, like chromedriver,
+
+10
+00:00:25,053 --> 00:00:26,842
+controls the real browser.
+
+11
+00:00:26,842 --> 00:00:30,820
+And Selenium Manager downloads the right driver for you.
+
+12
+00:00:33,600 --> 00:00:36,466
+Before every test we build Chrome options.
+
+13
+00:00:36,466 --> 00:00:38,198
+Headless means no window,
+
+14
+00:00:38,198 --> 00:00:39,865
+which is how CI runs.
+
+15
+00:00:40,085 --> 00:00:42,430
+New ChromeDriver starts chromedriver,
+
+16
+00:00:42,430 --> 00:00:45,084
+which starts Chrome. And after every test,
+
+17
+00:00:45,084 --> 00:00:46,519
+quit closes it all.
+
+18
+00:00:49,200 --> 00:00:50,627
+get opens the page.
+
+19
+00:00:50,627 --> 00:00:53,340
+findElement finds the username field,
+
+20
+00:00:53,340 --> 00:00:56,537
+and sendKeys types. click presses Log in.
+
+21
+00:00:56,757 --> 00:00:59,187
+The welcome text comes from an API call,
+
+22
+00:00:59,187 --> 00:01:00,312
+so we wait for it,
+
+23
+00:01:00,312 --> 00:01:02,823
+instead of sleeping. Then we check it.
+
+24
+00:01:05,400 --> 00:01:08,015
+Each test starts its own browser and quits
+
+25
+00:01:08,015 --> 00:01:08,927
+it at the end.
+
+26
+00:01:08,927 --> 00:01:10,647
+Four tests, four passes.
+
+27
+00:01:13,200 --> 00:01:15,151
+A classic interview question.
+
+28
+00:01:15,151 --> 00:01:16,777
+close closes one window.
+
+29
+00:01:16,777 --> 00:01:19,509
+quit ends the whole session and stops the
+
+30
+00:01:19,509 --> 00:01:21,855
+driver. Always quit in teardown.
+
+31
+00:01:24,600 --> 00:01:26,446
+Your code talks to a driver,
+
+32
+00:01:26,446 --> 00:01:28,547
+the driver talks to the browser.
+
+33
+00:01:28,547 --> 00:01:30,966
+Wait for conditions. And always quit.
+
+34
+00:01:30,966 --> 00:01:33,577
+Every later lesson hides this setup in a
+
+35
+00:01:33,577 --> 00:01:34,859
+base test class.
+
+36
+00:01:35,079 --> 00:01:37,352
+Try it yourself with this command.
+
+37
+00:01:37,352 --> 00:01:38,846
+The code is on GitHub,
+
+38
+00:01:38,846 --> 00:01:42,158
+and the interview questions are on grow.jobbit.me.
+
+39
+00:01:42,158 --> 00:01:44,306
+Links are in the description.

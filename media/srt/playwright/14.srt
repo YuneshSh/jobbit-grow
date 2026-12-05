@@ -1,0 +1,203 @@
+1
+00:00:00,400 --> 00:00:02,724
+Welcome back to the Playwright Automation series.
+
+2
+00:00:03,044 --> 00:00:05,274
+Fifteen features, one short video each.
+
+3
+00:00:05,594 --> 00:00:07,375
+Real apps open tabs, pop up
+
+4
+00:00:07,375 --> 00:00:09,748
+dialogs, and hide forms in frames.
+
+5
+00:00:10,068 --> 00:00:13,316
+This is video fourteen. Tabs, frames and dialogs.
+
+6
+00:00:14,586 --> 00:00:16,027
+A link opens a new tab, and
+
+7
+00:00:16,027 --> 00:00:18,092
+your test keeps looking at the old one.
+
+8
+00:00:18,412 --> 00:00:20,176
+A form lives inside an iframe,
+
+9
+00:00:20,176 --> 00:00:22,116
+and your locator cannot find it.
+
+10
+00:00:22,436 --> 00:00:25,969
+A confirm dialog appears, and Playwright quietly dismisses it.
+
+11
+00:00:26,289 --> 00:00:28,899
+Playwright has one simple pattern for all of these.
+
+12
+00:00:29,569 --> 00:00:31,155
+Start waiting for the event first,
+
+13
+00:00:31,155 --> 00:00:32,963
+then do the action that triggers it.
+
+14
+00:00:33,283 --> 00:00:34,473
+For a new tab, wait for
+
+15
+00:00:34,473 --> 00:00:36,370
+the page event, then click the link.
+
+16
+00:00:36,690 --> 00:00:40,434
+For an iframe, frameLocator() scopes your locators inside the frame.
+
+17
+00:00:40,754 --> 00:00:42,746
+Dialogs are dismissed by default.
+
+18
+00:00:42,746 --> 00:00:44,829
+Register a handler to accept them.
+
+19
+00:00:45,149 --> 00:00:46,751
+Downloads and file choosers use
+
+20
+00:00:46,751 --> 00:00:48,742
+the same wait, then act pattern.
+
+21
+00:00:49,062 --> 00:00:52,816
+And setInputFiles() uploads a file, without any dialog at all.
+
+22
+00:00:53,486 --> 00:00:55,366
+Here is the syntax you will use most.
+
+23
+00:00:55,686 --> 00:00:58,664
+context.waitForEvent('page') catches a new tab.
+
+24
+00:00:58,984 --> 00:01:01,858
+page.frameLocator() reaches inside an iframe.
+
+25
+00:01:02,178 --> 00:01:07,654
+page.once('dialog') with dialog.accept() handles alerts, confirms and prompts.
+
+26
+00:01:07,974 --> 00:01:12,427
+waitForEvent('download') catches a file, and download.saveAs() keeps it.
+
+27
+00:01:12,747 --> 00:01:15,811
+And setInputFiles() sets files on an upload input.
+
+28
+00:01:16,481 --> 00:01:21,989
+Here is how we coded it, in 14-tabs-frames-dialogs-files.spec.ts.
+
+29
+00:01:22,309 --> 00:01:24,829
+The link to the GitHub repo is in the description.
+
+30
+00:01:27,999 --> 00:01:29,381
+Line 26 starts waiting for
+
+31
+00:01:29,381 --> 00:01:31,238
+a new page, before the click.
+
+32
+00:01:31,558 --> 00:01:34,518
+Line 27 clicks the link that opens the tab.
+
+33
+00:01:34,838 --> 00:01:37,587
+Line 28 gets the new tab from the promise.
+
+34
+00:01:37,907 --> 00:01:40,488
+Line 31 checks the title of the new tab.
+
+35
+00:01:41,158 --> 00:01:43,161
+Run the file to see every pattern pass.
+
+36
+00:01:43,481 --> 00:01:49,018
+Type npx playwright test, then the spec path, then --project=chromium.
+
+37
+00:01:49,338 --> 00:01:51,853
+Fourteen tests, including setup. All green.
+
+38
+00:01:53,523 --> 00:01:55,098
+A handler accepts the confirm
+
+39
+00:01:55,098 --> 00:01:57,302
+dialog, and the account is deleted.
+
+40
+00:01:57,622 --> 00:01:59,616
+For the prompt, the handler types a name.
+
+41
+00:01:59,936 --> 00:02:01,734
+Clicking the link opens the help center
+
+42
+00:02:01,734 --> 00:02:03,493
+in a new tab, and we catch it.
+
+43
+00:02:03,813 --> 00:02:06,742
+Inside the iframe, we fill the email and subscribe.
+
+44
+00:02:07,062 --> 00:02:09,460
+And setInputFiles() uploads the avatar.
+
+45
+00:02:11,130 --> 00:02:11,922
+Quick recap.
+
+46
+00:02:12,242 --> 00:02:14,125
+Wait for the event first, then act.
+
+47
+00:02:14,445 --> 00:02:17,330
+Use frameLocator() for anything inside an iframe.
+
+48
+00:02:17,650 --> 00:02:20,055
+Dialogs are dismissed unless you handle them.
+
+49
+00:02:20,375 --> 00:02:22,934
+Register the dialog handler before the click.
+
+50
+00:02:23,254 --> 00:02:25,269
+And use setInputFiles() for uploads.
+
+51
+00:02:25,589 --> 00:02:27,963
+That's how tabs, frames and dialogs click.

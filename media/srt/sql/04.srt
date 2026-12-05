@@ -1,0 +1,231 @@
+1
+00:00:00,700 --> 00:00:03,543
+Welcome back to SQL and database testing.
+
+2
+00:00:03,763 --> 00:00:05,375
+One lesson at a time.
+
+3
+00:00:05,375 --> 00:00:08,287
+This is lesson 04: window functions.
+
+4
+00:00:08,507 --> 00:00:12,439
+Window functions calculate across rows without collapsing them.
+
+5
+00:00:12,439 --> 00:00:15,098
+They turn hard questions into one line.
+
+6
+00:00:18,000 --> 00:00:19,510
+A function, then OVER.
+
+7
+00:00:19,510 --> 00:00:22,137
+Every row stays, and gets a new column.
+
+8
+00:00:22,137 --> 00:00:25,683
+PARTITION BY restarts the calculation for each group.
+
+9
+00:00:25,683 --> 00:00:28,706
+ORDER BY sets the order inside the window.
+
+10
+00:00:28,926 --> 00:00:31,403
+ROW_NUMBER and RANK number the rows.
+
+11
+00:00:31,403 --> 00:00:34,816
+LAG and LEAD read the previous or the next row.
+
+12
+00:00:35,036 --> 00:00:37,429
+And SUM, OVER, gives running totals.
+
+13
+00:00:40,200 --> 00:00:42,240
+Three ways to rank the same salaries.
+
+14
+00:00:42,460 --> 00:00:45,146
+Kasun and Dilani tie at 120,000.
+
+15
+00:00:45,146 --> 00:00:48,158
+ROW_NUMBER still gives them 3 and 4.
+
+16
+00:00:48,158 --> 00:00:49,705
+RANK gives both 3,
+
+17
+00:00:49,705 --> 00:00:51,089
+then skips to 5.
+
+18
+00:00:51,089 --> 00:00:53,368
+DENSE_RANK gives 3, then 4,
+
+19
+00:00:53,368 --> 00:00:54,627
+with no gap.
+
+20
+00:00:57,000 --> 00:00:58,237
+Top N per group.
+
+21
+00:00:58,237 --> 00:01:01,003
+Rank inside each department in a CTE,
+
+22
+00:01:01,003 --> 00:01:03,241
+then keep rank two or less.
+
+23
+00:01:03,461 --> 00:01:05,676
+Engineering, with a tie for second.
+
+24
+00:01:05,676 --> 00:01:07,030
+QA, with another tie.
+
+25
+00:01:07,030 --> 00:01:08,645
+Dense rank keeps both.
+
+26
+00:01:11,400 --> 00:01:14,675
+SUM over order by month gives a running total.
+
+27
+00:01:14,895 --> 00:01:17,313
+Each month adds to the one before.
+
+28
+00:01:17,313 --> 00:01:18,764
+And it ends at 2072,
+
+29
+00:01:18,764 --> 00:01:20,139
+the grand total.
+
+30
+00:01:20,359 --> 00:01:22,900
+That last row is exactly what the test checks.
+
+31
+00:01:25,800 --> 00:01:27,451
+LAG reads the previous row,
+
+32
+00:01:27,451 --> 00:01:30,659
+so you can compare each month with the one before.
+
+33
+00:01:30,879 --> 00:01:33,637
+January has no previous month,
+
+34
+00:01:33,637 --> 00:01:34,972
+so it is NULL.
+
+35
+00:01:34,972 --> 00:01:36,773
+May drops by 263.
+
+36
+00:01:39,600 --> 00:01:41,055
+All the code is on GitHub.
+
+37
+00:01:41,055 --> 00:01:42,980
+The link is in the description.
+
+38
+00:01:43,200 --> 00:01:44,391
+One more real use.
+
+39
+00:01:44,391 --> 00:01:47,777
+Removing duplicates. Number the copies of each email,
+
+40
+00:01:47,777 --> 00:01:49,294
+and keep number one.
+
+41
+00:01:49,514 --> 00:01:51,389
+The test checks the result.
+
+42
+00:01:51,389 --> 00:01:53,531
+Twelve customers, one row each,
+
+43
+00:01:53,531 --> 00:01:56,209
+and Alice keeps her first copy, 101.
+
+44
+00:01:58,800 --> 00:02:00,443
+Run the spec for this lesson.
+
+45
+00:02:00,663 --> 00:02:03,019
+Rankings, top N, running totals,
+
+46
+00:02:03,019 --> 00:02:04,361
+LAG and dedupe.
+
+47
+00:02:04,581 --> 00:02:05,607
+All eight pass.
+
+48
+00:02:08,400 --> 00:02:09,394
+Let's recap.
+
+49
+00:02:09,614 --> 00:02:11,151
+GROUP BY collapses rows.
+
+50
+00:02:11,151 --> 00:02:12,396
+OVER keeps them.
+
+51
+00:02:12,616 --> 00:02:15,585
+PARTITION BY restarts the window for each group.
+
+52
+00:02:15,805 --> 00:02:19,559
+And ROW_NUMBER equals one is how you remove duplicates.
+
+53
+00:02:19,779 --> 00:02:23,063
+Interview tip. What is the difference between row
+
+54
+00:02:23,063 --> 00:02:24,968
+number, rank and dense rank?
+
+55
+00:02:24,968 --> 00:02:26,872
+Row number is always unique.
+
+56
+00:02:26,872 --> 00:02:28,777
+Rank leaves gaps after ties.
+
+57
+00:02:28,777 --> 00:02:30,357
+Dense rank does not.
+
+58
+00:02:30,577 --> 00:02:32,557
+Next up: data validation.

@@ -1,0 +1,151 @@
+1
+00:00:00,700 --> 00:00:03,274
+Lesson 04. TestNG essentials.
+
+2
+00:00:03,494 --> 00:00:06,471
+Selenium with Java has 18 short lessons for
+
+3
+00:00:06,471 --> 00:00:08,701
+testers. This is lesson four.
+
+4
+00:00:08,921 --> 00:00:10,793
+Who decides what runs, and when?
+
+5
+00:00:13,200 --> 00:00:15,277
+Selenium drives the browser.
+
+6
+00:00:15,277 --> 00:00:16,924
+TestNG runs the tests:
+
+7
+00:00:16,924 --> 00:00:19,559
+setup, order, groups and asserts.
+
+8
+00:00:19,779 --> 00:00:21,316
+Before suite runs once.
+
+9
+00:00:21,316 --> 00:00:23,237
+Before class, once per class.
+
+10
+00:00:23,237 --> 00:00:25,863
+Before method, before every single test.
+
+11
+00:00:25,863 --> 00:00:29,137
+Then the test, and the afters in reverse order.
+
+12
+00:00:31,800 --> 00:00:33,039
+One test logs in.
+
+13
+00:00:33,039 --> 00:00:34,968
+The next one depends on it.
+
+14
+00:00:34,968 --> 00:00:37,584
+If login fails, this test is skipped,
+
+15
+00:00:37,584 --> 00:00:41,090
+not failed. So one bug shows up as one failure.
+
+16
+00:00:43,800 --> 00:00:46,239
+A soft assert doesn't stop at the first
+
+17
+00:00:46,239 --> 00:00:47,946
+failure. It keeps checking,
+
+18
+00:00:47,946 --> 00:00:50,933
+and reports every failure together at assertAll.
+
+19
+00:00:50,933 --> 00:00:53,693
+Forget assertAll, and nothing ever fails.
+
+20
+00:00:56,400 --> 00:00:58,163
+priority sets the order,
+
+21
+00:00:58,163 --> 00:00:59,714
+and groups tag tests,
+
+22
+00:00:59,714 --> 00:01:03,734
+like smoke. expectedExceptions passes only if it throws.
+
+23
+00:01:03,734 --> 00:01:05,638
+timeOut fails a slow test.
+
+24
+00:01:05,638 --> 00:01:10,421
+invocationCount repeats it. And enabled = false switches it off.
+
+25
+00:01:13,200 --> 00:01:15,483
+The tests run in priority order.
+
+26
+00:01:15,483 --> 00:01:17,212
+runsTwice counts as two,
+
+27
+00:01:17,212 --> 00:01:20,117
+and the disabled test doesn't run at all.
+
+28
+00:01:20,117 --> 00:01:21,839
+Nine runs, all green.
+
+29
+00:01:24,600 --> 00:01:26,651
+Asked in almost every interview.
+
+30
+00:01:26,651 --> 00:01:29,137
+Hard asserts stop at the first failure.
+
+31
+00:01:29,137 --> 00:01:31,064
+Soft asserts collect them all,
+
+32
+00:01:31,064 --> 00:01:33,253
+but only if you call assertAll.
+
+33
+00:01:36,000 --> 00:01:37,943
+Annotations for the lifecycle.
+
+34
+00:01:37,943 --> 00:01:41,715
+Attributes for control. And soft asserts need assertAll.
+
+35
+00:01:41,935 --> 00:01:44,209
+Try it yourself with this command.
+
+36
+00:01:44,209 --> 00:01:45,702
+The code is on GitHub,
+
+37
+00:01:45,702 --> 00:01:49,014
+and the interview questions are on grow.jobbit.me.
+
+38
+00:01:49,014 --> 00:01:51,163
+Links are in the description.

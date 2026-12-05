@@ -169,6 +169,10 @@ palMenu.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') { e.stopPropagation(); openPal(false); palBtn.focus(); }
 });
 document.addEventListener('click', (e) => { if (!palMenu.hidden && !e.target.closest('.pal')) openPal(false); });
+document.addEventListener('click', (e) => { // close the lesson picker on an outside click
+  const nl = document.getElementById('now-list');
+  if (nl && !nl.hidden && !e.target.closest('.now-bar')) { nl.hidden = true; document.querySelector('[data-now]')?.setAttribute('aria-expanded', 'false'); }
+});
 
 function setFont(delta) {
   const cur = parseFloat(getComputedStyle(root).getPropertyValue('--fs')) || 18;
@@ -273,8 +277,12 @@ async function topicView(id, jumpTo) {
   let topic;
   try { topic = await getJSON(`topics/${id}.json`); } catch { app.innerHTML = '<div class="wrap"><p style="padding:140px 0">Topic not found. <a href="#/">Back to topics</a></p></div>'; return; }
   document.title = `${topic.title} · Grow by jobbit.me`;
-  const vids = await getJSON('topics/videos.json').catch(() => ({}));
-  topic.items.forEach((it) => { it.vid = videoFor(vids, id, it); });
+  const [vids, stamps] = await Promise.all([getJSON('topics/videos.json').catch(() => ({})), getJSON('topics/timestamps.json').catch(() => ({}))]);
+  topic.items.forEach((it) => {
+    it.vid = videoFor(vids, id, it);
+    // "explained in the video at 1:23": only when the lesson has a video to play
+    it.qa.forEach((q) => { q.lid = it.id; q.t = it.vid ? stamps[id]?.[q.id] ?? null : null; });
+  });
   const state = load(id);
   const items = topic.items;
   const allQ = items.flatMap((i) => i.qa.map((q) => ({ ...q, lesson: i })));
@@ -333,6 +341,12 @@ async function topicView(id, jumpTo) {
       </div>
     </aside>
     <div class="main">
+      <div class="now-bar" aria-label="Where you are">
+        <button type="button" class="nb-arrow" data-nav="-1" aria-label="Previous lesson" title="Previous lesson (k)">←</button>
+        <button type="button" class="nb-pick" data-now aria-expanded="false" aria-controls="now-list" title="Jump to a lesson"><span class="nb-tag" id="now-tag"></span><span class="nb-title" id="now-title"></span><span class="nb-caret" aria-hidden="true">▾</span></button>
+        <button type="button" class="nb-arrow" data-nav="1" aria-label="Next lesson" title="Next lesson (j)">→</button>
+        <ul class="outline now-list" id="now-list" hidden></ul>
+      </div>
       <div class="reading-bar"><span class="mono muted" id="rpos"></span><button class="btn sm" data-reading>Exit reading mode</button></div>
       <header class="topic-head">
         <div class="eyebrow rv"><i></i>Topic · ${items.length} lessons</div>
@@ -358,6 +372,9 @@ async function topicView(id, jumpTo) {
     app.querySelectorAll('.outline a').forEach((a) => a.classList.toggle('cur', a.dataset.go === lid));
     app.querySelectorAll('.lesson').forEach((l) => l.classList.toggle('current', l.dataset.lesson === lid));
     $('#rpos').textContent = `${idx(lid) + 1} / ${items.length} · ${items[idx(lid)].title}`;
+    const it = items[idx(lid)];
+    $('#now-tag').textContent = `${it.section && items.some((x) => x.section !== it.section) ? `${it.section} · ` : ''}${label(it)}`;
+    $('#now-title').textContent = it.title;
     $('#resume-title').textContent = nextTodo().title;
     history.replaceState(null, '', `#/t/${id}/${lid}`);
   };
@@ -370,6 +387,7 @@ async function topicView(id, jumpTo) {
     if (reading) window.scrollTo({ top: 0, behavior: 'instant' });
     else el.scrollIntoView({ behavior: smooth ? 'smooth' : 'instant', block: 'start' });
     $('.side')?.classList.remove('open');
+    const nl = $('#now-list'); if (nl && !nl.hidden) { nl.hidden = true; $('[data-now]').setAttribute('aria-expanded', 'false'); }
   };
   const setReading = (on) => {
     reading = on; ls.set('grow-reading', on ? '1' : '0');
@@ -440,6 +458,13 @@ async function topicView(id, jumpTo) {
   app.onclick = async (e) => {
     const t = e.target.closest('button, a[data-go]'); if (!t) return;
     if (t.dataset.go) { e.preventDefault(); if (t.closest('#results')) openResult(t); else goTo(t.dataset.go); return; }
+    if (t.dataset.seek) { const it = items[idx(t.dataset.lesson)]; openPlayer(it.title, it.vid, { channel: vids.channel, start: +t.dataset.seek }); return; }
+    if (t.hasAttribute('data-now')) {
+      const list = $('#now-list'), open = list.hidden;
+      if (open) { list.innerHTML = outlineHTML(); list.hidden = false; const c = list.querySelector('a.cur'); if (c) list.scrollTop = c.offsetTop - list.clientHeight / 2; }
+      list.hidden = !open; t.setAttribute('aria-expanded', String(open)); return;
+    }
+    if (t.dataset.nav) { const i = idx(current) + +t.dataset.nav; if (items[i]) goTo(items[i].id); return; }
     if (t.dataset.play) { const it = items[idx(t.dataset.play)]; openPlayer(it.title, it.vid, { channel: vids.channel }); return; }
     if (t.dataset.say) {
       const q = allQ.find((x) => x.id === t.dataset.ref);
@@ -660,10 +685,11 @@ function revealBtn(q, a) {
   return `<button class="reveal ${f >= 1 ? 'ready' : ''} ${f === 0 ? 'empty' : ''}" data-reveal="${q.id}" style="--fill:${f.toFixed(3)}" ${f >= 1 ? '' : 'disabled'}><span class="liquid" aria-hidden="true"></span><span class="txt">Show model answer</span></button>`;
 }
 
+const clock = (sec) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
 function qHTML(q, a = {}, n = '') {
   const has = !!a.text?.trim();
   return `<div class="q" data-qbox="${q.id}" data-n="${n}">
-    <h3><span class="qn">Q${n}</span><span>${md(q.q)}</span></h3>
+    <h3><span class="qn">Q${n}</span><span>${md(q.q)}</span>${q.t != null ? `<button type="button" class="ts" data-seek="${q.t}" data-lesson="${esc(q.lid)}" title="Explained in the video at ${clock(q.t)}. Click to watch from there." aria-label="Watch the explanation in the video, from ${clock(q.t)}"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M5 3.5v9l7.5-4.5z"/></svg><span class="ts-l">Watch in video</span><b>${clock(q.t)}</b></button>` : ''}</h3>
     ${voiceBar(q)}
     <div class="box">
       <textarea data-q="${q.id}" placeholder="Type your answer in your own words…" aria-label="Your answer">${esc(a.text || '')}</textarea>

@@ -1,0 +1,191 @@
+1
+00:00:00,400 --> 00:00:02,724
+Welcome back to the Playwright Automation series.
+
+2
+00:00:03,044 --> 00:00:05,274
+Fifteen features, one short video each.
+
+3
+00:00:05,594 --> 00:00:08,821
+One test, many inputs. Today, we let the data drive.
+
+4
+00:00:09,141 --> 00:00:11,624
+This is video eleven. Data-driven tests.
+
+5
+00:00:12,894 --> 00:00:15,414
+A login form needs testing with many users.
+
+6
+00:00:15,734 --> 00:00:19,080
+Valid ones, locked ones, wrong passwords, and empty fields.
+
+7
+00:00:19,400 --> 00:00:22,576
+Copying the same test five times is a maintenance trap.
+
+8
+00:00:22,897 --> 00:00:24,400
+Playwright lets you write the test
+
+9
+00:00:24,400 --> 00:00:25,976
+once, and loop over the data.
+
+10
+00:00:26,646 --> 00:00:27,825
+There is no special data
+
+11
+00:00:27,825 --> 00:00:29,750
+provider. You use a normal loop.
+
+12
+00:00:30,070 --> 00:00:32,856
+Each item in the loop creates its own separate test.
+
+13
+00:00:33,176 --> 00:00:35,792
+Each one runs, retries and reports on its own.
+
+14
+00:00:36,112 --> 00:00:37,974
+The data can come from an inline
+
+15
+00:00:37,974 --> 00:00:40,256
+array, a JSON file, or a CSV.
+
+16
+00:00:40,576 --> 00:00:44,142
+Or from environment variables, for things like the base URL.
+
+17
+00:00:44,462 --> 00:00:46,992
+One rule. Every test title must be unique.
+
+18
+00:00:47,662 --> 00:00:49,542
+Here is the syntax you will use most.
+
+19
+00:00:49,862 --> 00:00:52,485
+for...of over your data, with test() inside the loop.
+
+20
+00:00:52,805 --> 00:00:54,281
+A template string puts the data
+
+21
+00:00:54,281 --> 00:00:56,145
+in the title, so it stays unique.
+
+22
+00:00:56,465 --> 00:00:59,962
+import a JSON file directly, like users.json.
+
+23
+00:01:00,282 --> 00:01:04,611
+Read a CSV with fs.readFileSync(), then split it into rows.
+
+24
+00:01:04,931 --> 00:01:07,928
+And process.env gives you values per environment.
+
+25
+00:01:08,598 --> 00:01:12,819
+Here is how we coded it, in 11-data-driven.spec.ts.
+
+26
+00:01:13,139 --> 00:01:15,660
+The link to the GitHub repo is in the description.
+
+27
+00:01:18,830 --> 00:01:21,958
+Line 41 loops over every user in the JSON file.
+
+28
+00:01:22,278 --> 00:01:24,338
+Line 42 builds a unique title from
+
+29
+00:01:24,338 --> 00:01:27,084
+the index, the username and the password.
+
+30
+00:01:27,404 --> 00:01:30,380
+Line 44 fills the form with this row of data.
+
+31
+00:01:30,700 --> 00:01:34,167
+Line 48 checks the welcome heading, or the expected error.
+
+32
+00:01:34,837 --> 00:01:36,168
+Run the file, and each row
+
+33
+00:01:36,168 --> 00:01:37,575
+shows up as its own test.
+
+34
+00:01:37,895 --> 00:01:43,433
+Type npx playwright test, then the spec path, then --project=chromium.
+
+35
+00:01:43,753 --> 00:01:46,299
+Sixteen tests, including setup. All green.
+
+36
+00:01:47,969 --> 00:01:50,897
+Here is the login matrix. One loop, five tests.
+
+37
+00:01:51,217 --> 00:01:52,521
+The standard user and the
+
+38
+00:01:52,521 --> 00:01:54,456
+admin both get their welcome page.
+
+39
+00:01:54,776 --> 00:01:56,955
+The locked user is told they are locked out.
+
+40
+00:01:57,275 --> 00:01:58,819
+A wrong password shows the error.
+
+41
+00:01:59,139 --> 00:02:02,331
+And empty fields fail too. Five rows, five tests.
+
+42
+00:02:04,001 --> 00:02:04,792
+Quick recap.
+
+43
+00:02:05,112 --> 00:02:07,284
+Write the test once, and loop over the data.
+
+44
+00:02:07,604 --> 00:02:09,545
+Every iteration is a separate test.
+
+45
+00:02:09,865 --> 00:02:11,286
+Keep every title unique.
+
+46
+00:02:11,606 --> 00:02:14,537
+Load data from arrays, JSON, CSV or env.
+
+47
+00:02:14,857 --> 00:02:17,001
+And keep test data out of the test logic.
+
+48
+00:02:17,321 --> 00:02:18,988
+That's how data-driven tests click.

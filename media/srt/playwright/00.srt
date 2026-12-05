@@ -1,0 +1,207 @@
+1
+00:00:00,400 --> 00:00:02,487
+Welcome to the Playwright Automation series.
+
+2
+00:00:02,807 --> 00:00:05,038
+Fifteen features, one short video each.
+
+3
+00:00:05,358 --> 00:00:07,447
+Before you begin, one more bonus video.
+
+4
+00:00:07,767 --> 00:00:10,191
+The config file, projects, and the web server.
+
+5
+00:00:11,461 --> 00:00:13,745
+Every Playwright project starts with one file.
+
+6
+00:00:14,065 --> 00:00:17,881
+playwright.config.ts decides how every test runs.
+
+7
+00:00:18,201 --> 00:00:21,928
+Copying a config you don't understand leads to confusing failures.
+
+8
+00:00:22,248 --> 00:00:24,833
+Explain this file, and you explain your whole framework.
+
+9
+00:00:25,503 --> 00:00:26,809
+The top of the config sets
+
+10
+00:00:26,809 --> 00:00:28,391
+the rules for the whole run.
+
+11
+00:00:28,711 --> 00:00:31,519
+testDir, fullyParallel, retries and workers.
+
+12
+00:00:31,839 --> 00:00:33,616
+The use block sets defaults for
+
+13
+00:00:33,616 --> 00:00:36,049
+every test, like baseURL and trace.
+
+14
+00:00:36,369 --> 00:00:38,925
+Projects run the same tests under different settings.
+
+15
+00:00:39,245 --> 00:00:41,237
+Different browsers, a phone, an API
+
+16
+00:00:41,237 --> 00:00:43,063
+only project, or a setup step.
+
+17
+00:00:43,383 --> 00:00:45,103
+And webServer starts your app before
+
+18
+00:00:45,103 --> 00:00:46,861
+the tests, then stops it after.
+
+19
+00:00:47,531 --> 00:00:49,914
+Here are the options interviewers ask about most.
+
+20
+00:00:50,234 --> 00:00:52,898
+retries is two on CI, and zero locally.
+
+21
+00:00:53,218 --> 00:00:55,943
+use sets baseURL, so page.goto() takes
+
+22
+00:00:55,943 --> 00:00:58,822
+a short path, and trace records failures.
+
+23
+00:00:59,142 --> 00:01:01,713
+projects, with dependencies, run setup first.
+
+24
+00:01:02,033 --> 00:01:06,413
+webServer with reuseExistingServer reuses an app that is already running.
+
+25
+00:01:06,733 --> 00:01:09,486
+And priority, highest first, is the command line,
+
+26
+00:01:09,486 --> 00:01:12,712
+then test.use(), then the project, then the top level.
+
+27
+00:01:13,382 --> 00:01:16,613
+Here is our config, in playwright.config.ts.
+
+28
+00:01:16,933 --> 00:01:19,453
+The link to the GitHub repo is in the description.
+
+29
+00:01:22,623 --> 00:01:25,487
+Line 30 retries twice, but only on CI.
+
+30
+00:01:25,807 --> 00:01:30,180
+Line 75 sets the baseURL for every page.goto().
+
+31
+00:01:30,500 --> 00:01:34,226
+Line 104 makes chromium wait for the setup project.
+
+32
+00:01:34,546 --> 00:01:37,491
+Line 133 reuses your running app locally,
+
+33
+00:01:37,491 --> 00:01:39,974
+but starts a fresh one on CI.
+
+34
+00:01:40,644 --> 00:01:42,740
+You can list what will run, without running it.
+
+35
+00:01:43,060 --> 00:01:45,046
+Type npx playwright test, the
+
+36
+00:01:45,046 --> 00:01:47,569
+spec path, a grep, then --list.
+
+37
+00:01:47,889 --> 00:01:50,081
+Five tests. Setup first, then the
+
+38
+00:01:50,081 --> 00:01:52,321
+same test in three browser projects.
+
+39
+00:01:53,991 --> 00:01:57,586
+webServer waits for this health URL before any test starts.
+
+40
+00:01:57,906 --> 00:01:59,092
+Here is one run with
+
+41
+00:01:59,092 --> 00:02:01,874
+three projects. setup, api and chromium.
+
+42
+00:02:02,194 --> 00:02:06,078
+Filter by p:api. These tests need no browser at all.
+
+43
+00:02:06,398 --> 00:02:08,832
+p:chromium shows the browser tests.
+
+44
+00:02:09,152 --> 00:02:11,979
+And p:setup shows the login that ran first.
+
+45
+00:02:13,649 --> 00:02:14,441
+Quick recap.
+
+46
+00:02:14,761 --> 00:02:17,498
+The top level sets retries, workers and timeouts.
+
+47
+00:02:17,818 --> 00:02:20,512
+use sets defaults like baseURL and trace.
+
+48
+00:02:20,832 --> 00:02:23,389
+Projects run the same tests under different settings.
+
+49
+00:02:23,709 --> 00:02:26,386
+webServer starts your app, and reuses it locally.
+
+50
+00:02:26,706 --> 00:02:28,700
+Priority is the command line, then
+
+51
+00:02:28,700 --> 00:02:31,437
+test.use(), then project, then top level.
+
+52
+00:02:31,757 --> 00:02:34,347
+That's how the config clicks. Next, the features.

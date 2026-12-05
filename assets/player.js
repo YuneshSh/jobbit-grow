@@ -70,6 +70,7 @@ const store = {
 };
 let mode = MODES.includes(store.get('grow-player-mode', 'modal')) ? store.get('grow-player-mode', 'modal') : 'modal';
 let miniPos = null;
+let playing = null; // { key, kind: 'r2' | 'yt' } of the video in the player
 let skipClose = 0; // 'close' events caused by a layout switch (they fire later, as a task)
 const phone = matchMedia('(max-width: 760px)');
 const clamp = (n, a, b) => Math.min(Math.max(n, a), b);
@@ -202,19 +203,21 @@ function teardown() {
   session++;
   clearTimeout(timer);
   try { ytPlayer?.destroy(); } catch {}
-  ytPlayer = null;
+  ytPlayer = null; playing = null;
   stage.innerHTML = '';
 }
 
 function setBanner(text) { banner.hidden = !text; banner.textContent = text || ''; }
 
-function playR2(v, reason, id) {
+function playR2(v, reason, id, start = 0) {
   if (id !== session) return;
   clearTimeout(timer);
   try { ytPlayer?.destroy(); } catch {}
   ytPlayer = null;
-  stage.innerHTML = `<video controls playsinline autoplay preload="metadata" src="${esc(v.r2)}"></video>`;
+  stage.innerHTML = `<video controls playsinline autoplay preload="metadata" src="${esc(v.r2)}${start ? `#t=${start}` : ''}"></video>`;
   const video = stage.querySelector('video');
+  playing = { key: vkey(v), kind: 'r2' };
+  if (start) video.addEventListener('loadedmetadata', () => { if (video.currentTime < start - 1) video.currentTime = start; }, { once: true });
   video.addEventListener('error', () => {
     if (id !== session) return;
     stage.innerHTML = '<div class="player-msg">This video could not load right now. Please try again in a little while.</div>';
@@ -227,13 +230,14 @@ function playR2(v, reason, id) {
   extra.innerHTML = '';
 }
 
-function playYouTube(v, id) {
+function playYouTube(v, id, start = 0) {
+  playing = { key: vkey(v), kind: 'yt' };
   stage.innerHTML = '<div class="player-yt"></div>';
   setBanner('');
   extra.innerHTML = `<a class="btn sm" href="${esc(v.ytUrl)}" target="_blank" rel="noopener">Open on YouTube ↗</a>`;
   const fail = () => {
     if (id !== session) return;
-    if (v.r2) playR2(v, 'fallback', id);
+    if (v.r2) playR2(v, 'fallback', id, start);
     else { stage.innerHTML = `<div class="player-msg">This video can't play here right now. <a href="${esc(v.ytUrl)}" target="_blank" rel="noopener">Try it on YouTube ↗</a></div>`; }
   };
   timer = setTimeout(fail, YT_TIMEOUT);
@@ -241,7 +245,7 @@ function playYouTube(v, id) {
     if (id !== session) return;
     ytPlayer = new YT.Player(stage.querySelector('.player-yt'), {
       videoId: v.yt,
-      playerVars: { autoplay: 1, rel: 0, playsinline: 1, modestbranding: 1 },
+      playerVars: { autoplay: 1, rel: 0, playsinline: 1, modestbranding: 1, start: Math.floor(start) },
       events: {
         onReady: () => clearTimeout(timer),
         onError: fail, // 2 bad id, 5 HTML5 error, 100 private/removed, 101/150/153 embedding blocked
@@ -250,17 +254,28 @@ function playYouTube(v, id) {
   }, fail);
 }
 
-// Open the player for one lesson. v comes from videoFor().
+const vkey = (v) => v.r2 || v.yt;
+
+// Jump within the video that is already playing.
+function seek(sec) {
+  if (playing?.kind === 'r2') { const vid = stage.querySelector('video'); if (vid) { vid.currentTime = sec; vid.play().catch(() => {}); return true; } }
+  if (playing?.kind === 'yt' && ytPlayer?.seekTo) { ytPlayer.seekTo(sec, true); ytPlayer.playVideo?.(); return true; }
+  return false;
+}
+
+// Open the player for one lesson. v comes from videoFor(). opts.start = seconds to start at.
 export function openPlayer(lessonTitle, v, opts = {}) {
   build();
   if (opts.channel) channel = opts.channel;
+  const start = Math.max(0, +opts.start || 0);
+  if (dlg.open && playing?.key === vkey(v) && opts.start != null && seek(start)) return;
   if (dlg.open) teardown();
   const id = ++session;
   title.textContent = lessonTitle;
   dlg.querySelector('.yt-sub').href = `${channel}?sub_confirmation=1`;
   if (!dlg.open) { mode === 'modal' ? dlg.showModal() : dlg.show(); layout(); maybeTip(); }
-  if (isEarly(v)) playR2(v, v.yt ? 'early' : 'no-youtube', id);
-  else playYouTube(v, id);
+  if (isEarly(v)) playR2(v, v.yt ? 'early' : 'no-youtube', id, start);
+  else playYouTube(v, id, start);
 }
 
 // True while the blurred pop-up is open (it owns the keyboard); side and mini leave the page usable.

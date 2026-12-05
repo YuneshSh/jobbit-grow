@@ -1,0 +1,199 @@
+1
+00:00:00,400 --> 00:00:02,724
+Welcome back to the Playwright Automation series.
+
+2
+00:00:03,044 --> 00:00:05,274
+Fifteen features, one short video each.
+
+3
+00:00:05,594 --> 00:00:08,276
+Last time we called the API. Today, we fake it.
+
+4
+00:00:08,596 --> 00:00:10,828
+This is video seven. Network mocking.
+
+5
+00:00:12,098 --> 00:00:14,860
+Your page depends on an API you do not control.
+
+6
+00:00:15,180 --> 00:00:16,066
+How do you test an
+
+7
+00:00:16,066 --> 00:00:17,689
+empty list, or a server error?
+
+8
+00:00:18,009 --> 00:00:19,306
+Waiting for the real server
+
+9
+00:00:19,306 --> 00:00:20,682
+to break is not a plan.
+
+10
+00:00:21,002 --> 00:00:23,687
+Playwright can catch the request, and answer it for you.
+
+11
+00:00:24,357 --> 00:00:27,931
+Network mocking intercepts requests before they leave the browser.
+
+12
+00:00:28,251 --> 00:00:31,888
+page.route() matches a URL pattern, and gives you the route.
+
+13
+00:00:32,208 --> 00:00:33,545
+You can fulfill it with fake
+
+14
+00:00:33,545 --> 00:00:35,492
+data, so the server is never called.
+
+15
+00:00:35,812 --> 00:00:37,534
+Or let it continue, change it,
+
+16
+00:00:37,534 --> 00:00:39,548
+or abort it like a dropped network.
+
+17
+00:00:39,868 --> 00:00:41,668
+Now hard states, like empty lists
+
+18
+00:00:41,668 --> 00:00:43,511
+and errors, are easy to test.
+
+19
+00:00:43,831 --> 00:00:47,064
+And your tests stop depending on slow or flaky services.
+
+20
+00:00:47,734 --> 00:00:49,614
+Here is the syntax you will use most.
+
+21
+00:00:49,934 --> 00:00:52,172
+page.route() picks which requests to catch.
+
+22
+00:00:52,492 --> 00:00:55,741
+route.fulfill() answers with your own status and JSON.
+
+23
+00:00:56,061 --> 00:00:59,465
+route.continue() sends it on, and route.abort() fails it.
+
+24
+00:00:59,785 --> 00:01:02,913
+route.fetch() gets the real response, so you can edit it.
+
+25
+00:01:03,233 --> 00:01:05,099
+waitForResponse() waits for a real
+
+26
+00:01:05,099 --> 00:01:07,850
+call, and context.route() covers every tab.
+
+27
+00:01:08,520 --> 00:01:13,379
+Here is how we coded it, in 07-network-mocking.spec.ts.
+
+28
+00:01:13,699 --> 00:01:16,219
+The link to the GitHub repo is in the description.
+
+29
+00:01:19,389 --> 00:01:22,969
+Line 25 catches every call to the products API.
+
+30
+00:01:23,289 --> 00:01:27,146
+Line 26 answers it with a fake response, status 200.
+
+31
+00:01:27,466 --> 00:01:29,057
+Line 29 is the body.
+
+32
+00:01:29,057 --> 00:01:31,470
+One mocked mug, for five dollars.
+
+33
+00:01:31,790 --> 00:01:36,482
+Line 35 checks the page shows exactly one product. toHaveCount(1).
+
+34
+00:01:37,152 --> 00:01:38,481
+Run it like any other spec.
+
+35
+00:01:38,801 --> 00:01:44,338
+Type npx playwright test, then the spec path, then --project=chromium.
+
+36
+00:01:44,658 --> 00:01:46,336
+Thirteen tests. All green.
+
+37
+00:01:48,006 --> 00:01:49,538
+Here is the shop page, with
+
+38
+00:01:49,538 --> 00:01:51,496
+four real products from the API.
+
+39
+00:01:51,816 --> 00:01:53,348
+We route the products call, and
+
+40
+00:01:53,348 --> 00:01:54,995
+fulfill it with one mocked mug.
+
+41
+00:01:55,315 --> 00:01:57,493
+An empty array gives us the empty state.
+
+42
+00:01:57,813 --> 00:02:00,180
+Status 500 shows the error message.
+
+43
+00:02:00,500 --> 00:02:04,241
+And route.fetch() patches the real response, renaming the backpack.
+
+44
+00:02:05,911 --> 00:02:06,702
+Quick recap.
+
+45
+00:02:07,022 --> 00:02:10,386
+page.route() intercepts requests by URL pattern.
+
+46
+00:02:10,706 --> 00:02:13,619
+fulfill fakes the answer. The server is never called.
+
+47
+00:02:13,939 --> 00:02:16,092
+Use it for empty, error and slow states.
+
+48
+00:02:16,412 --> 00:02:19,171
+Register the route before the page makes the request.
+
+49
+00:02:19,491 --> 00:02:22,302
+And use route.fetch() to change a real response.
+
+50
+00:02:22,622 --> 00:02:24,128
+That's how network mocks click.

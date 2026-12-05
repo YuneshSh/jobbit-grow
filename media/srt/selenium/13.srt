@@ -1,0 +1,135 @@
+1
+00:00:00,700 --> 00:00:03,139
+Lesson 13. Files and cookies.
+
+2
+00:00:03,359 --> 00:00:06,358
+Selenium with Java has 18 short lessons for
+
+3
+00:00:06,358 --> 00:00:08,875
+testers. This is lesson thirteen.
+
+4
+00:00:09,095 --> 00:00:11,953
+How do you upload a file without the file dialog?
+
+5
+00:00:14,400 --> 00:00:18,031
+Selenium can't touch the operating system's file dialog.
+
+6
+00:00:18,031 --> 00:00:19,569
+So we never open it.
+
+7
+00:00:19,789 --> 00:00:21,631
+Build the file's full path.
+
+8
+00:00:21,631 --> 00:00:24,591
+Then sendKeys that path into the file input.
+
+9
+00:00:24,591 --> 00:00:25,775
+No dialog at all.
+
+10
+00:00:25,775 --> 00:00:28,344
+Click upload, and check the result.
+
+11
+00:00:31,200 --> 00:00:34,001
+For downloads, tell the browser where to save,
+
+12
+00:00:34,001 --> 00:00:35,908
+with no prompt. Click the link.
+
+13
+00:00:35,908 --> 00:00:38,233
+Then poll the folder until the file is
+
+14
+00:00:38,233 --> 00:00:40,340
+there, and check what's inside.
+
+15
+00:00:43,200 --> 00:00:46,460
+The server set an HttpOnly session cookie.
+
+16
+00:00:46,460 --> 00:00:48,431
+JavaScript can't read it,
+
+17
+00:00:48,431 --> 00:00:50,072
+but WebDriver can.
+
+18
+00:00:50,292 --> 00:00:51,872
+Now a brand new browser.
+
+19
+00:00:51,872 --> 00:00:53,895
+Open a page on the same domain,
+
+20
+00:00:53,895 --> 00:00:55,286
+add the saved cookie,
+
+21
+00:00:55,286 --> 00:00:56,614
+and we're logged in,
+
+22
+00:00:56,614 --> 00:00:58,331
+without the login form.
+
+23
+00:01:01,200 --> 00:01:03,270
+Upload, download, and cookies.
+
+24
+00:01:03,270 --> 00:01:05,139
+Five tests, five passes.
+
+25
+00:01:07,800 --> 00:01:10,686
+A classic gotcha. Cookies belong to a domain.
+
+26
+00:01:10,686 --> 00:01:13,070
+Open a page on that domain before you
+
+27
+00:01:13,070 --> 00:01:14,273
+add the cookie.
+
+28
+00:01:16,800 --> 00:01:19,561
+Upload with sendKeys. Download with prefs,
+
+29
+00:01:19,561 --> 00:01:21,038
+and poll for the file.
+
+30
+00:01:21,038 --> 00:01:23,485
+And skip slow logins with cookies.
+
+31
+00:01:23,705 --> 00:01:25,978
+Try it yourself with this command.
+
+32
+00:01:25,978 --> 00:01:27,472
+The code is on GitHub,
+
+33
+00:01:27,472 --> 00:01:30,784
+and the interview questions are on grow.jobbit.me.
+
+34
+00:01:30,784 --> 00:01:32,932
+Links are in the description.

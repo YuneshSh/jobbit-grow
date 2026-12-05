@@ -1,0 +1,191 @@
+1
+00:00:00,400 --> 00:00:02,724
+Welcome back to the Playwright Automation series.
+
+2
+00:00:03,044 --> 00:00:05,274
+Fifteen features, one short video each.
+
+3
+00:00:05,594 --> 00:00:08,094
+You have seen them all. This is the bonus finale.
+
+4
+00:00:08,414 --> 00:00:11,506
+Running every test on every push, with GitHub Actions.
+
+5
+00:00:12,776 --> 00:00:15,111
+Tests only protect you if they actually run.
+
+6
+00:00:15,431 --> 00:00:17,782
+On every push, and on every pull request.
+
+7
+00:00:18,102 --> 00:00:19,395
+Running them by hand, on
+
+8
+00:00:19,395 --> 00:00:21,214
+your laptop, is easy to forget.
+
+9
+00:00:21,535 --> 00:00:24,769
+CI runs every test, on every change, automatically.
+
+10
+00:00:25,439 --> 00:00:29,072
+A workflow is a YAML file in .github/workflows.
+
+11
+00:00:29,392 --> 00:00:31,975
+It runs on push, on pull requests, or by hand.
+
+12
+00:00:32,295 --> 00:00:37,257
+npm ci, install browsers with --with-deps, then run the tests.
+
+13
+00:00:37,577 --> 00:00:40,826
+Sharding splits the suite across machines that run in parallel.
+
+14
+00:00:41,146 --> 00:00:42,943
+Each shard writes a blob report,
+
+15
+00:00:42,943 --> 00:00:44,697
+and a final job merges them.
+
+16
+00:00:45,017 --> 00:00:46,937
+Reports and traces are uploaded as
+
+17
+00:00:46,937 --> 00:00:49,655
+artifacts, so you can debug failures later.
+
+18
+00:00:50,325 --> 00:00:52,205
+Here is the syntax you will use most.
+
+19
+00:00:52,525 --> 00:00:54,922
+on: sets the triggers, push and pull_request.
+
+20
+00:00:55,242 --> 00:01:00,622
+npx playwright install --with-deps installs browsers and Linux libraries.
+
+21
+00:01:00,942 --> 00:01:04,240
+A matrix with --shard runs one job per shard.
+
+22
+00:01:04,560 --> 00:01:08,530
+merge-reports turns the blob reports into one HTML report.
+
+23
+00:01:08,850 --> 00:01:12,081
+And upload-artifact keeps the report, even when tests fail.
+
+24
+00:01:12,751 --> 00:01:15,329
+Here is our workflow, in playwright.yml.
+
+25
+00:01:15,649 --> 00:01:18,170
+The link to the GitHub repo is in the description.
+
+26
+00:01:21,340 --> 00:01:23,206
+Line 28 makes two copies of the
+
+27
+00:01:23,206 --> 00:01:25,552
+test job, shard one and shard two.
+
+28
+00:01:25,871 --> 00:01:29,782
+Line 45 installs the browsers and their system libraries.
+
+29
+00:01:30,102 --> 00:01:33,331
+Line 48 runs only this job's share of the tests.
+
+30
+00:01:33,651 --> 00:01:38,000
+Line 79 merges every shard into one HTML report.
+
+31
+00:01:38,670 --> 00:01:40,415
+You can try sharding on your own machine.
+
+32
+00:01:40,735 --> 00:01:48,979
+Type npx playwright test, two spec files, --project=chromium, then --shard=1/2.
+
+33
+00:01:49,299 --> 00:01:52,226
+Shard one of two ran eleven tests. All green.
+
+34
+00:01:53,896 --> 00:01:54,983
+Here is a real run of
+
+35
+00:01:54,983 --> 00:01:56,846
+this workflow, on a push to main.
+
+36
+00:01:57,166 --> 00:02:00,923
+Two shards ran side by side, then merge-reports combined them.
+
+37
+00:02:01,243 --> 00:02:02,842
+The run uploaded both blob
+
+38
+00:02:02,842 --> 00:02:05,489
+reports, and the merged HTML report.
+
+39
+00:02:05,809 --> 00:02:08,549
+Here is a merged report, built from two shards.
+
+40
+00:02:08,869 --> 00:02:11,237
+With CI set, retries turned a failure into
+
+41
+00:02:11,237 --> 00:02:13,692
+a flaky test, with a trace to debug it.
+
+42
+00:02:15,362 --> 00:02:16,154
+Quick recap.
+
+43
+00:02:16,474 --> 00:02:18,757
+Run tests on every push and pull request.
+
+44
+00:02:19,077 --> 00:02:21,381
+Install browsers with --with-deps.
+
+45
+00:02:21,701 --> 00:02:24,351
+Shard across machines, then merge the reports.
+
+46
+00:02:24,671 --> 00:02:27,204
+Upload the report and traces as artifacts.
+
+47
+00:02:27,524 --> 00:02:30,445
+CI=true turns on retries and forbidOnly.
+
+48
+00:02:30,765 --> 00:02:33,317
+That's how CI clicks. And that's the whole series.

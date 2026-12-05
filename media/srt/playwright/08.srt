@@ -1,0 +1,195 @@
+1
+00:00:00,400 --> 00:00:02,724
+Welcome back to the Playwright Automation series.
+
+2
+00:00:03,044 --> 00:00:05,274
+Fifteen features, one short video each.
+
+3
+00:00:05,594 --> 00:00:08,434
+Almost every app has a login. Today, we skip it.
+
+4
+00:00:08,754 --> 00:00:10,816
+This is video eight. Authentication.
+
+5
+00:00:12,086 --> 00:00:14,198
+Most of your tests need a logged in user.
+
+6
+00:00:14,518 --> 00:00:16,959
+Logging in through the form in every test is slow.
+
+7
+00:00:17,279 --> 00:00:19,027
+Two hundred tests means two hundred
+
+8
+00:00:19,027 --> 00:00:20,984
+logins, and more chances to fail.
+
+9
+00:00:21,304 --> 00:00:24,094
+Playwright lets you log in once, and reuse it everywhere.
+
+10
+00:00:24,764 --> 00:00:26,243
+A setup project runs first,
+
+11
+00:00:26,243 --> 00:00:27,850
+and logs in once per role.
+
+12
+00:00:28,170 --> 00:00:29,545
+Then it saves the cookies
+
+13
+00:00:29,545 --> 00:00:31,586
+and localStorage to a JSON file.
+
+14
+00:00:31,906 --> 00:00:33,712
+That file is called the storageState.
+
+15
+00:00:34,032 --> 00:00:36,573
+Every test that loads it starts already logged in.
+
+16
+00:00:36,893 --> 00:00:38,210
+You can keep one file per
+
+17
+00:00:38,210 --> 00:00:40,104
+role, like a user and an admin.
+
+18
+00:00:40,424 --> 00:00:41,879
+The setup can log in through
+
+19
+00:00:41,879 --> 00:00:44,166
+the UI, or faster, through the API.
+
+20
+00:00:44,836 --> 00:00:46,716
+Here is the syntax you will use most.
+
+21
+00:00:47,036 --> 00:00:49,914
+setup() defines the login step, in its own project.
+
+22
+00:00:50,234 --> 00:00:53,119
+context.storageState() saves the session to a file.
+
+23
+00:00:53,439 --> 00:00:56,891
+test.use() with storageState loads it for a group of tests.
+
+24
+00:00:57,211 --> 00:01:00,060
+dependencies in the config make setup run first.
+
+25
+00:01:00,380 --> 00:01:03,051
+browser.newContext() gives two roles in one
+
+26
+00:01:03,051 --> 00:01:05,771
+test, and addCookies() logs in by token.
+
+27
+00:01:06,441 --> 00:01:09,636
+Here is how we coded it, in auth.setup.ts.
+
+28
+00:01:09,956 --> 00:01:12,476
+The link to the GitHub repo is in the description.
+
+29
+00:01:15,646 --> 00:01:17,422
+Line 19 is a setup step.
+
+30
+00:01:17,422 --> 00:01:19,791
+It runs before the browser projects.
+
+31
+00:01:20,111 --> 00:01:22,989
+Line 23 logs in through the form, just once.
+
+32
+00:01:23,309 --> 00:01:26,467
+Line 26 waits until the login has really finished.
+
+33
+00:01:26,787 --> 00:01:29,631
+Line 28 saves the storageState to a file.
+
+34
+00:01:30,301 --> 00:01:32,738
+The setup project runs first, then the specs.
+
+35
+00:01:33,058 --> 00:01:38,595
+Type npx playwright test, then the spec path, then --project=chromium.
+
+36
+00:01:38,915 --> 00:01:40,517
+Nine tests. All green.
+
+37
+00:01:42,187 --> 00:01:44,738
+Logged out, the dashboard sends us back to login.
+
+38
+00:01:45,058 --> 00:01:47,224
+The setup logs in once, through the form.
+
+39
+00:01:47,544 --> 00:01:49,232
+Then it saves the session to a file.
+
+40
+00:01:49,552 --> 00:01:50,917
+A new test loads that file,
+
+41
+00:01:50,917 --> 00:01:52,698
+and goes straight to the dashboard.
+
+42
+00:01:53,018 --> 00:01:55,896
+Load the admin file, and the admin panel appears.
+
+43
+00:01:57,566 --> 00:01:58,357
+Quick recap.
+
+44
+00:01:58,677 --> 00:02:00,726
+Log in once, in a setup project.
+
+45
+00:02:01,046 --> 00:02:02,783
+Save the session with storageState.
+
+46
+00:02:03,103 --> 00:02:05,756
+Load it with test.use(), one file per role.
+
+47
+00:02:06,076 --> 00:02:08,828
+Make setup a dependency, so it always runs first.
+
+48
+00:02:09,148 --> 00:02:11,164
+And keep the .auth folder git-ignored.
+
+49
+00:02:11,484 --> 00:02:12,703
+That's how logins click.

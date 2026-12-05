@@ -1,0 +1,147 @@
+1
+00:00:00,700 --> 00:00:02,989
+Lesson 12. Selenium Grid.
+
+2
+00:00:03,209 --> 00:00:06,184
+Selenium with Java has 18 short lessons for
+
+3
+00:00:06,184 --> 00:00:08,548
+testers. This is lesson twelve.
+
+4
+00:00:08,768 --> 00:00:11,177
+Chrome and Firefox on different machines,
+
+5
+00:00:11,177 --> 00:00:12,409
+at the same time?
+
+6
+00:00:15,000 --> 00:00:17,772
+Need Firefox on Linux and Chrome on Windows,
+
+7
+00:00:17,772 --> 00:00:18,881
+at the same time?
+
+8
+00:00:18,881 --> 00:00:20,436
+That's Selenium Grid.
+
+9
+00:00:20,656 --> 00:00:22,997
+Your tests send commands to one URL.
+
+10
+00:00:22,997 --> 00:00:26,286
+The Grid's router and distributor send each session
+
+11
+00:00:26,286 --> 00:00:28,637
+to a node with the right browser.
+
+12
+00:00:31,200 --> 00:00:33,141
+One command starts a hub,
+
+13
+00:00:33,141 --> 00:00:35,680
+a Chrome node and a Firefox node.
+
+14
+00:00:35,680 --> 00:00:39,090
+Port 7900 lets you watch the browser live.
+
+15
+00:00:39,310 --> 00:00:42,906
+And host.docker.internal lets the browser reach the app
+
+16
+00:00:42,906 --> 00:00:44,198
+on your machine.
+
+17
+00:00:46,800 --> 00:00:48,271
+If a gridUrl is set,
+
+18
+00:00:48,271 --> 00:00:51,002
+the factory creates a RemoteWebDriver.
+
+19
+00:00:51,002 --> 00:00:53,664
+Same commands, sent over the network.
+
+20
+00:00:53,664 --> 00:00:56,386
+The options still pick the browser.
+
+21
+00:00:58,800 --> 00:01:01,923
+Inside Docker, localhost means the container,
+
+22
+00:01:01,923 --> 00:01:03,892
+so we pass the app host too.
+
+23
+00:01:03,892 --> 00:01:04,979
+The grid is up.
+
+24
+00:01:04,979 --> 00:01:07,627
+And the session runs on a remote node.
+
+25
+00:01:07,627 --> 00:01:09,524
+Four tests, four passes.
+
+26
+00:01:12,000 --> 00:01:14,121
+One detail catches people out.
+
+27
+00:01:14,121 --> 00:01:16,721
+On a Grid, the browser can't see your
+
+28
+00:01:16,721 --> 00:01:18,911
+files. Set a LocalFileDetector,
+
+29
+00:01:18,911 --> 00:01:22,327
+and Selenium sends the file to the node first.
+
+30
+00:01:25,200 --> 00:01:27,043
+One URL for every browser.
+
+31
+00:01:27,043 --> 00:01:29,705
+RemoteWebDriver with the same options.
+
+32
+00:01:29,705 --> 00:01:32,982
+And remember the Docker host and file detector.
+
+33
+00:01:32,982 --> 00:01:35,640
+Same test code, different machines.
+
+34
+00:01:35,860 --> 00:01:38,133
+Try it yourself with this command.
+
+35
+00:01:38,133 --> 00:01:39,626
+The code is on GitHub,
+
+36
+00:01:39,626 --> 00:01:42,939
+and the interview questions are on grow.jobbit.me.
+
+37
+00:01:42,939 --> 00:01:45,087
+Links are in the description.

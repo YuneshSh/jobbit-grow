@@ -1,0 +1,231 @@
+1
+00:00:00,700 --> 00:00:03,543
+Welcome back to SQL and database testing.
+
+2
+00:00:03,763 --> 00:00:05,484
+One lesson at a time.
+
+3
+00:00:05,484 --> 00:00:08,500
+This is lesson 05: data validation.
+
+4
+00:00:08,720 --> 00:00:10,822
+How do you verify a data migration?
+
+5
+00:00:10,822 --> 00:00:13,359
+Here is an answer you can actually run.
+
+6
+00:00:16,200 --> 00:00:18,808
+Five checks, from the cheapest to the most
+
+7
+00:00:18,808 --> 00:00:20,628
+thorough. Compare row counts.
+
+8
+00:00:20,628 --> 00:00:23,558
+Find missing and extra records, with EXCEPT.
+
+9
+00:00:23,778 --> 00:00:25,304
+Compare field by field,
+
+10
+00:00:25,304 --> 00:00:27,085
+joined on the business key.
+
+11
+00:00:27,085 --> 00:00:30,337
+Hash both sides, and compare two short strings.
+
+12
+00:00:30,557 --> 00:00:32,666
+And finally, check quality rules,
+
+13
+00:00:32,666 --> 00:00:34,727
+like no nulls and no orphans.
+
+14
+00:00:37,200 --> 00:00:39,687
+The old system has fifteen customer rows.
+
+15
+00:00:39,687 --> 00:00:41,309
+The new one has twelve.
+
+16
+00:00:41,529 --> 00:00:44,067
+Comparing raw counts would wrongly fail.
+
+17
+00:00:44,067 --> 00:00:46,729
+So apply the migration rules to the source
+
+18
+00:00:46,729 --> 00:00:48,538
+first. Twelve and twelve.
+
+19
+00:00:48,758 --> 00:00:50,478
+The rules drop the duplicates,
+
+20
+00:00:50,478 --> 00:00:52,398
+and the row with a null email.
+
+21
+00:00:55,200 --> 00:00:58,112
+Step two. Source EXCEPT target gives the records
+
+22
+00:00:58,112 --> 00:00:59,501
+that never arrived.
+
+23
+00:00:59,721 --> 00:01:01,736
+Zero rows. Nothing is missing.
+
+24
+00:01:01,736 --> 00:01:03,036
+Swap the two sides,
+
+25
+00:01:03,036 --> 00:01:05,122
+and you find the extra ones.
+
+26
+00:01:07,800 --> 00:01:10,869
+Step three compares every field on the business
+
+27
+00:01:10,869 --> 00:01:13,554
+key. Step four hashes both sides into one
+
+28
+00:01:13,554 --> 00:01:14,968
+short string each.
+
+29
+00:01:15,188 --> 00:01:16,933
+The two hashes are identical,
+
+30
+00:01:16,933 --> 00:01:19,226
+so every email and country matched.
+
+31
+00:01:21,600 --> 00:01:23,764
+Now break the target on purpose.
+
+32
+00:01:23,764 --> 00:01:26,323
+Change Eva's country, and delete Liam,
+
+33
+00:01:26,323 --> 00:01:29,015
+inside a transaction that rolls back.
+
+34
+00:01:29,235 --> 00:01:31,453
+Missing in target now finds Liam.
+
+35
+00:01:31,453 --> 00:01:33,215
+The field check finds Eva,
+
+36
+00:01:33,215 --> 00:01:35,503
+and the hashes no longer match.
+
+37
+00:01:35,723 --> 00:01:38,190
+A check that can never fail is worthless.
+
+38
+00:01:38,190 --> 00:01:39,741
+This proves yours can.
+
+39
+00:01:42,600 --> 00:01:44,055
+All the code is on GitHub.
+
+40
+00:01:44,055 --> 00:01:45,980
+The link is in the description.
+
+41
+00:01:46,200 --> 00:01:47,307
+Here is that test.
+
+42
+00:01:47,307 --> 00:01:50,481
+Break the data, then expect every check to notice.
+
+43
+00:01:50,701 --> 00:01:53,460
+The db fixture rolls back after each test,
+
+44
+00:01:53,460 --> 00:01:55,906
+so the real data is never touched.
+
+45
+00:01:58,800 --> 00:02:00,443
+Run the spec for this lesson.
+
+46
+00:02:00,663 --> 00:02:02,086
+The four migration checks,
+
+47
+00:02:02,086 --> 00:02:04,342
+the break test, and the quality rules.
+
+48
+00:02:04,562 --> 00:02:05,587
+All eight pass.
+
+49
+00:02:08,400 --> 00:02:09,394
+Let's recap.
+
+50
+00:02:09,614 --> 00:02:12,899
+Apply the migration rules before you compare counts.
+
+51
+00:02:13,119 --> 00:02:16,564
+EXCEPT both ways, then field by field, then checksums.
+
+52
+00:02:16,784 --> 00:02:18,345
+And break the data on purpose,
+
+53
+00:02:18,345 --> 00:02:19,855
+to prove the checks work.
+
+54
+00:02:20,075 --> 00:02:22,759
+Interview tip. How would you test a data
+
+55
+00:02:22,759 --> 00:02:25,247
+migration? Counts, missing and extra,
+
+56
+00:02:25,247 --> 00:02:27,015
+field by field, checksums,
+
+57
+00:02:27,015 --> 00:02:28,525
+then quality rules.
+
+58
+00:02:28,745 --> 00:02:31,586
+Next up: constraints and data integrity.

@@ -1,0 +1,207 @@
+1
+00:00:00,400 --> 00:00:02,724
+Welcome back to the Playwright Automation series.
+
+2
+00:00:03,044 --> 00:00:05,274
+Fifteen features, one short video each.
+
+3
+00:00:05,594 --> 00:00:06,868
+Not every test should run
+
+4
+00:00:06,868 --> 00:00:09,005
+every time. Today, we label them.
+
+5
+00:00:09,325 --> 00:00:11,907
+This is video ten. Tags and annotations.
+
+6
+00:00:13,177 --> 00:00:14,540
+Before a release, you want a
+
+7
+00:00:14,540 --> 00:00:16,455
+quick smoke run, not the whole suite.
+
+8
+00:00:16,775 --> 00:00:18,569
+Some tests are broken for a known
+
+9
+00:00:18,569 --> 00:00:20,889
+reason, or only matter on one browser.
+
+10
+00:00:21,209 --> 00:00:23,934
+Commenting them out hides them, and they get forgotten.
+
+11
+00:00:24,254 --> 00:00:25,708
+Playwright lets you tag tests,
+
+12
+00:00:25,708 --> 00:00:27,353
+and annotate how to treat them.
+
+13
+00:00:28,023 --> 00:00:30,883
+A tag is a label, like @smoke or @regression.
+
+14
+00:00:31,203 --> 00:00:32,670
+You run just that group with
+
+15
+00:00:32,670 --> 00:00:35,772
+--grep, or leave it out with --grep-invert.
+
+16
+00:00:36,092 --> 00:00:37,248
+A tag on a describe
+
+17
+00:00:37,248 --> 00:00:39,421
+block applies to every test inside.
+
+18
+00:00:39,741 --> 00:00:41,938
+Annotations change how a test is treated.
+
+19
+00:00:42,258 --> 00:00:44,210
+skip does not run it. fixme marks
+
+20
+00:00:44,210 --> 00:00:46,412
+it broken. fail expects it to fail.
+
+21
+00:00:46,732 --> 00:00:48,523
+And custom annotations, like a ticket
+
+22
+00:00:48,523 --> 00:00:50,158
+link, show up in the report.
+
+23
+00:00:50,828 --> 00:00:52,708
+Here is the syntax you will use most.
+
+24
+00:00:53,028 --> 00:00:54,325
+tag: in the test details
+
+25
+00:00:54,325 --> 00:00:55,865
+adds one tag, or a list.
+
+26
+00:00:56,185 --> 00:00:58,866
+--grep @smoke runs only the tagged tests.
+
+27
+00:00:59,186 --> 00:01:01,988
+test.skip() skips, always or on a condition.
+
+28
+00:01:02,308 --> 00:01:06,482
+test.fixme() marks a known bug, and test.fail() expects a failure.
+
+29
+00:01:06,802 --> 00:01:08,587
+annotation: adds your own notes, like
+
+30
+00:01:08,587 --> 00:01:10,001
+an issue link or an owner.
+
+31
+00:01:10,671 --> 00:01:15,001
+Here is how we coded it, in 10-tags-annotations.spec.ts.
+
+32
+00:01:15,321 --> 00:01:17,841
+The link to the GitHub repo is in the description.
+
+33
+00:01:21,011 --> 00:01:23,289
+Line 25 tags this test @smoke.
+
+34
+00:01:23,609 --> 00:01:26,375
+Line 30 gives two tags, @smoke and @cart.
+
+35
+00:01:26,695 --> 00:01:30,191
+Line 37 tags a whole describe block @regression.
+
+36
+00:01:30,511 --> 00:01:32,043
+So line 38 is a regression
+
+37
+00:01:32,043 --> 00:01:34,087
+test too, without its own tag.
+
+38
+00:01:34,757 --> 00:01:37,001
+Run the whole file to see every annotation.
+
+39
+00:01:37,321 --> 00:01:42,858
+Type npx playwright test, then the spec path, then --project=chromium.
+
+40
+00:01:43,178 --> 00:01:46,681
+Two skipped, and eleven passed, including the expected failure.
+
+41
+00:01:48,351 --> 00:01:51,747
+Here is the HTML report. Every test shows its tags.
+
+42
+00:01:52,067 --> 00:01:54,736
+Search @smoke, and only the two smoke tests remain.
+
+43
+00:01:55,056 --> 00:01:58,264
+@regression finds the describe tag, and the title tag.
+
+44
+00:01:58,584 --> 00:02:00,743
+The skip and the fixme are listed as skipped.
+
+45
+00:02:01,063 --> 00:02:03,925
+And the custom annotation shows the ticket and the owner.
+
+46
+00:02:05,595 --> 00:02:06,387
+Quick recap.
+
+47
+00:02:06,707 --> 00:02:09,642
+Tag tests with tag:, and run them with --grep.
+
+48
+00:02:09,962 --> 00:02:12,303
+Describe tags apply to every test inside.
+
+49
+00:02:12,623 --> 00:02:15,249
+Use skip and fixme, never commented out code.
+
+50
+00:02:15,569 --> 00:02:17,808
+test.fail() documents a known bug.
+
+51
+00:02:18,128 --> 00:02:21,451
+And forbidOnly stops test.only() from reaching CI.
+
+52
+00:02:21,771 --> 00:02:22,872
+That's how tags click.

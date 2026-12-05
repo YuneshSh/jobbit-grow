@@ -1,0 +1,203 @@
+1
+00:00:00,400 --> 00:00:02,724
+Welcome back to the Playwright Automation series.
+
+2
+00:00:03,044 --> 00:00:05,274
+Fifteen features, one short video each.
+
+3
+00:00:05,594 --> 00:00:07,685
+Last time, locators. Today, how
+
+4
+00:00:07,685 --> 00:00:09,504
+a test decides pass or fail.
+
+5
+00:00:09,824 --> 00:00:11,700
+This is video two. Assertions.
+
+6
+00:00:12,970 --> 00:00:15,383
+A test that never checks anything can never fail.
+
+7
+00:00:15,703 --> 00:00:18,005
+First it does something, then it checks the result.
+
+8
+00:00:18,325 --> 00:00:20,616
+Check too early, and your test turns flaky.
+
+9
+00:00:20,936 --> 00:00:22,406
+Playwright assertions wait for the
+
+10
+00:00:22,406 --> 00:00:23,912
+page, so you don't have to.
+
+11
+00:00:24,582 --> 00:00:26,026
+An assertion compares what the
+
+12
+00:00:26,026 --> 00:00:27,792
+page shows with what you expect.
+
+13
+00:00:28,112 --> 00:00:31,339
+Web-first assertions take a locator, and keep retrying.
+
+14
+00:00:31,659 --> 00:00:33,278
+They re-check the page until it
+
+15
+00:00:33,278 --> 00:00:35,239
+passes, or five seconds run out.
+
+16
+00:00:35,559 --> 00:00:38,983
+Generic assertions take a plain value, and check only once.
+
+17
+00:00:39,303 --> 00:00:40,498
+So never pull text out of
+
+18
+00:00:40,498 --> 00:00:42,141
+the page, and then compare it.
+
+19
+00:00:42,461 --> 00:00:44,215
+Let the assertion read the page for you.
+
+20
+00:00:44,885 --> 00:00:46,862
+Here are the assertions you will use most.
+
+21
+00:00:47,182 --> 00:00:49,964
+toBeVisible() and toHaveText() check what the user sees.
+
+22
+00:00:50,284 --> 00:00:52,490
+toHaveCount() checks how many elements match.
+
+23
+00:00:52,810 --> 00:00:56,417
+toHaveValue(), toBeEnabled() and toHaveURL() check the state.
+
+24
+00:00:56,737 --> 00:00:58,281
+Add .not to flip any check.
+
+25
+00:00:58,601 --> 00:01:00,696
+expect.soft() keeps going after a
+
+26
+00:01:00,696 --> 00:01:03,966
+failure, and expect.poll() retries any function.
+
+27
+00:01:04,636 --> 00:01:08,882
+Here is how we coded it, in 02-assertions.spec.ts.
+
+28
+00:01:09,202 --> 00:01:11,722
+The link to the GitHub repo is in the description.
+
+29
+00:01:14,892 --> 00:01:18,127
+Line 31 waits until the status message is visible.
+
+30
+00:01:18,447 --> 00:01:21,709
+Line 32 checks the text is exactly four products.
+
+31
+00:01:22,029 --> 00:01:25,523
+Line 37 checks there are exactly four product cards.
+
+32
+00:01:25,843 --> 00:01:29,064
+Line 42 checks the Sold out button is disabled.
+
+33
+00:01:29,734 --> 00:01:30,944
+To run just this spec,
+
+34
+00:01:30,944 --> 00:01:32,678
+open a terminal in the project.
+
+35
+00:01:32,998 --> 00:01:38,536
+Type npx playwright test, then the spec path, then --project=chromium.
+
+36
+00:01:38,856 --> 00:01:41,685
+Eleven tests. All green. Under five seconds.
+
+37
+00:01:43,355 --> 00:01:45,289
+Now watch the checks run in the demo app.
+
+38
+00:01:45,609 --> 00:01:47,312
+On the shop page, it checks the
+
+39
+00:01:47,312 --> 00:01:49,722
+title, the status text and the four cards.
+
+40
+00:01:50,042 --> 00:01:52,003
+The Sold out button must be disabled.
+
+41
+00:01:52,323 --> 00:01:53,751
+On the login page, it types
+
+42
+00:01:53,751 --> 00:01:55,616
+a username, and checks the value.
+
+43
+00:01:55,936 --> 00:01:57,495
+Then it clicks Load message, and
+
+44
+00:01:57,495 --> 00:01:59,663
+keeps checking until the message is visible.
+
+45
+00:02:01,333 --> 00:02:02,125
+Quick recap.
+
+46
+00:02:02,445 --> 00:02:04,438
+Always await web-first assertions.
+
+47
+00:02:04,758 --> 00:02:06,846
+They retry until they pass, or time out.
+
+48
+00:02:07,166 --> 00:02:09,206
+Never compare text you pulled out yourself.
+
+49
+00:02:09,526 --> 00:02:12,270
+Use expect.soft() to collect several failures.
+
+50
+00:02:12,590 --> 00:02:14,838
+And add .not to check that something is gone.
+
+51
+00:02:15,158 --> 00:02:16,453
+That's how assertions click.

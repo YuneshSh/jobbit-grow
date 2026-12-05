@@ -1,0 +1,239 @@
+1
+00:00:00,700 --> 00:00:03,543
+Welcome back to SQL and database testing.
+
+2
+00:00:03,763 --> 00:00:06,933
+Fifteen lessons, one skill at a time.
+
+3
+00:00:06,933 --> 00:00:08,518
+This is lesson 00:
+
+4
+00:00:08,518 --> 00:00:10,720
+SQL basics for testers.
+
+5
+00:00:10,940 --> 00:00:13,811
+A few basics answer most of the questions
+
+6
+00:00:13,811 --> 00:00:15,589
+a tester asks a database,
+
+7
+00:00:15,589 --> 00:00:17,020
+every single day.
+
+8
+00:00:19,800 --> 00:00:22,102
+Our practice shop has a few tables.
+
+9
+00:00:22,102 --> 00:00:24,149
+Customers, products and orders,
+
+10
+00:00:24,149 --> 00:00:26,075
+each one rows and columns.
+
+11
+00:00:26,295 --> 00:00:28,524
+A primary key identifies each row.
+
+12
+00:00:28,524 --> 00:00:31,017
+It is unique, and it is never null.
+
+13
+00:00:31,237 --> 00:00:33,276
+A foreign key points to a row in
+
+14
+00:00:33,276 --> 00:00:36,611
+another table, and the database refuses anything that
+
+15
+00:00:36,611 --> 00:00:37,800
+does not exist.
+
+16
+00:00:40,200 --> 00:00:41,728
+SELECT picks the columns.
+
+17
+00:00:41,728 --> 00:00:43,022
+FROM names the table.
+
+18
+00:00:43,022 --> 00:00:44,633
+WHERE filters the rows.
+
+19
+00:00:44,853 --> 00:00:46,024
+ORDER BY sorts them,
+
+20
+00:00:46,024 --> 00:00:48,232
+and LIMIT keeps only the first few.
+
+21
+00:00:48,452 --> 00:00:49,787
+And for missing values,
+
+22
+00:00:49,787 --> 00:00:50,732
+you ask IS NULL.
+
+23
+00:00:50,732 --> 00:00:52,377
+More on that in a moment.
+
+24
+00:00:55,200 --> 00:00:57,475
+Here is a real query from this lesson.
+
+25
+00:00:57,475 --> 00:00:59,716
+The three most expensive products.
+
+26
+00:00:59,936 --> 00:01:02,310
+Sort by price, highest first,
+
+27
+00:01:02,310 --> 00:01:05,632
+and keep three. The 27 inch monitor comes
+
+28
+00:01:05,632 --> 00:01:07,415
+out on top, at 299.
+
+29
+00:01:10,200 --> 00:01:11,600
+Now the classic trap.
+
+30
+00:01:11,600 --> 00:01:15,109
+Phone equals null, to find customers with no phone.
+
+31
+00:01:15,329 --> 00:01:16,602
+The answer is zero.
+
+32
+00:01:16,602 --> 00:01:18,766
+Not because everyone has a phone,
+
+33
+00:01:18,766 --> 00:01:20,802
+but because null means unknown,
+
+34
+00:01:20,802 --> 00:01:23,230
+and unknown never equals anything.
+
+35
+00:01:23,450 --> 00:01:25,298
+Ask with IS NULL instead,
+
+36
+00:01:25,298 --> 00:01:27,358
+and you find four customers.
+
+37
+00:01:27,358 --> 00:01:30,472
+COALESCE then shows a default, like n/a.
+
+38
+00:01:33,000 --> 00:01:34,455
+All the code is on GitHub.
+
+39
+00:01:34,455 --> 00:01:36,380
+The link is in the description.
+
+40
+00:01:36,600 --> 00:01:39,125
+Every query in the SQL file has a
+
+41
+00:01:39,125 --> 00:01:41,873
+name. This one is customers_from_lk.
+
+42
+00:01:41,873 --> 00:01:44,376
+Select, from, where, order by.
+
+43
+00:01:44,596 --> 00:01:46,904
+The test runs that query by its name,
+
+44
+00:01:46,904 --> 00:01:50,141
+then checks the exact rows against the seed data.
+
+45
+00:01:52,800 --> 00:01:54,443
+Run the spec for this lesson.
+
+46
+00:01:54,663 --> 00:01:57,724
+Eight tests, one for each idea in this video.
+
+47
+00:01:57,944 --> 00:02:00,841
+All eight pass. Each answer is proven against
+
+48
+00:02:00,841 --> 00:02:02,112
+a real database.
+
+49
+00:02:04,800 --> 00:02:05,794
+Let's recap.
+
+50
+00:02:06,014 --> 00:02:10,257
+SELECT, WHERE, ORDER BY and LIMIT answer most everyday questions.
+
+51
+00:02:10,477 --> 00:02:12,742
+Null means unknown. Use IS NULL,
+
+52
+00:02:12,742 --> 00:02:14,247
+never equals null.
+
+53
+00:02:14,466 --> 00:02:17,128
+SQL runs FROM and WHERE before SELECT.
+
+54
+00:02:17,128 --> 00:02:19,721
+That is why an alias from SELECT does
+
+55
+00:02:19,721 --> 00:02:21,217
+not work in WHERE.
+
+56
+00:02:21,437 --> 00:02:24,420
+Interview tip. What is the difference between a
+
+57
+00:02:24,420 --> 00:02:26,347
+primary key and a foreign key?
+
+58
+00:02:26,347 --> 00:02:28,833
+A primary key is unique and never null.
+
+59
+00:02:28,833 --> 00:02:31,892
+A foreign key enforces referential integrity.
+
+60
+00:02:32,112 --> 00:02:33,664
+Next up: joins.

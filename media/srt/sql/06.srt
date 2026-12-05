@@ -1,0 +1,211 @@
+1
+00:00:00,700 --> 00:00:03,543
+Welcome back to SQL and database testing.
+
+2
+00:00:03,763 --> 00:00:05,349
+One lesson at a time.
+
+3
+00:00:05,349 --> 00:00:06,719
+This is lesson 06:
+
+4
+00:00:06,719 --> 00:00:09,226
+constraints and data integrity.
+
+5
+00:00:09,446 --> 00:00:12,150
+Constraints are rules the database enforces,
+
+6
+00:00:12,150 --> 00:00:14,573
+no matter which app writes the data.
+
+7
+00:00:17,400 --> 00:00:19,833
+A primary key identifies every row.
+
+8
+00:00:19,833 --> 00:00:23,142
+A foreign key says the parent row must exist.
+
+9
+00:00:23,362 --> 00:00:26,749
+UNIQUE stops duplicates, and NOT NULL stops missing
+
+10
+00:00:26,749 --> 00:00:29,354
+values. And CHECK can enforce any rule,
+
+11
+00:00:29,354 --> 00:00:31,965
+like a price that is never negative.
+
+12
+00:00:34,800 --> 00:00:37,777
+The database lists its constraints in the catalog,
+
+13
+00:00:37,777 --> 00:00:39,845
+so a test can check they exist.
+
+14
+00:00:40,065 --> 00:00:42,082
+The products table has five.
+
+15
+00:00:42,082 --> 00:00:44,099
+Two checks, one foreign key,
+
+16
+00:00:44,099 --> 00:00:46,525
+a primary key and a unique SKU.
+
+17
+00:00:49,200 --> 00:00:50,222
+To test a rule,
+
+18
+00:00:50,222 --> 00:00:53,295
+break it, and expect the database to refuse.
+
+19
+00:00:53,515 --> 00:00:56,077
+A NULL email gives 23502.
+
+20
+00:00:56,077 --> 00:00:58,640
+A duplicate email, 23505.
+
+21
+00:00:58,640 --> 00:01:01,104
+A negative price, 23514.
+
+22
+00:01:01,104 --> 00:01:03,469
+And a missing customer,
+
+23
+00:01:03,469 --> 00:01:08,695
+or deleting one who still has orders, gives 23503.
+
+24
+00:01:08,915 --> 00:01:10,185
+Assert on the code,
+
+25
+00:01:10,185 --> 00:01:11,455
+not on the message.
+
+26
+00:01:11,455 --> 00:01:15,527
+Messages change between versions and languages. Codes don't.
+
+27
+00:01:18,000 --> 00:01:20,809
+A foreign key also decides what happens when
+
+28
+00:01:20,809 --> 00:01:22,245
+the parent is deleted.
+
+29
+00:01:22,245 --> 00:01:25,366
+Restrict refuses: you can't delete a customer who
+
+30
+00:01:25,366 --> 00:01:26,689
+still has orders.
+
+31
+00:01:26,909 --> 00:01:29,822
+Cascade deletes the order lines with the order.
+
+32
+00:01:29,822 --> 00:01:31,825
+And set null keeps the employee,
+
+33
+00:01:31,825 --> 00:01:33,663
+but clears the department.
+
+34
+00:01:36,600 --> 00:01:38,055
+All the code is on GitHub.
+
+35
+00:01:38,055 --> 00:01:39,980
+The link is in the description.
+
+36
+00:01:40,200 --> 00:01:42,700
+The test names each error code once.
+
+37
+00:01:42,700 --> 00:01:45,943
+db.error runs the statement inside a savepoint,
+
+38
+00:01:45,943 --> 00:01:48,308
+so the test can carry on after the
+
+39
+00:01:48,308 --> 00:01:50,606
+failure. Then it checks the code,
+
+40
+00:01:50,606 --> 00:01:52,563
+and the exact constraint.
+
+41
+00:01:55,200 --> 00:01:56,843
+Run the spec for this lesson.
+
+42
+00:01:57,063 --> 00:01:58,898
+Every rule broken on purpose,
+
+43
+00:01:58,898 --> 00:02:01,483
+plus one valid row that still goes in.
+
+44
+00:02:01,703 --> 00:02:02,821
+All ten pass.
+
+45
+00:02:05,400 --> 00:02:06,394
+Let's recap.
+
+46
+00:02:06,614 --> 00:02:09,567
+The app validates. The database guarantees.
+
+47
+00:02:09,786 --> 00:02:12,147
+Break the rule, and assert the error code.
+
+48
+00:02:12,367 --> 00:02:14,548
+Then prove a valid row still goes in,
+
+49
+00:02:14,548 --> 00:02:16,527
+so the rule is not too strict.
+
+50
+00:02:16,747 --> 00:02:19,422
+Interview tip. How do you test a constraint?
+
+51
+00:02:19,422 --> 00:02:21,740
+Break the rule, assert the error code,
+
+52
+00:02:21,740 --> 00:02:24,198
+then prove a valid row still goes in.
+
+53
+00:02:24,418 --> 00:02:26,813
+Next up: transactions and ACID.

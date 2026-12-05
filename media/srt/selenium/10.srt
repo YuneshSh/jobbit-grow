@@ -1,0 +1,135 @@
+1
+00:00:00,700 --> 00:00:03,406
+Lesson 10. Cross-browser and headless.
+
+2
+00:00:03,626 --> 00:00:06,640
+Selenium with Java has 18 short lessons for
+
+3
+00:00:06,640 --> 00:00:08,826
+testers. This is lesson ten.
+
+4
+00:00:09,046 --> 00:00:10,655
+Same test, any browser?
+
+5
+00:00:13,200 --> 00:00:14,557
+Same test, any browser.
+
+6
+00:00:14,557 --> 00:00:16,227
+With or without a window.
+
+7
+00:00:16,447 --> 00:00:19,208
+A factory turns a browser name into a
+
+8
+00:00:19,208 --> 00:00:21,752
+driver. Chrome gets ChromeOptions,
+
+9
+00:00:21,752 --> 00:00:25,821
+Firefox gets FirefoxOptions, and Edge gets EdgeOptions.
+
+10
+00:00:25,821 --> 00:00:28,273
+Headless is just one argument.
+
+11
+00:00:31,200 --> 00:00:34,655
+Change the browser from the command line with
+
+12
+00:00:34,655 --> 00:00:38,786
+-Dbrowser=firefox. Or run two test blocks in parallel,
+
+13
+00:00:38,786 --> 00:00:41,615
+one on Chrome, and one on Firefox.
+
+14
+00:00:44,400 --> 00:00:47,576
+Headless browsers start at 800 by 600 unless
+
+15
+00:00:47,576 --> 00:00:48,705
+you set a size.
+
+16
+00:00:48,705 --> 00:00:51,034
+Layouts change, and tests break.
+
+17
+00:00:51,034 --> 00:00:54,056
+That's why the factory always sets one.
+
+18
+00:00:54,276 --> 00:00:57,162
+Headless Chrome also announces itself in the user
+
+19
+00:00:57,162 --> 00:00:59,901
+agent, and some sites treat it differently.
+
+20
+00:01:02,400 --> 00:01:04,185
+Here it runs on Firefox.
+
+21
+00:01:04,185 --> 00:01:06,327
+Same code, different browser.
+
+22
+00:01:06,327 --> 00:01:08,312
+Five tests, five passes.
+
+23
+00:01:10,800 --> 00:01:12,575
+A real interview scenario.
+
+24
+00:01:12,575 --> 00:01:14,021
+Passes with a window,
+
+25
+00:01:14,021 --> 00:01:16,387
+fails headless? Check three things.
+
+26
+00:01:16,387 --> 00:01:19,545
+The window size, the user agent, and timing.
+
+27
+00:01:22,200 --> 00:01:24,197
+One factory for every browser.
+
+28
+00:01:24,197 --> 00:01:26,323
+Choose it from the command line.
+
+29
+00:01:26,323 --> 00:01:28,256
+And always set a window size.
+
+30
+00:01:28,256 --> 00:01:30,067
+One test, every browser.
+
+31
+00:01:30,287 --> 00:01:32,560
+Try it yourself with this command.
+
+32
+00:01:32,560 --> 00:01:34,054
+The code is on GitHub,
+
+33
+00:01:34,054 --> 00:01:37,366
+and the interview questions are on grow.jobbit.me.
+
+34
+00:01:37,366 --> 00:01:39,514
+Links are in the description.

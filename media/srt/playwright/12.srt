@@ -1,0 +1,203 @@
+1
+00:00:00,400 --> 00:00:02,724
+Welcome back to the Playwright Automation series.
+
+2
+00:00:03,044 --> 00:00:05,274
+Fifteen features, one short video each.
+
+3
+00:00:05,594 --> 00:00:08,394
+Tests will fail. Today, we find out why, fast.
+
+4
+00:00:08,714 --> 00:00:11,304
+This is video twelve. Debugging and traces.
+
+5
+00:00:12,573 --> 00:00:15,379
+A test fails on CI, and passes on your machine.
+
+6
+00:00:15,699 --> 00:00:17,083
+The log says a locator timed
+
+7
+00:00:17,083 --> 00:00:18,744
+out. That is all you get.
+
+8
+00:00:19,064 --> 00:00:20,791
+Rerunning it again and again, hoping
+
+9
+00:00:20,791 --> 00:00:22,442
+to see it fail, wastes hours.
+
+10
+00:00:22,762 --> 00:00:24,270
+Playwright records a trace, so
+
+11
+00:00:24,270 --> 00:00:26,215
+you can replay exactly what happened.
+
+12
+00:00:26,885 --> 00:00:27,828
+A trace is a zip
+
+13
+00:00:27,828 --> 00:00:29,929
+file, recorded while the test runs.
+
+14
+00:00:30,249 --> 00:00:31,678
+For every action, it keeps
+
+15
+00:00:31,678 --> 00:00:33,654
+a DOM snapshot, before and after.
+
+16
+00:00:33,974 --> 00:00:35,235
+It also keeps the network,
+
+17
+00:00:35,235 --> 00:00:36,978
+the console, and the source line.
+
+18
+00:00:37,298 --> 00:00:38,814
+Open it in the trace viewer, and
+
+19
+00:00:38,814 --> 00:00:40,547
+step through the test like a video.
+
+20
+00:00:40,867 --> 00:00:43,776
+You can also record screenshots and video of each test.
+
+21
+00:00:44,096 --> 00:00:49,328
+And while writing tests, use --ui mode, --debug, or page.pause().
+
+22
+00:00:49,998 --> 00:00:51,879
+Here is the syntax you will use most.
+
+23
+00:00:52,199 --> 00:00:55,936
+trace: 'on-first-retry' in the config records only when it matters.
+
+24
+00:00:56,256 --> 00:00:59,400
+npx playwright show-trace opens a trace.zip.
+
+25
+00:00:59,720 --> 00:01:02,311
+screenshot and video options capture failures.
+
+26
+00:01:02,631 --> 00:01:05,636
+testInfo.attach() adds any file to the report.
+
+27
+00:01:05,956 --> 00:01:10,831
+And --ui, --debug and page.pause() let you step through live.
+
+28
+00:01:11,501 --> 00:01:16,145
+Here is how we coded it, in 12-debugging-artifacts.spec.ts.
+
+29
+00:01:16,465 --> 00:01:18,985
+The link to the GitHub repo is in the description.
+
+30
+00:01:22,155 --> 00:01:23,685
+Line 30 turns trace, video
+
+31
+00:01:23,685 --> 00:01:25,709
+and screenshots on for this file.
+
+32
+00:01:26,029 --> 00:01:28,244
+Line 36 is the last action. Every
+
+33
+00:01:28,244 --> 00:01:30,362
+step before it is in the trace.
+
+34
+00:01:30,682 --> 00:01:33,153
+Line 44 takes a full page screenshot.
+
+35
+00:01:33,473 --> 00:01:36,764
+Line 47 takes a screenshot of just one element.
+
+36
+00:01:37,434 --> 00:01:39,936
+Run it, and the artifacts land in test-results.
+
+37
+00:01:40,256 --> 00:01:45,793
+Type npx playwright test, then the spec path, then --project=chromium.
+
+38
+00:01:46,113 --> 00:01:49,574
+Six tests, including setup. All green, with traces saved.
+
+39
+00:01:51,244 --> 00:01:53,882
+Here is the real trace, open in the trace viewer.
+
+40
+00:01:54,202 --> 00:01:56,701
+Click navigate, and you see the page at that moment.
+
+41
+00:01:57,021 --> 00:01:59,518
+The fill step has a before and an after snapshot.
+
+42
+00:01:59,838 --> 00:02:01,950
+The expect step shows its call details.
+
+43
+00:02:02,270 --> 00:02:03,608
+And the network and source tabs
+
+44
+00:02:03,608 --> 00:02:05,228
+show the requests, and the code.
+
+45
+00:02:06,898 --> 00:02:07,690
+Quick recap.
+
+46
+00:02:08,010 --> 00:02:10,283
+The trace viewer is your first debugging tool.
+
+47
+00:02:10,603 --> 00:02:14,141
+Use trace: 'on-first-retry' on CI, to keep runs fast.
+
+48
+00:02:14,461 --> 00:02:16,827
+Every action has before and after snapshots.
+
+49
+00:02:17,147 --> 00:02:19,360
+Attach screenshots and data to the report.
+
+50
+00:02:19,680 --> 00:02:22,204
+And use --ui mode while writing tests.
+
+51
+00:02:22,524 --> 00:02:23,726
+That's how traces click.

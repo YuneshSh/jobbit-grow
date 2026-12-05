@@ -1,0 +1,195 @@
+1
+00:00:00,400 --> 00:00:02,724
+Welcome back to the Playwright Automation series.
+
+2
+00:00:03,044 --> 00:00:05,274
+Fifteen features, one short video each.
+
+3
+00:00:05,594 --> 00:00:08,291
+Your tests check the text. Today, we check the look.
+
+4
+00:00:08,611 --> 00:00:10,866
+This is video thirteen. Visual testing.
+
+5
+00:00:12,136 --> 00:00:13,420
+A CSS change can move a
+
+6
+00:00:13,420 --> 00:00:15,466
+button, or turn it the wrong colour.
+
+7
+00:00:15,786 --> 00:00:19,109
+Every text assertion still passes, so nobody notices.
+
+8
+00:00:19,429 --> 00:00:20,891
+Checking every page by eye,
+
+9
+00:00:20,891 --> 00:00:23,023
+before every release, does not scale.
+
+10
+00:00:23,343 --> 00:00:26,249
+Playwright can compare screenshots, pixel by pixel.
+
+11
+00:00:26,919 --> 00:00:30,461
+The first run saves a screenshot as the baseline PNG.
+
+12
+00:00:30,781 --> 00:00:33,382
+You commit that baseline to git, next to your tests.
+
+13
+00:00:33,702 --> 00:00:34,923
+Every later run takes a
+
+14
+00:00:34,923 --> 00:00:37,197
+new screenshot, and compares the pixels.
+
+15
+00:00:37,517 --> 00:00:39,145
+Too many changed pixels, and the
+
+16
+00:00:39,145 --> 00:00:40,892
+test fails, with a diff image.
+
+17
+00:00:41,212 --> 00:00:42,943
+You can mask dynamic parts, like
+
+18
+00:00:42,943 --> 00:00:45,137
+a clock, and allow a small tolerance.
+
+19
+00:00:45,457 --> 00:00:50,125
+If the change was intended, update the baseline with --update-snapshots.
+
+20
+00:00:50,795 --> 00:00:52,675
+Here is the syntax you will use most.
+
+21
+00:00:52,995 --> 00:00:55,799
+toHaveScreenshot() compares a page or one element.
+
+22
+00:00:56,119 --> 00:00:58,025
+mask: paints over dynamic content.
+
+23
+00:00:58,345 --> 00:01:01,954
+maxDiffPixels and maxDiffPixelRatio set the tolerance.
+
+24
+00:01:02,274 --> 00:01:05,959
+--update-snapshots accepts the new look as the baseline.
+
+25
+00:01:06,279 --> 00:01:10,003
+And toMatchAriaSnapshot() compares the structure, not the pixels.
+
+26
+00:01:10,673 --> 00:01:16,203
+Here is how we coded it, in 13-visual-comparison.visual.spec.ts.
+
+27
+00:01:16,523 --> 00:01:19,044
+The link to the GitHub repo is in the description.
+
+28
+00:01:22,214 --> 00:01:25,930
+Line 29 compares the whole login page with its baseline.
+
+29
+00:01:26,250 --> 00:01:30,513
+Line 35 compares just one product card, allowing fifty pixels.
+
+30
+00:01:30,833 --> 00:01:34,605
+Line 43 masks the clock, because it changes every second.
+
+31
+00:01:34,925 --> 00:01:37,994
+Line 44 allows two percent of pixels to differ.
+
+32
+00:01:38,664 --> 00:01:40,050
+Run it in one browser, on
+
+33
+00:01:40,050 --> 00:01:42,333
+one OS, because fonts render differently.
+
+34
+00:01:42,653 --> 00:01:48,191
+Type npx playwright test, then the spec path, then --project=chromium.
+
+35
+00:01:48,511 --> 00:01:50,879
+Six tests, including setup. All green.
+
+36
+00:01:52,549 --> 00:01:55,863
+Now someone changes the CSS, and the same test fails.
+
+37
+00:01:56,183 --> 00:01:58,237
+More than twelve thousand pixels are different.
+
+38
+00:01:58,557 --> 00:02:01,203
+The diff image marks every changed pixel in red.
+
+39
+00:02:01,523 --> 00:02:03,147
+Here is the expected baseline,
+
+40
+00:02:03,147 --> 00:02:04,814
+and here is the actual run.
+
+41
+00:02:05,134 --> 00:02:06,563
+Side by side, the bug is
+
+42
+00:02:06,563 --> 00:02:09,161
+obvious. Fix it, or update the baseline.
+
+43
+00:02:10,831 --> 00:02:11,623
+Quick recap.
+
+44
+00:02:11,943 --> 00:02:14,917
+toHaveScreenshot() compares against a committed baseline.
+
+45
+00:02:15,237 --> 00:02:17,949
+Mask dynamic content, like dates and clocks.
+
+46
+00:02:18,269 --> 00:02:20,505
+Set a small tolerance with maxDiffPixels.
+
+47
+00:02:20,825 --> 00:02:23,134
+Make baselines on the same OS as CI.
+
+48
+00:02:23,454 --> 00:02:27,289
+And use --update-snapshots only for intended changes.
+
+49
+00:02:27,609 --> 00:02:29,000
+That's how visual tests click.

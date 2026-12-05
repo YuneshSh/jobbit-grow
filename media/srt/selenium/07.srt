@@ -1,0 +1,147 @@
+1
+00:00:00,700 --> 00:00:03,677
+Lesson 07. Alerts, frames and windows.
+
+2
+00:00:03,897 --> 00:00:06,910
+Selenium with Java has 18 short lessons for
+
+3
+00:00:06,910 --> 00:00:09,233
+testers. This is lesson seven.
+
+4
+00:00:09,453 --> 00:00:11,498
+How do you reach things outside the page?
+
+5
+00:00:14,400 --> 00:00:16,646
+Some things live outside the normal page.
+
+6
+00:00:16,646 --> 00:00:18,344
+You have to switch to them.
+
+7
+00:00:18,564 --> 00:00:20,427
+Wait for the alert to appear.
+
+8
+00:00:20,427 --> 00:00:22,352
+Read its text, then accept it,
+
+9
+00:00:22,352 --> 00:00:24,712
+or dismiss it. A prompt even lets you
+
+10
+00:00:24,712 --> 00:00:26,402
+type before you accept.
+
+11
+00:00:28,800 --> 00:00:31,167
+An iframe is a page inside the page.
+
+12
+00:00:31,167 --> 00:00:34,046
+Its elements are invisible until you switch.
+
+13
+00:00:34,046 --> 00:00:36,541
+Wait for the frame and switch into it.
+
+14
+00:00:36,541 --> 00:00:38,652
+Fill in the card number and pay.
+
+15
+00:00:38,652 --> 00:00:41,475
+Then switch back to the default content.
+
+16
+00:00:41,695 --> 00:00:43,871
+For nested frames, switch twice.
+
+17
+00:00:43,871 --> 00:00:46,115
+parentFrame goes up one level.
+
+18
+00:00:48,600 --> 00:00:50,051
+Every tab has a handle.
+
+19
+00:00:50,051 --> 00:00:51,804
+Save the original one first.
+
+20
+00:00:51,804 --> 00:00:54,283
+Click the link and wait for two windows.
+
+21
+00:00:54,283 --> 00:00:57,567
+Then switch to the handle that isn't the original.
+
+22
+00:00:57,787 --> 00:00:59,127
+Close only the new tab,
+
+23
+00:00:59,127 --> 00:01:00,779
+and switch back yourself.
+
+24
+00:01:03,600 --> 00:01:05,778
+Selenium 4 can open a new tab and
+
+25
+00:01:05,778 --> 00:01:07,444
+switch to it in one call.
+
+26
+00:01:07,444 --> 00:01:09,374
+Now there are two handles.
+
+27
+00:01:12,000 --> 00:01:13,814
+Alerts, frames and windows.
+
+28
+00:01:13,814 --> 00:01:15,763
+Eight tests, eight passes.
+
+29
+00:01:18,600 --> 00:01:20,825
+A tricky one. After you close a tab,
+
+30
+00:01:20,825 --> 00:01:23,110
+Selenium doesn't switch back for you.
+
+31
+00:01:23,110 --> 00:01:26,377
+Save the original handle and switch back yourself.
+
+32
+00:01:28,800 --> 00:01:30,370
+Switch to alerts, frames,
+
+33
+00:01:30,370 --> 00:01:33,347
+and windows. And always switch back yourself.
+
+34
+00:01:33,567 --> 00:01:35,840
+Try it yourself with this command.
+
+35
+00:01:35,840 --> 00:01:37,334
+The code is on GitHub,
+
+36
+00:01:37,334 --> 00:01:40,646
+and the interview questions are on grow.jobbit.me.
+
+37
+00:01:40,646 --> 00:01:42,794
+Links are in the description.

@@ -1,0 +1,187 @@
+1
+00:00:00,400 --> 00:00:02,724
+Welcome back to the Playwright Automation series.
+
+2
+00:00:03,044 --> 00:00:05,274
+Fifteen features, one short video each.
+
+3
+00:00:05,594 --> 00:00:07,132
+Your suite is growing. Today,
+
+4
+00:00:07,132 --> 00:00:08,561
+we make it fast and steady.
+
+5
+00:00:08,881 --> 00:00:11,663
+This is video nine. Parallelism and retries.
+
+6
+00:00:12,933 --> 00:00:15,613
+Three hundred tests, one after another, can take an hour.
+
+7
+00:00:15,933 --> 00:00:18,412
+And one flaky test can turn the whole build red.
+
+8
+00:00:18,732 --> 00:00:21,673
+Waiting longer, and rerunning by hand, does not scale.
+
+9
+00:00:21,993 --> 00:00:23,743
+Playwright runs tests in parallel
+
+10
+00:00:23,743 --> 00:00:25,987
+workers, and retries the flaky ones.
+
+11
+00:00:26,657 --> 00:00:29,478
+A worker is a separate process, with its own browser.
+
+12
+00:00:29,798 --> 00:00:31,987
+Files run in parallel by default.
+
+13
+00:00:31,987 --> 00:00:35,004
+fullyParallel: splits tests inside a file too.
+
+14
+00:00:35,324 --> 00:00:38,534
+Serial mode keeps dependent tests in order, in one worker.
+
+15
+00:00:38,854 --> 00:00:41,631
+Retries rerun a failed test, in a fresh worker.
+
+16
+00:00:41,951 --> 00:00:44,775
+Failed, then passed? Playwright reports it as flaky.
+
+17
+00:00:45,095 --> 00:00:47,968
+And sharding splits the suite across machines in CI.
+
+18
+00:00:48,638 --> 00:00:50,518
+Here is the syntax you will use most.
+
+19
+00:00:50,838 --> 00:00:53,954
+--workers=4 sets how many run at once.
+
+20
+00:00:54,274 --> 00:00:57,721
+fullyParallel: true runs tests inside a file in parallel.
+
+21
+00:00:58,041 --> 00:01:02,288
+test.describe.configure() sets the mode, or the retries, for a group.
+
+22
+00:01:02,608 --> 00:01:05,259
+retries: in the config, and testInfo.retry
+
+23
+00:01:05,259 --> 00:01:07,270
+tells you which attempt this is.
+
+24
+00:01:07,590 --> 00:01:13,040
+test.slow() triples the timeout, and --shard=1/4 runs one quarter.
+
+25
+00:01:13,710 --> 00:01:18,821
+Here is how we coded it, in 09-parallelism-retries.spec.ts.
+
+26
+00:01:19,141 --> 00:01:21,662
+The link to the GitHub repo is in the description.
+
+27
+00:01:24,832 --> 00:01:27,392
+Line 62 gives this group two retries.
+
+28
+00:01:27,712 --> 00:01:29,115
+Line 64 is a test that
+
+29
+00:01:29,115 --> 00:01:31,390
+fails on purpose, the first time.
+
+30
+00:01:31,710 --> 00:01:36,387
+Line 68 checks testInfo.retry. Zero fails, one passes.
+
+31
+00:01:36,707 --> 00:01:40,115
+Line 72 runs extra clean up, only on a retry.
+
+32
+00:01:40,785 --> 00:01:42,075
+Run it with four workers.
+
+33
+00:01:42,395 --> 00:01:47,579
+Type npx playwright test, then the spec path, then --workers=4.
+
+34
+00:01:47,899 --> 00:01:51,078
+One red attempt, then green. One flaky, ten passed.
+
+35
+00:01:52,748 --> 00:01:55,826
+Here is that real run, slowed down. Four workers start.
+
+36
+00:01:56,146 --> 00:01:58,583
+Four independent tests run at the same time.
+
+37
+00:01:58,903 --> 00:02:00,585
+The serial steps stay in order,
+
+38
+00:02:00,585 --> 00:02:02,855
+on one worker. The flaky test fails.
+
+39
+00:02:03,175 --> 00:02:05,851
+Its retry runs on a fresh worker, and passes.
+
+40
+00:02:06,171 --> 00:02:08,481
+And the slow test gets three times the timeout.
+
+41
+00:02:11,151 --> 00:02:11,942
+Quick recap.
+
+42
+00:02:12,262 --> 00:02:15,121
+Workers are separate processes, each with a browser.
+
+43
+00:02:15,441 --> 00:02:18,588
+fullyParallel: runs tests inside a file in parallel.
+
+44
+00:02:18,908 --> 00:02:22,409
+Keep tests independent. Use serial mode only when you must.
+
+45
+00:02:22,729 --> 00:02:25,308
+Retries catch flaky tests, but still fix them.
+
+46
+00:02:25,628 --> 00:02:27,940
+And shard the suite across machines in CI.
+
+47
+00:02:28,260 --> 00:02:29,740
+That's how parallel runs click.

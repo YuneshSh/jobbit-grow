@@ -1,0 +1,151 @@
+1
+00:00:00,700 --> 00:00:03,215
+Lesson 05. Page Object Model.
+
+2
+00:00:03,435 --> 00:00:06,458
+Selenium with Java has 18 short lessons for
+
+3
+00:00:06,458 --> 00:00:08,719
+testers. This is lesson five.
+
+4
+00:00:08,939 --> 00:00:11,935
+How many tests do you fix when one button changes?
+
+5
+00:00:14,400 --> 00:00:16,395
+When the login button changes,
+
+6
+00:00:16,395 --> 00:00:18,133
+how many tests do you fix?
+
+7
+00:00:18,133 --> 00:00:20,585
+With page objects, just one class.
+
+8
+00:00:20,805 --> 00:00:23,138
+Tests call methods like loginAs.
+
+9
+00:00:23,138 --> 00:00:26,036
+Each page object knows its own locators.
+
+10
+00:00:26,036 --> 00:00:28,922
+And only the pages talk to WebDriver.
+
+11
+00:00:31,800 --> 00:00:34,928
+Locators are private. No test ever sees them.
+
+12
+00:00:34,928 --> 00:00:37,784
+Methods are named after what a user does:
+
+13
+00:00:37,784 --> 00:00:40,436
+loginAs. And it returns the next page,
+
+14
+00:00:40,436 --> 00:00:42,540
+so tests read like a story.
+
+15
+00:00:45,000 --> 00:00:47,128
+The same idea with PageFactory.
+
+16
+00:00:47,128 --> 00:00:49,455
+Fields are annotated with @FindBy,
+
+17
+00:00:49,455 --> 00:00:51,383
+and initElements fills them.
+
+18
+00:00:51,383 --> 00:00:54,575
+They're found fresh every time you use them.
+
+19
+00:00:57,000 --> 00:00:59,204
+Now the test reads like a story.
+
+20
+00:00:59,204 --> 00:01:00,607
+Log in, go shopping,
+
+21
+00:01:00,607 --> 00:01:02,811
+add two products, open the cart,
+
+22
+00:01:02,811 --> 00:01:06,083
+and check out. Not a single locator in sight.
+
+23
+00:01:06,303 --> 00:01:08,027
+Assertions stay in the test.
+
+24
+00:01:08,027 --> 00:01:10,248
+Pages only report what they show.
+
+25
+00:01:12,600 --> 00:01:15,773
+Run the class. The whole shopping journey passes.
+
+26
+00:01:15,773 --> 00:01:17,433
+Six tests, six passes.
+
+27
+00:01:19,800 --> 00:01:21,909
+A favourite interview question.
+
+28
+00:01:21,909 --> 00:01:24,414
+The page object model is the pattern.
+
+29
+00:01:24,414 --> 00:01:26,721
+PageFactory is an optional helper,
+
+30
+00:01:26,721 --> 00:01:28,767
+and many teams now skip it.
+
+31
+00:01:31,200 --> 00:01:32,879
+Locators live in pages.
+
+32
+00:01:32,879 --> 00:01:35,118
+Methods say what the user does.
+
+33
+00:01:35,118 --> 00:01:37,427
+And assertions stay in the test.
+
+34
+00:01:37,427 --> 00:01:40,286
+Change the UI, change one page class.
+
+35
+00:01:40,506 --> 00:01:42,779
+Try it yourself with this command.
+
+36
+00:01:42,779 --> 00:01:44,273
+The code is on GitHub,
+
+37
+00:01:44,273 --> 00:01:47,585
+and the interview questions are on grow.jobbit.me.
+
+38
+00:01:47,585 --> 00:01:49,733
+Links are in the description.
