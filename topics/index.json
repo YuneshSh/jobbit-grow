@@ -29,6 +29,16 @@
       "icon": "Se",
       "short": "Selenium WebDriver with Java and TestNG, and a build-along test framework.",
       "logo": "selenium"
+    },
+    {
+      "id": "java",
+      "title": "Java for QEs",
+      "tagline": "Java for testers and quality engineers: the basics, the four OOP pillars explained with real test framework code, and collections, exceptions, generics, streams, JSON, threads and API testing, plus a build-along: create a mini test framework yourself.",
+      "level": "Beginner to interview-ready",
+      "status": "live",
+      "icon": "Jv",
+      "short": "Java for testers, OOP through test framework examples, and a build-along mini framework.",
+      "logo": "java"
     }
   ]
 }
