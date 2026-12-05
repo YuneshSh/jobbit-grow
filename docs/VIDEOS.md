@@ -1,0 +1,38 @@
+# Lesson videos: YouTube with an R2 backup
+
+Every lesson video plays inside the site, in a pop-up player.
+
+- **Before the YouTube publish time**, the site plays our own copy from Cloudflare R2 and shows a banner: *"Early access: this video premieres on YouTube on Mon, 14 Dec, 7:30 PM GMT+5:30."* (shown in each viewer's own time zone).
+- **After the publish time**, it plays the YouTube video. If YouTube can't play it (still private, removed, blocked in the viewer's network), it switches to the R2 copy and says so in a banner.
+- Under every video there is a **Subscribe** button for How It Clicks. It opens YouTube's own subscribe prompt; nothing is locked behind it.
+
+The videos themselves are never edited: every banner lives on the site.
+
+## The one file to edit: `topics/videos.json`
+
+```json
+"r2Base": "https://pub-xxxxxxxx.r2.dev",
+...
+"sql": {
+  "01": {"file": "01-joins.mp4", "youtube": "https://youtu.be/AbCdEfGhIjK", "live": "2026-12-14T19:30:00+05:30"},
+```
+
+- `r2Base`: the bucket's public address, no slash at the end. Set it once.
+- `file`: the mp4's name in the bucket. Already filled in for all 34 videos (16 SQL, 18 Selenium).
+- `youtube`: the YouTube link. Leave it empty until you have it; the R2 copy plays meanwhile with a "Coming to YouTube soon" banner.
+- `live`: the date and time the video goes public on YouTube, with `+05:30` for Colombo time.
+
+Playwright videos are already public, so they keep their links in `topics/playwright.json` and need no R2 copy.
+
+## One-time setup: the R2 bucket (free tier)
+
+All 34 videos are about 0.4 GB. R2's free tier gives 10 GB of storage and free downloads, so this costs nothing. Cloudflare may ask you to add a payment method before it turns R2 on; you are not charged within the free tier.
+
+1. Cloudflare dashboard → **R2 Object Storage** (left sidebar, under Storage & databases) → **Create bucket**.
+2. Name it `grow-videos`, leave the location on **Automatic**, click **Create bucket**.
+3. Open the bucket → **Settings** → **Public access**:
+   - **Recommended:** under **Custom Domains**, click **Add**, enter `videos.jobbit.me`, and confirm. Cloudflare adds the DNS record for you. Your `r2Base` is `https://videos.jobbit.me`.
+   - **Quick start:** under **Public Development URL** (r2.dev), click **Enable** and type `allow`. Copy the `https://pub-….r2.dev` address; that is your `r2Base`. Cloudflare limits how much traffic the r2.dev address can take, so switch to the custom domain before the site gets busy.
+4. Open the bucket's **Objects** tab → **Upload** → drag in every `.mp4` from `HowItClicks/SQL Series` and `HowItClicks/Selenium Series` (leave out `00-sample-style-preview.mp4`). Upload them straight into the bucket, not into a folder, and keep the file names as they are.
+5. Check one: open `r2Base` + `/01-joins.mp4` in a browser. It should play.
+6. Send the `r2Base` address, and it goes into `topics/videos.json`.
