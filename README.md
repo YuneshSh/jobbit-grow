@@ -102,6 +102,14 @@ Selenium lesson videos (YouTube link, R2 file, publish time) go in `topics/video
 python3 scripts/build-java-topic.py ../java-for-qe-class/README.md
 ```
 
+### Performance testing with k6 topic
+
+`topics/k6.json` is generated from [k6-performance-class](https://github.com/YuneshSh/k6-performance-class): lessons 00-15 with the README Q&A, plus the "Build it: a performance test suite with k6" section (b1-b10, text in `BUILD` in the script, code cut from the real repo files):
+
+```bash
+python3 scripts/build-k6-topic.py ../k6-performance-class/README.md
+```
+
 ## Study features
 
 - Light, sepia and dark themes plus calm reading palettes (soft sage, morning mist, muted lavender, dusk blue), all WCAG AA for text, and A−/A+ text size (remembered per browser)

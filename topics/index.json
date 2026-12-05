@@ -39,6 +39,16 @@
       "icon": "Jv",
       "short": "Java for testers, OOP through test framework examples, and a build-along mini framework.",
       "logo": "java"
+    },
+    {
+      "id": "k6",
+      "title": "Performance testing with k6",
+      "tagline": "Load, stress, spike and soak testing with k6 and TypeScript: thresholds, scenarios, p95 and p99, finding bottlenecks, live Grafana dashboards and CI, plus a build-along: create the whole performance test suite yourself.",
+      "level": "Beginner to interview-ready",
+      "status": "live",
+      "icon": "k6",
+      "short": "Load and performance testing with k6 and TypeScript, Grafana dashboards, and a build-along test suite.",
+      "logo": "k6"
     }
   ]
 }
