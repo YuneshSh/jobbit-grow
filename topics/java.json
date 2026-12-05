@@ -1,0 +1,2127 @@
+{
+  "id": "java",
+  "title": "Java for QEs",
+  "tagline": "Java for testers: the basics, OOP through test framework examples, and the Java you use in tests every day.",
+  "repo": "https://github.com/YuneshSh/java-for-qe-class",
+  "source": "https://github.com/YuneshSh/java-for-qe-class#interview-questions--answers",
+  "items": [
+    {
+      "id": "intro",
+      "section": "Java for QEs",
+      "title": "Why Java for QEs",
+      "summary": "Why testers need Java, JDK vs JRE vs JVM, the four pillars of OOP, and where each one shows up in a test framework. Clone the repo and run `mvn test`: no browser to install, every lesson runs in about two seconds.",
+      "code": [
+        {
+          "label": "java-for-qe-class repo",
+          "url": "https://github.com/YuneshSh/java-for-qe-class"
+        }
+      ],
+      "video": null,
+      "qa": [
+        {
+          "q": "Why should a tester learn Java?",
+          "a": [
+            "Most UI and API automation in companies is written in Java (Selenium, Appium, REST Assured, TestNG, Cucumber), and SDET interviews test Java and OOP as much as tools.",
+            "Knowing Java well lets you build and maintain a framework instead of only writing scripts, read the developers' code, and debug failures yourself."
+          ],
+          "id": "g-1"
+        },
+        {
+          "q": "What is the difference between JDK, JRE and JVM?",
+          "a": [
+            "The **JVM** runs compiled Java bytecode (`.class` files) and is what makes Java \"write once, run anywhere\".",
+            "The **JRE** is the JVM plus the standard libraries, enough to run programs.",
+            "The **JDK** is the JRE plus developer tools such as the compiler `javac`; you need the JDK to build and run tests."
+          ],
+          "id": "g-2"
+        },
+        {
+          "q": "Is Java pass-by-value or pass-by-reference?",
+          "a": [
+            "Always pass-by-value.",
+            "For objects, the value that is copied is the reference, so a method can change the object's contents (add to a list) but cannot make the caller's variable point at a different object.",
+            "Lesson 02 has a test for both cases."
+          ],
+          "id": "g-3"
+        },
+        {
+          "q": "What are the four pillars of OOP?",
+          "a": [
+            "Encapsulation (hide data, expose safe methods: page objects), inheritance (reuse a parent's code: BaseTest, BasePage), polymorphism (one interface, many implementations: `WebDriver driver = new ChromeDriver()`), and abstraction (show what, hide how: abstract BasePage, the `Browser` interface).",
+            "Lessons 05 to 08 cover one pillar each."
+          ],
+          "id": "g-4"
+        },
+        {
+          "q": "Where do you use OOP in your framework?",
+          "a": [
+            "Page objects with private locators and public actions (encapsulation); a BaseTest and a BasePage that every class extends (inheritance); `WebDriver` or our `Browser` interface so the same test runs on every browser, chosen by a DriverFactory (polymorphism and abstraction); config as a Singleton; test data with builders or records; utilities as static helper classes."
+          ],
+          "id": "g-5"
+        }
+      ]
+    },
+    {
+      "id": "00",
+      "section": "Java for QEs",
+      "title": "Setup and your first Java program",
+      "summary": "JDK, Maven and an IDE, what `public static void main` means, and why a TestNG test needs no main method: the runner finds `@Test` methods and calls them.",
+      "code": [
+        {
+          "label": "Lesson00SetupFirstProgramTest.java",
+          "url": "https://github.com/YuneshSh/java-for-qe-class/blob/main/src/test/java/lessons/Lesson00SetupFirstProgramTest.java"
+        },
+        {
+          "label": "HelloQa.java",
+          "url": "https://github.com/YuneshSh/java-for-qe-class/blob/main/src/main/java/basics/HelloQa.java"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "src/test/java/lessons/Lesson00SetupFirstProgramTest.java",
+          "lang": "java",
+          "code": "@Test\npublic void callAMethodAndCheckTheResult() {\n    String message = HelloQa.greeting(\"Shalika\");\n\n    // TestNG assertion: assertEquals(actual, expected)\n    assertEquals(message, \"Hello, Shalika! Welcome to Java for QEs.\");\n\n    // The same check with AssertJ: reads like a sentence, and chains\n    assertThat(message).startsWith(\"Hello\").contains(\"Shalika\").endsWith(\"QEs.\");\n}"
+        },
+        {
+          "file": "src/main/java/basics/HelloQa.java",
+          "lang": "java",
+          "code": " *   public static void main(String[] args)\n * Run it:  mvn -q compile exec:java -Dexec.mainClass=basics.HelloQa -Dexec.args=\"Shalika\"\n *\n * A test runner like TestNG does NOT need main(). It finds your @Test methods\n * and calls them for you.\n */\npublic class HelloQa {\n\n    public static void main(String[] args) {\n        String name = args.length > 0 ? args[0] : \"tester\";\n        System.out.println(greeting(name));\n    }"
+        }
+      ],
+      "qa": [
+        {
+          "q": "What does `public static void main(String[] args)` mean?",
+          "a": [
+            "`public` so the JVM can call it from outside the class, `static` so it can run without creating an object, `void` because it returns nothing, `main` is the name the JVM looks for, and `String[] args` holds command-line arguments."
+          ],
+          "id": "00-1"
+        },
+        {
+          "q": "Does a TestNG test need a main method?",
+          "a": [
+            "No.",
+            "TestNG (started by Maven Surefire or the IDE) finds classes and methods annotated with `@Test` and calls them using reflection.",
+            "Your test classes only need the annotations."
+          ],
+          "id": "00-2"
+        },
+        {
+          "q": "What is the difference between `src/main/java` and `src/test/java`?",
+          "a": [
+            "`src/main/java` holds code you ship or reuse (the framework, page objects, utilities).",
+            "`src/test/java` holds tests.",
+            "Test code can use main code, not the other way around, and test-scope dependencies (TestNG, AssertJ) are only on the test classpath."
+          ],
+          "id": "00-3"
+        },
+        {
+          "q": "What is an assertion?",
+          "a": [
+            "A check that makes the test fail when the actual value is not the expected one.",
+            "TestNG has `Assert.assertEquals(actual, expected)` (hard: stops the test) and `SoftAssert` (collects failures, reports them at `assertAll()`).",
+            "AssertJ adds fluent checks like `assertThat(list).containsExactly(...)`."
+          ],
+          "id": "00-4"
+        }
+      ]
+    },
+    {
+      "id": "01",
+      "section": "Java for QEs",
+      "title": "Variables, types and operators",
+      "summary": "The 8 primitives, wrappers and autoboxing, `==` vs `equals()`, the Integer cache trap, integer division, and why money is always `BigDecimal`.",
+      "code": [
+        {
+          "label": "Lesson01VariablesTypesOperatorsTest.java",
+          "url": "https://github.com/YuneshSh/java-for-qe-class/blob/main/src/test/java/lessons/Lesson01VariablesTypesOperatorsTest.java"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "src/test/java/lessons/Lesson01VariablesTypesOperatorsTest.java",
+          "lang": "java",
+          "code": "@Test\npublic void neverUseDoubleForMoney() {\n    double total = 0.1 + 0.2;\n    assertFalse(total == 0.3, \"0.1 + 0.2 is really 0.30000000000000004\");\n\n    // BigDecimal from a String is exact. Use it for prices and totals.\n    BigDecimal exact = new BigDecimal(\"0.1\").add(new BigDecimal(\"0.2\"));\n    assertEquals(exact, new BigDecimal(\"0.3\"));\n\n    // BigDecimal.equals also compares the scale: 2.50 is not equal to 2.5\n    assertFalse(new BigDecimal(\"2.50\").equals(new BigDecimal(\"2.5\")));\n    assertEquals(new BigDecimal(\"2.50\").compareTo(new BigDecimal(\"2.5\")), 0);   // compare values instead\n}"
+        }
+      ],
+      "qa": [
+        {
+          "q": "What are the primitive types in Java?",
+          "a": [
+            "Eight: `byte`, `short`, `int`, `long` (whole numbers), `float`, `double` (decimals), `char` (one character) and `boolean`.",
+            "They hold the value itself.",
+            "Everything else, including `String`, is a reference to an object."
+          ],
+          "id": "01-1"
+        },
+        {
+          "q": "What is the difference between `==` and `equals()`?",
+          "a": [
+            "`==` compares primitive values, or for objects whether two references point to the same object.",
+            "`equals()` compares content, if the class overrides it (String, Integer, records and collections do).",
+            "Always compare Strings and wrapper objects with `equals()`."
+          ],
+          "id": "01-2"
+        },
+        {
+          "q": "Why does `Integer a = 128, b = 128; a == b` return false?",
+          "a": [
+            "Autoboxing reuses cached `Integer` objects only from -128 to 127. 128 creates two different objects, so `==` is false while `equals()` is true.",
+            "It is a classic interview trap and a real bug in tests that compare counts."
+          ],
+          "id": "01-3"
+        },
+        {
+          "q": "Why not use `double` for prices?",
+          "a": [
+            "`double` is binary floating point and cannot represent most decimal fractions exactly (`0.1 + 0.2` is `0.30000000000000004`).",
+            "Use `BigDecimal` created from a String for money, and compare with `compareTo()` when the scale may differ (`2.50` vs `2.5`)."
+          ],
+          "id": "01-4"
+        },
+        {
+          "q": "What is autoboxing, and when does it throw?",
+          "a": [
+            "Automatic conversion between a primitive and its wrapper (`int` and `Integer`).",
+            "Unboxing a `null` wrapper, for example a missing value from a map assigned to an `int`, throws `NullPointerException`."
+          ],
+          "id": "01-5"
+        },
+        {
+          "q": "What does `var` do?",
+          "a": [
+            "Local variable type inference (Java 10+): the compiler works out the type from the right-hand side.",
+            "The variable is still strongly typed.",
+            "It only works for local variables with an initializer."
+          ],
+          "id": "01-6"
+        }
+      ]
+    },
+    {
+      "id": "02",
+      "section": "Java for QEs",
+      "title": "Control flow and methods",
+      "summary": "if/else and switch expressions for status codes, loops with break and continue, a simple retry loop, overloading, varargs, and pass-by-value.",
+      "code": [
+        {
+          "label": "Lesson02ControlFlowMethodsTest.java",
+          "url": "https://github.com/YuneshSh/java-for-qe-class/blob/main/src/test/java/lessons/Lesson02ControlFlowMethodsTest.java"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "src/test/java/lessons/Lesson02ControlFlowMethodsTest.java",
+          "lang": "java",
+          "code": "@Test\npublic void whileLoopRetriesAFlakyAction() {\n    // A fake action that fails twice, then works (like a slow service)\n    int[] calls = {0};\n    Supplier<Boolean> flakyAction = () -> ++calls[0] >= 3;\n\n    boolean ok = retry(flakyAction, 5);\n    assertTrue(ok);\n    assertEquals(calls[0], 3, \"stopped as soon as it worked\");\n}"
+        },
+        {
+          "file": "src/test/java/lessons/Lesson02ControlFlowMethodsTest.java",
+          "lang": "java",
+          "code": "static String statusName(int code) {\n    return switch (code) {                 // switch expression (Java 14+): no break, no fall-through\n        case 200 -> \"OK\";\n        case 201 -> \"Created\";\n        case 400 -> \"Bad Request\";\n        case 401, 403 -> code == 401 ? \"Unauthorized\" : \"Forbidden\";\n        case 404 -> \"Not Found\";\n        default -> \"Other\";\n    };\n}"
+        },
+        {
+          "file": "src/test/java/lessons/Lesson02ControlFlowMethodsTest.java",
+          "lang": "java",
+          "code": "static boolean retry(Supplier<Boolean> action, int maxAttempts) {\n    int attempt = 0;\n    while (attempt < maxAttempts) {\n        attempt++;\n        if (action.get()) {\n            return true;\n        }\n    }\n    return false;\n}"
+        }
+      ],
+      "qa": [
+        {
+          "q": "What is the difference between method overloading and overriding?",
+          "a": [
+            "Overloading: same method name, different parameter lists, in the same class, chosen at compile time (`loginAs(User)` and `loginAs(String, String)`).",
+            "Overriding: a subclass replaces a parent method with the same signature, chosen at runtime (`ChromeBrowser.name()`)."
+          ],
+          "id": "02-1"
+        },
+        {
+          "q": "What is the difference between `break` and `continue`?",
+          "a": [
+            "`break` leaves the loop completely.",
+            "`continue` skips the rest of the current iteration and goes on with the next one."
+          ],
+          "id": "02-2"
+        },
+        {
+          "q": "What is new in the switch expression?",
+          "a": [
+            "Since Java 14, `switch` can return a value with arrow labels (`case 404 -> \"Not Found\";`).",
+            "There is no fall-through, so no `break`, several labels can share a case (`case 401, 403 ->`), and for enums the compiler checks that every value is covered."
+          ],
+          "id": "02-3"
+        },
+        {
+          "q": "How would you write a simple retry for a flaky step?",
+          "a": [
+            "A loop with a maximum number of attempts that calls the action, returns on success, and after the last attempt fails clearly (lesson 02 and `framework.waits.Retry`).",
+            "Retry only known, external flakiness, and log every retry so real bugs are not hidden."
+          ],
+          "id": "02-4"
+        },
+        {
+          "q": "What are varargs?",
+          "a": [
+            "`String... words` lets a method take zero or more arguments; inside the method it is an array.",
+            "It must be the last parameter."
+          ],
+          "id": "02-5"
+        }
+      ]
+    },
+    {
+      "id": "03",
+      "section": "Java for QEs",
+      "title": "Strings and regex",
+      "summary": "Immutable Strings, everyday checks, StringBuilder, text blocks, and regular expressions to pull an order id out of a message or mask dynamic values.",
+      "code": [
+        {
+          "label": "Lesson03StringsRegexTest.java",
+          "url": "https://github.com/YuneshSh/java-for-qe-class/blob/main/src/test/java/lessons/Lesson03StringsRegexTest.java"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "src/test/java/lessons/Lesson03StringsRegexTest.java",
+          "lang": "java",
+          "code": "@Test\npublic void regexExtractsAnOrderId() {\n    String toast = \"Thank you! Your order ORD-2026-00042 has been placed.\";\n    Pattern orderId = Pattern.compile(\"ORD-(\\\\d{4})-(\\\\d{5})\");   // \\\\d = a digit, {5} = exactly 5\n    Matcher m = orderId.matcher(toast);\n\n    assertTrue(m.find());\n    assertEquals(m.group(), \"ORD-2026-00042\");    // whole match\n    assertEquals(m.group(1), \"2026\");              // first (group)\n    assertEquals(Integer.parseInt(m.group(2)), 42);\n}"
+        }
+      ],
+      "qa": [
+        {
+          "q": "Why are Strings immutable, and what does that mean for you?",
+          "a": [
+            "A String never changes after it is created; methods like `toUpperCase()` or `replace()` return a new String.",
+            "That makes Strings safe to share between threads and to use as map keys.",
+            "The common bug is calling `text.trim();` and ignoring the result."
+          ],
+          "id": "03-1"
+        },
+        {
+          "q": "String vs StringBuilder vs StringBuffer?",
+          "a": [
+            "`String` is immutable.",
+            "`StringBuilder` is a mutable buffer, best for building text in a loop.",
+            "`StringBuffer` is the old, synchronized (thread-safe, slower) version; in practice use `StringBuilder`."
+          ],
+          "id": "03-2"
+        },
+        {
+          "q": "What is the String pool?",
+          "a": [
+            "A JVM cache of String literals.",
+            "`\"abc\" == \"abc\"` is true because both literals point to the pooled object, but `new String(\"abc\")` creates a new object.",
+            "Another reason to always use `equals()`."
+          ],
+          "id": "03-3"
+        },
+        {
+          "q": "`matches()` vs `find()` in regex?",
+          "a": [
+            "`String.matches(regex)` and `Matcher.matches()` must match the whole string.",
+            "`Matcher.find()` looks for the pattern anywhere inside it and can be called again for the next match.",
+            "Use groups `( )` to extract parts, like the year in `ORD-2026-00042`."
+          ],
+          "id": "03-4"
+        },
+        {
+          "q": "How do you compare text that contains dynamic values?",
+          "a": [
+            "Mask the dynamic parts (ids, times, dates) with `replaceAll` before comparing, check with `contains` or a regex, or extract the value with a regex and assert it separately."
+          ],
+          "id": "03-5"
+        }
+      ]
+    },
+    {
+      "id": "04",
+      "section": "Java for QEs",
+      "title": "Classes and objects",
+      "summary": "Classes, objects, fields, constructors and constructor chaining, `this`, `static`, references, and a readable `toString()`.",
+      "code": [
+        {
+          "label": "Lesson04ClassesObjectsTest.java",
+          "url": "https://github.com/YuneshSh/java-for-qe-class/blob/main/src/test/java/lessons/Lesson04ClassesObjectsTest.java"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "src/test/java/lessons/Lesson04ClassesObjectsTest.java",
+          "lang": "java",
+          "code": "@Test\npublic void constructorChainingFillsDefaults() {\n    TestAccount account = new TestAccount(\"new_user\");\n    assertEquals(account.role, \"customer\");\n}"
+        },
+        {
+          "file": "src/test/java/lessons/Lesson04ClassesObjectsTest.java",
+          "lang": "java",
+          "code": "static class TestAccount {\n\n    static int created = 0;              // STATIC: one value shared by the whole class\n\n    final String username;               // INSTANCE fields: every object has its own\n    final String role;\n    boolean locked;\n\n    TestAccount(String username, String role) {   // constructor: runs on \"new\"\n        this.username = username;                  // \"this\" = the object being built\n        this.role = role;\n        created++;\n    }\n\n    TestAccount(String username) {\n        this(username, \"customer\");                // call the other constructor\n    }\n\n    boolean canLogin() {\n        return !locked;\n    }\n\n    void lock() {\n        locked = true;\n    }\n\n    static TestAccount admin() {                   // static factory method\n        return new TestAccount(\"admin\", \"admin\");\n    }\n\n    @Override\n    public String toString() {\n        return username + \" (\" + role + (locked ? \", locked\" : \"\") + \")\";\n    }\n}"
+        }
+      ],
+      "qa": [
+        {
+          "q": "What is the difference between a class and an object?",
+          "a": [
+            "A class is the blueprint: fields and methods.",
+            "An object is an instance created from it with `new`, with its own copy of the instance fields.",
+            "`LoginPage` is a class; `new LoginPage(browser)` is an object."
+          ],
+          "id": "04-1"
+        },
+        {
+          "q": "What is a constructor? Can it be overloaded?",
+          "a": [
+            "A special method with the class's name and no return type that runs when an object is created, to set its starting state.",
+            "Yes, a class can have several constructors with different parameters, and one can call another with `this(...)`.",
+            "If you write none, Java adds a no-argument default constructor."
+          ],
+          "id": "04-2"
+        },
+        {
+          "q": "What does `static` mean?",
+          "a": [
+            "It belongs to the class, not to an object.",
+            "A static field has one value shared by everything (a counter, a constant), and a static method can be called without an object (`Integer.parseInt`).",
+            "Static methods cannot use `this` or instance fields.",
+            "Shared static state is dangerous in parallel tests."
+          ],
+          "id": "04-3"
+        },
+        {
+          "q": "What does the `this` keyword do?",
+          "a": [
+            "It refers to the current object: to tell a field from a parameter with the same name (`this.username = username`), to call another constructor (`this(...)`), or to return the object for method chaining (`return this;`)."
+          ],
+          "id": "04-4"
+        },
+        {
+          "q": "What does `final` mean on a variable, a method and a class?",
+          "a": [
+            "A final variable cannot be reassigned (for an object, the reference is fixed but the object may still change).",
+            "A final method cannot be overridden.",
+            "A final class cannot be extended (`String`, our `Config`)."
+          ],
+          "id": "04-5"
+        }
+      ]
+    },
+    {
+      "id": "05",
+      "section": "Java for QEs",
+      "title": "OOP: Encapsulation",
+      "summary": "Hide the details, expose a safe API: page objects with private locators and business actions, read-only config, immutable test data and read-only copies.",
+      "code": [
+        {
+          "label": "Lesson05EncapsulationTest.java",
+          "url": "https://github.com/YuneshSh/java-for-qe-class/blob/main/src/test/java/lessons/Lesson05EncapsulationTest.java"
+        },
+        {
+          "label": "LoginPage.java",
+          "url": "https://github.com/YuneshSh/java-for-qe-class/blob/main/src/main/java/framework/pages/LoginPage.java"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "src/test/java/lessons/Lesson05EncapsulationTest.java",
+          "lang": "java",
+          "code": "@Test\npublic void testsTalkToActionsNotLocators() {\n    // No \"#username\" or \"#login\" in the test: the page object owns those details\n    ProductsPage products = new LoginPage(browser()).open().loginAs(User.standard());\n    assertEquals(products.heading(), \"Products\");\n}"
+        },
+        {
+          "file": "src/main/java/framework/pages/LoginPage.java",
+          "lang": "java",
+          "code": "public class LoginPage extends BasePage {\n\n    private static final String USERNAME = \"#username\";\n    private static final String PASSWORD = \"#password\";\n    private static final String LOGIN_BUTTON = \"#login\";\n    private static final String ERROR = \"#error\";"
+        },
+        {
+          "file": "src/main/java/framework/pages/LoginPage.java",
+          "lang": "java",
+          "code": "public ProductsPage loginAs(User user) {\n    submit(user.username(), user.password());\n    return new ProductsPage(browser).verifyLoaded();\n}"
+        }
+      ],
+      "qa": [
+        {
+          "q": "What is encapsulation?",
+          "a": [
+            "Bundling data with the methods that use it, and hiding the data behind access modifiers so it can only be changed in controlled ways.",
+            "Fields are `private`; the class exposes methods that validate and convert."
+          ],
+          "id": "05-1"
+        },
+        {
+          "q": "How does a page object use encapsulation?",
+          "a": [
+            "Locators and low-level steps are private.",
+            "Tests call business actions such as `loginAs(user)` or `addToCart(id)` and read typed values such as `prices()`.",
+            "When the UI changes, only the page object changes, not every test."
+          ],
+          "id": "05-2"
+        },
+        {
+          "q": "What are the access modifiers in Java?",
+          "a": [
+            "`private` (this class only), no modifier / package-private (same package), `protected` (same package plus subclasses), and `public` (everyone).",
+            "Start with the most restrictive one that works."
+          ],
+          "id": "05-3"
+        },
+        {
+          "q": "Should a page object contain assertions?",
+          "a": [
+            "Usually no.",
+            "Page objects describe the page and return state; tests decide what is correct.",
+            "Keeping assertions in tests makes page objects reusable for positive and negative cases.",
+            "A small exception is a check that the page loaded, like `verifyLoaded()`."
+          ],
+          "id": "05-4"
+        },
+        {
+          "q": "How do you make a class immutable?",
+          "a": [
+            "Make the class final, all fields `private final`, set them in the constructor, provide no setters, and return copies (or unmodifiable views) of mutable fields like lists.",
+            "A record does most of this for you."
+          ],
+          "id": "05-5"
+        }
+      ]
+    },
+    {
+      "id": "06",
+      "section": "Java for QEs",
+      "title": "OOP: Inheritance",
+      "summary": "A BaseTest that every test extends and a BasePage that every page extends: `extends`, `super`, `protected`, overriding and covariant return types.",
+      "code": [
+        {
+          "label": "Lesson06InheritanceTest.java",
+          "url": "https://github.com/YuneshSh/java-for-qe-class/blob/main/src/test/java/lessons/Lesson06InheritanceTest.java"
+        },
+        {
+          "label": "BaseTest.java",
+          "url": "https://github.com/YuneshSh/java-for-qe-class/blob/main/src/test/java/framework/BaseTest.java"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "src/test/java/lessons/Lesson06InheritanceTest.java",
+          "lang": "java",
+          "code": "@Test\npublic void childPageInheritsOpenAndHeading() {\n    SlowPage page = new SlowPage(browser());\n    page.open();                            // written once, in BasePage\n    assertEquals(page.heading(), \"Slow page\");\n    page.start();\n}"
+        },
+        {
+          "file": "src/test/java/framework/BaseTest.java",
+          "lang": "java",
+          "code": "public abstract class BaseTest {\n\n    @BeforeMethod(alwaysRun = true)\n    public void startBrowser() {\n        DriverManager.start(Config.get().browser());\n    }\n\n    @AfterMethod(alwaysRun = true)\n    public void quitBrowser() {\n        DriverManager.quit();       // runs even when the test failed\n    }\n\n    /** Short name used by every test: browser().click(...) */\n    protected Browser browser() {\n        return DriverManager.browser();\n    }\n}"
+        }
+      ],
+      "qa": [
+        {
+          "q": "What is inheritance? Give an example from your framework.",
+          "a": [
+            "A class (child) extends another (parent) and reuses its fields and methods, adding or overriding what is different.",
+            "Every test class extends `BaseTest`, which starts and quits the browser; every page extends `BasePage`, which holds the browser and common methods like `open()`."
+          ],
+          "id": "06-1"
+        },
+        {
+          "q": "Does Java support multiple inheritance?",
+          "a": [
+            "Not for classes: a class extends exactly one parent (to avoid the \"diamond problem\").",
+            "A class can implement many interfaces, which gives you multiple inheritance of type and default behaviour."
+          ],
+          "id": "06-2"
+        },
+        {
+          "q": "What does `super` do?",
+          "a": [
+            "`super(...)` calls the parent constructor and must be the first line of the child's constructor.",
+            "`super.method()` calls the parent's version of an overridden method, for example `LoginPage.open()` calling `super.open()` and then returning `this`."
+          ],
+          "id": "06-3"
+        },
+        {
+          "q": "What is a covariant return type?",
+          "a": [
+            "An overriding method may return a subtype of the parent method's return type.",
+            "`BasePage.open()` returns `BasePage`; `LoginPage.open()` returns `LoginPage`, so chained calls keep their type."
+          ],
+          "id": "06-4"
+        },
+        {
+          "q": "IS-A vs HAS-A?",
+          "a": [
+            "IS-A is inheritance (`LoginPage` is a `BasePage`).",
+            "HAS-A is composition (`ProductsPage` has a `HeaderComponent`).",
+            "Prefer HAS-A when classes only need to share some behaviour; deep inheritance trees of BasePage classes are hard to change."
+          ],
+          "id": "06-5"
+        },
+        {
+          "q": "Can you override a static or private method?",
+          "a": [
+            "No.",
+            "Private methods are not visible to subclasses.",
+            "A static method with the same signature in a subclass hides the parent's one; which runs depends on the variable's type, not the object, so it is not polymorphism."
+          ],
+          "id": "06-6"
+        }
+      ]
+    },
+    {
+      "id": "07",
+      "section": "Java for QEs",
+      "title": "OOP: Polymorphism",
+      "summary": "One `Browser` interface, Chrome, Firefox and Remote implementations, and a DriverFactory: the same test runs on every browser. Overloading vs overriding, upcasting and downcasting.",
+      "code": [
+        {
+          "label": "Lesson07PolymorphismTest.java",
+          "url": "https://github.com/YuneshSh/java-for-qe-class/blob/main/src/test/java/lessons/Lesson07PolymorphismTest.java"
+        },
+        {
+          "label": "DriverFactory.java",
+          "url": "https://github.com/YuneshSh/java-for-qe-class/blob/main/src/main/java/framework/browser/DriverFactory.java"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "src/test/java/lessons/Lesson07PolymorphismTest.java",
+          "lang": "java",
+          "code": "@Test(dataProvider = \"browsers\")\npublic void oneTestEveryBrowser(BrowserType type) {\n    // The variable's type is the INTERFACE. The object is whatever the factory built.\n    try (Browser browser = DriverFactory.create(type)) {\n        ProductsPage products = new LoginPage(browser).open().loginAs(User.standard());\n        assertEquals(products.heading(), \"Products\");\n        assertThat(browser.name()).startsWith(type.id());\n    }\n}"
+        },
+        {
+          "file": "src/main/java/framework/browser/DriverFactory.java",
+          "lang": "java",
+          "code": "public static Browser create(BrowserType type) {\n    return switch (type) {\n        case CHROME -> new ChromeBrowser(Config.get().headless());\n        case FIREFOX -> new FirefoxBrowser();\n        case REMOTE -> new RemoteBrowser(Config.get().gridUrl());\n    };\n}"
+        }
+      ],
+      "qa": [
+        {
+          "q": "What is polymorphism?",
+          "a": [
+            "One interface, many forms.",
+            "A variable of a parent or interface type can hold any subtype, and the method that runs is the one of the actual object.",
+            "`Browser b = DriverFactory.create(type)` can be Chrome, Firefox or Remote, and `b.name()` gives each one's own answer."
+          ],
+          "id": "07-1"
+        },
+        {
+          "q": "Explain `WebDriver driver = new ChromeDriver();`",
+          "a": [
+            "`WebDriver` is an interface; `ChromeDriver` is a class that implements it.",
+            "Declaring the variable as the interface (upcasting) means the rest of the code only uses `WebDriver` methods, so switching to `FirefoxDriver` or `RemoteWebDriver` changes one line, usually inside a driver factory."
+          ],
+          "id": "07-2"
+        },
+        {
+          "q": "Compile-time vs runtime polymorphism?",
+          "a": [
+            "Compile-time (static) polymorphism is overloading: the compiler picks the method from the argument types.",
+            "Runtime (dynamic) polymorphism is overriding: the JVM picks the method from the object's real class while the program runs."
+          ],
+          "id": "07-3"
+        },
+        {
+          "q": "What is upcasting and downcasting?",
+          "a": [
+            "Upcasting treats a child as its parent type (`Browser b = new ChromeBrowser()`), always safe and automatic.",
+            "Downcasting goes back to the child type (`(ChromeBrowser) b`) to use child-only methods; it compiles but throws `ClassCastException` if the object is something else, so check with `instanceof` first (pattern matching: `if (b instanceof ChromeBrowser chrome)`)."
+          ],
+          "id": "07-4"
+        },
+        {
+          "q": "How does polymorphism help cross-browser testing?",
+          "a": [
+            "Tests depend on the interface only.",
+            "A factory reads the browser from config and returns the right implementation, so the same test class runs on every browser without `if (chrome) ... else ...` code in the tests."
+          ],
+          "id": "07-5"
+        }
+      ]
+    },
+    {
+      "id": "08",
+      "section": "Java for QEs",
+      "title": "OOP: Abstraction and interfaces",
+      "summary": "Abstract classes (BasePage, FakeBrowser) vs interfaces (Browser, a reporter): default and static methods, constants, many interfaces on one class, and functional interfaces.",
+      "code": [
+        {
+          "label": "Lesson08AbstractionInterfacesTest.java",
+          "url": "https://github.com/YuneshSh/java-for-qe-class/blob/main/src/test/java/lessons/Lesson08AbstractionInterfacesTest.java"
+        },
+        {
+          "label": "BasePage.java",
+          "url": "https://github.com/YuneshSh/java-for-qe-class/blob/main/src/main/java/framework/pages/BasePage.java"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "src/test/java/lessons/Lesson08AbstractionInterfacesTest.java",
+          "lang": "java",
+          "code": "@Test\npublic void oneClassManyInterfaces() {\n    MemoryReporter reporter = new MemoryReporter();\n    TestReporter asReporter = reporter;\n    Screenshotter asCamera = reporter;\n    asReporter.log(\"login failed\");\n    asCamera.screenshot(\"login-failed\");\n    assertThat(reporter.lines).containsExactly(\"login failed\", \"screenshot target/screenshots/login-failed.png\");\n}"
+        },
+        {
+          "file": "src/main/java/framework/pages/BasePage.java",
+          "lang": "java",
+          "code": "public abstract class BasePage {\n\n    /** protected: subclasses use it, tests do not see it (encapsulation, lesson 05). */\n    protected final Browser browser;\n\n    protected BasePage(Browser browser) {\n        this.browser = browser;\n    }\n\n    /** The page's address, for example \"/login\". */\n    protected abstract String path();\n\n    /** How this page knows it is really on screen. */\n    public abstract boolean isLoaded();\n\n    /**\n     * TEMPLATE METHOD: the steps are fixed here, the details (path, isLoaded)\n     * come from the subclass. Returns \"this\" so calls can be chained.\n     */\n    public BasePage open() {\n        browser.open(path());\n        return verifyLoaded();\n    }"
+        }
+      ],
+      "qa": [
+        {
+          "q": "What is abstraction?",
+          "a": [
+            "Showing what an object does and hiding how it does it.",
+            "Tests call `browser.click(\"#login\")` without knowing how the browser finds and clicks the element.",
+            "In Java it is done with abstract classes and interfaces."
+          ],
+          "id": "08-1"
+        },
+        {
+          "q": "Abstract class vs interface?",
+          "a": [
+            "An abstract class can have state (fields), constructors, and both abstract and concrete methods; a class can extend only one.",
+            "An interface defines a contract; it has no instance state, can have default, static and private methods, and a class can implement many.",
+            "Use an abstract class for a family that shares code (`BasePage`), an interface for a capability (`WebDriver`, `TakesScreenshot`, `Browser`)."
+          ],
+          "id": "08-2"
+        },
+        {
+          "q": "Can you create an object of an abstract class?",
+          "a": [
+            "No, but you can create an object of a concrete subclass, including an anonymous one written in place.",
+            "An abstract class can still have a constructor, which subclasses call with `super(...)`."
+          ],
+          "id": "08-3"
+        },
+        {
+          "q": "What are default methods, and why were they added?",
+          "a": [
+            "Methods with a body inside an interface (Java 8+).",
+            "They let an interface gain new methods without breaking every class that implements it.",
+            "`Browser.isOn(path)` is one."
+          ],
+          "id": "08-4"
+        },
+        {
+          "q": "What is a functional interface?",
+          "a": [
+            "An interface with exactly one abstract method, such as `Runnable`, `Supplier<T>`, `Predicate<T>` or our `TestReporter`.",
+            "You can implement it with a lambda or a method reference.",
+            "`@FunctionalInterface` makes the compiler check it."
+          ],
+          "id": "08-5"
+        },
+        {
+          "q": "Give examples of interfaces in Selenium.",
+          "a": [
+            "`WebDriver`, `WebElement`, `SearchContext`, `TakesScreenshot`, `JavascriptExecutor`, `Alert` and `Wait<T>`.",
+            "`ChromeDriver` implements several of them, which is why you cast it to `TakesScreenshot` to take a screenshot."
+          ],
+          "id": "08-6"
+        }
+      ]
+    },
+    {
+      "id": "09",
+      "section": "Java for QEs",
+      "title": "Design patterns in test frameworks",
+      "summary": "Factory, Singleton, Builder, Page Object, fluent page methods, composition with page components, and the template method in BasePage.",
+      "code": [
+        {
+          "label": "Lesson09DesignPatternsTest.java",
+          "url": "https://github.com/YuneshSh/java-for-qe-class/blob/main/src/test/java/lessons/Lesson09DesignPatternsTest.java"
+        },
+        {
+          "label": "Customer.java",
+          "url": "https://github.com/YuneshSh/java-for-qe-class/blob/main/src/main/java/framework/data/Customer.java"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "src/test/java/lessons/Lesson09DesignPatternsTest.java",
+          "lang": "java",
+          "code": "@Test\npublic void fluentPageObjectsReadLikeATestCase() {\n    CartPage cart = new LoginPage(browser()).open()\n            .loginAs(User.standard())\n            .addToCart(1)\n            .addToCart(6)\n            .openCart();\n    assertThat(cart.items()).containsExactly(\"Backpack x1\", \"Water Bottle x1\");\n    assertEquals(cart.total(), new BigDecimal(\"42.49\"));\n    assertEquals(cart.checkout(), \"Thank you for your order!\");\n}"
+        },
+        {
+          "file": "src/main/java/framework/data/Customer.java",
+          "lang": "java",
+          "code": "public static final class Builder {\n    private String firstName = \"Test\";\n    private String lastName = \"User\";\n    private String email = \"test.user@example.com\";\n    private String postcode = \"10100\";\n    private String country = \"LK\";\n\n    private Builder() { }\n\n    public Builder firstName(String value) { this.firstName = value; return this; }\n    public Builder lastName(String value) { this.lastName = value; return this; }\n    public Builder email(String value) { this.email = value; return this; }\n    public Builder postcode(String value) { this.postcode = value; return this; }\n    public Builder country(String value) { this.country = value; return this; }\n\n    public Customer build() {\n        if (!email.contains(\"@\")) {\n            throw new IllegalStateException(\"Invalid email: \" + email);\n        }\n        return new Customer(this);\n    }\n}"
+        }
+      ],
+      "qa": [
+        {
+          "q": "Which design patterns have you used in automation?",
+          "a": [
+            "Page Object (and Page Component), Factory (DriverFactory), Singleton (config, report manager), Builder (test data), Strategy (for example different login or wait strategies), Template Method (BasePage.open, base test lifecycle), and Fluent Interface (page methods return the next page)."
+          ],
+          "id": "09-1"
+        },
+        {
+          "q": "How do you implement a Singleton, and is it thread-safe?",
+          "a": [
+            "A private constructor and a static method that returns the single instance.",
+            "The simplest thread-safe lazy version is the holder idiom: a private static nested class holding `static final INSTANCE = new Config()`, which the JVM initializes once on first use.",
+            "An enum with one constant also works."
+          ],
+          "id": "09-2"
+        },
+        {
+          "q": "Why not make WebDriver a Singleton?",
+          "a": [
+            "A single shared driver breaks parallel runs: every thread would use the same browser.",
+            "Use one driver per thread with `ThreadLocal` (lesson 16), or pass the driver to page objects."
+          ],
+          "id": "09-3"
+        },
+        {
+          "q": "What problem does the Builder pattern solve in test data?",
+          "a": [
+            "Objects with many fields, most of them optional.",
+            "Instead of long constructors where arguments are easily swapped, a builder names each value, supplies defaults, and validates in `build()`.",
+            "Tests set only the fields they care about."
+          ],
+          "id": "09-4"
+        },
+        {
+          "q": "What is \"composition over inheritance\"?",
+          "a": [
+            "Build classes from smaller parts (HAS-A) instead of deep parent chains (IS-A).",
+            "A header, a footer or a date picker is a component that many pages hold, rather than a base class that every page has to extend."
+          ],
+          "id": "09-5"
+        },
+        {
+          "q": "What is a fluent interface in a page object?",
+          "a": [
+            "Methods return a page object (this page, or the next one), so steps chain: `loginPage.open().loginAs(user).addToCart(1).openCart()`.",
+            "It reads like the test case and shows the navigation flow."
+          ],
+          "id": "09-6"
+        }
+      ]
+    },
+    {
+      "id": "10",
+      "section": "Java for QEs",
+      "title": "Collections",
+      "summary": "List, Set, Map and Deque for test data: sorted checks, duplicates, comparing UI and API lists in any order, `equals` and `hashCode`, and safe removal.",
+      "code": [
+        {
+          "label": "Lesson10CollectionsTest.java",
+          "url": "https://github.com/YuneshSh/java-for-qe-class/blob/main/src/test/java/lessons/Lesson10CollectionsTest.java"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "src/test/java/lessons/Lesson10CollectionsTest.java",
+          "lang": "java",
+          "code": "@Test\npublic void compareTwoListsIgnoringOrder() {\n    List<String> fromUi = List.of(\"Onesie\", \"Backpack\", \"Bike Light\");\n    List<String> fromApi = List.of(\"Backpack\", \"Bike Light\", \"Onesie\");\n\n    assertFalse(fromUi.equals(fromApi), \"List.equals cares about order\");\n    assertEquals(new HashSet<>(fromUi), new HashSet<>(fromApi));   // Set.equals does not\n    assertThat(fromUi).containsExactlyInAnyOrderElementsOf(fromApi);   // AssertJ, keeps duplicates in mind\n\n    Set<String> missing = new HashSet<>(fromApi);\n    missing.removeAll(Set.of(\"Backpack\"));\n    assertEquals(missing, Set.of(\"Bike Light\", \"Onesie\"));\n}"
+        },
+        {
+          "file": "src/test/java/lessons/Lesson10CollectionsTest.java",
+          "lang": "java",
+          "code": "static class Row {\n    final String name;\n    Row(String name) { this.name = name; }\n\n    @Override\n    public boolean equals(Object other) {\n        return other instanceof Row row && row.name.equals(name);\n    }\n\n    @Override\n    public int hashCode() {\n        return Objects.hash(name);       // equal objects MUST have equal hash codes\n    }\n}"
+        }
+      ],
+      "qa": [
+        {
+          "q": "What is the difference between List, Set and Map?",
+          "a": [
+            "`List` is ordered and allows duplicates (rows in a table).",
+            "`Set` has no duplicates (unique ids).",
+            "`Map` stores key-value pairs with unique keys (name to price).",
+            "`Queue`/`Deque` hold items to process in order."
+          ],
+          "id": "10-1"
+        },
+        {
+          "q": "ArrayList vs LinkedList?",
+          "a": [
+            "`ArrayList` is backed by an array: fast access by index, slower inserts in the middle.",
+            "`LinkedList` is a chain of nodes: fast inserts at the ends, slow access by index.",
+            "Use `ArrayList` by default."
+          ],
+          "id": "10-2"
+        },
+        {
+          "q": "HashMap vs LinkedHashMap vs TreeMap?",
+          "a": [
+            "`HashMap` has no guaranteed order and is the fastest.",
+            "`LinkedHashMap` keeps insertion order.",
+            "`TreeMap` keeps keys sorted.",
+            "Same idea for `HashSet`, `LinkedHashSet` and `TreeSet`."
+          ],
+          "id": "10-3"
+        },
+        {
+          "q": "Why must you override `hashCode()` when you override `equals()`?",
+          "a": [
+            "Hash-based collections first use `hashCode()` to find the bucket, then `equals()` inside it.",
+            "If two equal objects have different hash codes, a `HashSet` keeps both and a `HashMap` cannot find the key.",
+            "Equal objects must have equal hash codes; records generate both for you."
+          ],
+          "id": "10-4"
+        },
+        {
+          "q": "How do you compare two lists ignoring order?",
+          "a": [
+            "Compare them as sets if duplicates do not matter, sort copies of both and compare, or use AssertJ's `containsExactlyInAnyOrderElementsOf`, which also checks duplicate counts."
+          ],
+          "id": "10-5"
+        },
+        {
+          "q": "What is a ConcurrentModificationException?",
+          "a": [
+            "Thrown when a collection is changed structurally while it is being iterated with a for-each loop.",
+            "Use `removeIf`, an explicit `Iterator.remove()`, or collect the items to remove first."
+          ],
+          "id": "10-6"
+        },
+        {
+          "q": "How do you find duplicates in a list?",
+          "a": [
+            "Add each item to a `HashSet`; `add()` returns false when the item is already there.",
+            "With streams: group by the item and keep groups with a count above one."
+          ],
+          "id": "10-7"
+        }
+      ]
+    },
+    {
+      "id": "11",
+      "section": "Java for QEs",
+      "title": "Exceptions",
+      "summary": "Checked vs unchecked, try/catch/finally, try-with-resources, custom framework exceptions that name the problem, wrapping with a cause, and retries.",
+      "code": [
+        {
+          "label": "Lesson11ExceptionsTest.java",
+          "url": "https://github.com/YuneshSh/java-for-qe-class/blob/main/src/test/java/lessons/Lesson11ExceptionsTest.java"
+        },
+        {
+          "label": "ElementNotFoundException.java",
+          "url": "https://github.com/YuneshSh/java-for-qe-class/blob/main/src/main/java/framework/exceptions/ElementNotFoundException.java"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "src/test/java/lessons/Lesson11ExceptionsTest.java",
+          "lang": "java",
+          "code": "@Test\npublic void aMissingElementThrowsOurCustomException() {\n    // expectThrows = assertThrows that also hands you the exception to inspect\n    browser().open(\"/login\");\n    ElementNotFoundException e = expectThrows(ElementNotFoundException.class,\n            () -> browser().click(\"#does-not-exist\"));\n    assertEquals(e.locator(), \"#does-not-exist\");\n    assertThat(e).hasMessage(\"No element matches '#does-not-exist' on page /login\")\n            .isInstanceOf(FrameworkException.class)\n            .isInstanceOf(RuntimeException.class);     // unchecked\n}"
+        },
+        {
+          "file": "src/main/java/framework/exceptions/ElementNotFoundException.java",
+          "lang": "java",
+          "code": "public class ElementNotFoundException extends FrameworkException {\n\n    private final String locator;\n\n    public ElementNotFoundException(String locator, String page) {\n        super(\"No element matches '\" + locator + \"' on page \" + page);\n        this.locator = locator;\n    }\n\n    public String locator() {\n        return locator;\n    }\n}"
+        }
+      ],
+      "qa": [
+        {
+          "q": "Checked vs unchecked exceptions?",
+          "a": [
+            "Checked exceptions (subclasses of `Exception` but not `RuntimeException`, like `IOException`) must be caught or declared with `throws`; the compiler enforces it.",
+            "Unchecked exceptions (`RuntimeException` and subclasses, like `NullPointerException`, Selenium's `NoSuchElementException`) do not need to be.",
+            "`Error`s like `OutOfMemoryError` should not be caught."
+          ],
+          "id": "11-1"
+        },
+        {
+          "q": "What is the difference between `throw` and `throws`?",
+          "a": [
+            "`throw` actually throws an exception object: `throw new FrameworkException(\"...\")`.",
+            "`throws` in a method signature declares which checked exceptions the method may throw."
+          ],
+          "id": "11-2"
+        },
+        {
+          "q": "Does `finally` always run?",
+          "a": [
+            "Yes, whether the try block finishes normally, returns, or throws, except if the JVM exits (`System.exit`) or crashes.",
+            "Use it, or better try-with-resources, for cleanup like closing a browser or a file."
+          ],
+          "id": "11-3"
+        },
+        {
+          "q": "What is try-with-resources?",
+          "a": [
+            "`try (Resource r = ...) { }` closes the resource automatically at the end, even when an exception is thrown.",
+            "The resource must implement `AutoCloseable`; our `Browser` does."
+          ],
+          "id": "11-4"
+        },
+        {
+          "q": "Why create custom exceptions in a framework?",
+          "a": [
+            "To give failures a clear name and message in the report (`ElementNotFoundException: No element matches '#login' on page /cart`), to add context such as the locator, and to let callers catch framework errors as one type."
+          ],
+          "id": "11-5"
+        },
+        {
+          "q": "Common Selenium exceptions you have handled?",
+          "a": [
+            "`NoSuchElementException` (bad locator or not loaded yet), `StaleElementReferenceException` (the DOM was re-rendered: find the element again), `ElementClickInterceptedException` (something covers it), `TimeoutException` (wait condition never met), `NoAlertPresentException`, `WebDriverException`."
+          ],
+          "id": "11-6"
+        },
+        {
+          "q": "Is it OK to catch an exception and do nothing?",
+          "a": [
+            "No.",
+            "Swallowing exceptions hides real failures and makes tests pass when they should fail.",
+            "Either handle it (retry, fall back), or wrap it with the original as the cause and rethrow."
+          ],
+          "id": "11-7"
+        }
+      ]
+    },
+    {
+      "id": "12",
+      "section": "Java for QEs",
+      "title": "Generics",
+      "summary": "Generic classes and methods, a typed `ApiResponse<T>`, `<T extends BasePage>` for page navigation, wildcards and PECS, and type erasure.",
+      "code": [
+        {
+          "label": "Lesson12GenericsTest.java",
+          "url": "https://github.com/YuneshSh/java-for-qe-class/blob/main/src/test/java/lessons/Lesson12GenericsTest.java"
+        },
+        {
+          "label": "Pages.java",
+          "url": "https://github.com/YuneshSh/java-for-qe-class/blob/main/src/main/java/framework/pages/Pages.java"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "src/test/java/lessons/Lesson12GenericsTest.java",
+          "lang": "java",
+          "code": "@Test\npublic void boundedTypeReturnsTheRealPageType() {\n    Browser browser = new FirefoxBrowser();\n    // T is inferred as LoginPage, so loginExpectingError() is available without a cast\n    LoginPage login = Pages.open(browser, LoginPage::new);\n    assertEquals(login.loginExpectingError(\"x\", \"y\").error(), \"Username and password do not match\");\n}"
+        },
+        {
+          "file": "src/main/java/framework/pages/Pages.java",
+          "lang": "java",
+          "code": "public static <T extends BasePage> T open(Browser browser, Function<Browser, T> constructor) {\n    T page = constructor.apply(browser);\n    page.open();\n    return page;\n}"
+        }
+      ],
+      "qa": [
+        {
+          "q": "What are generics and why use them?",
+          "a": [
+            "Type parameters for classes and methods (`List<String>`, `ApiResponse<T>`).",
+            "The compiler checks types, so you need no casts and mistakes show up at compile time instead of as a `ClassCastException` during the run."
+          ],
+          "id": "12-1"
+        },
+        {
+          "q": "What does `<T extends BasePage>` mean?",
+          "a": [
+            "A bounded type parameter: T can be any type that is a `BasePage` or a subclass.",
+            "Inside the method you can call `BasePage` methods on T, and callers get back their exact type, for example `LoginPage`."
+          ],
+          "id": "12-2"
+        },
+        {
+          "q": "What is the difference between `List<? extends Number>` and `List<? super Integer>`?",
+          "a": [
+            "`? extends Number` accepts a list of Number or any subtype; you can read Numbers from it but not add (producer).",
+            "`? super Integer` accepts a list of Integer or any supertype; you can add Integers but reads give Object (consumer).",
+            "Remember PECS: Producer Extends, Consumer Super."
+          ],
+          "id": "12-3"
+        },
+        {
+          "q": "What is type erasure?",
+          "a": [
+            "Generic types are checked by the compiler and then removed, so at runtime `ArrayList<String>` and `ArrayList<Integer>` are the same class.",
+            "That is why Jackson needs `new TypeReference<List<Product>>() {}` to know the element type."
+          ],
+          "id": "12-4"
+        },
+        {
+          "q": "Where would you use generics in a test framework?",
+          "a": [
+            "A typed API response wrapper, a generic wait (`<T> T until(Supplier<T>, Predicate<T>)`), a generic page factory (`<T extends BasePage> T open(...)`), data providers and readers (`<T> T readJson(file, Class<T>)`)."
+          ],
+          "id": "12-5"
+        }
+      ]
+    },
+    {
+      "id": "13",
+      "section": "Java for QEs",
+      "title": "Lambdas, streams and Optional",
+      "summary": "filter, map, collect, groupingBy, matching, sorting with comparators, reduce, Optional instead of null, and a custom wait that takes a lambda.",
+      "code": [
+        {
+          "label": "Lesson13LambdasStreamsTest.java",
+          "url": "https://github.com/YuneshSh/java-for-qe-class/blob/main/src/test/java/lessons/Lesson13LambdasStreamsTest.java"
+        },
+        {
+          "label": "Wait.java",
+          "url": "https://github.com/YuneshSh/java-for-qe-class/blob/main/src/main/java/framework/waits/Wait.java"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "src/test/java/lessons/Lesson13LambdasStreamsTest.java",
+          "lang": "java",
+          "code": "@Test\npublic void filterMapCollect() {\n    List<String> cheapClothing = products.stream()\n            .filter(p -> p.category().equals(\"clothing\"))\n            .filter(p -> p.price().compareTo(new BigDecimal(\"20\")) < 0)\n            .map(Product::name)                       // method reference = p -> p.name()\n            .toList();\n    assertEquals(cheapClothing, List.of(\"Bolt T-Shirt\", \"Onesie\"));\n}"
+        },
+        {
+          "file": "src/main/java/framework/waits/Wait.java",
+          "lang": "java",
+          "code": "public static <T> T forValue(Supplier<T> supplier, Predicate<? super T> accept,\n                             String description, Duration timeout) {\n    Instant deadline = Instant.now().plus(timeout);\n    Duration poll = Config.get().pollInterval();\n    T last = null;\n    while (true) {\n        last = supplier.get();\n        if (accept.test(last)) {\n            return last;\n        }\n        if (Instant.now().isAfter(deadline)) {\n            throw new TimeoutException(\"Timed out after \" + timeout.toMillis() + \" ms waiting for \"\n                    + description + \" (last value: \" + last + \")\");\n        }\n        sleep(poll);\n    }\n}"
+        }
+      ],
+      "qa": [
+        {
+          "q": "What is a lambda expression?",
+          "a": [
+            "A short anonymous function: `(parameters) -> expression`.",
+            "It implements a functional interface, so you can pass behaviour as an argument, such as a condition to wait for: `() -> browser.isVisible(\"#result\")`."
+          ],
+          "id": "13-1"
+        },
+        {
+          "q": "What is a stream? Intermediate vs terminal operations?",
+          "a": [
+            "A pipeline that processes the items of a collection.",
+            "Intermediate operations (`filter`, `map`, `sorted`, `distinct`, `limit`) are lazy and return a new stream.",
+            "A terminal operation (`collect`, `toList`, `count`, `forEach`, `anyMatch`, `reduce`) runs the pipeline and produces a result.",
+            "A stream can be used once."
+          ],
+          "id": "13-2"
+        },
+        {
+          "q": "`map` vs `flatMap`?",
+          "a": [
+            "`map` turns each item into exactly one item (a product into its name).",
+            "`flatMap` turns each item into a stream and joins them into one (every order into its items)."
+          ],
+          "id": "13-3"
+        },
+        {
+          "q": "How do you check with streams that a list on the page is sorted?",
+          "a": [
+            "Collect the values (converted to numbers or dates), make a sorted copy with `stream().sorted().toList()`, and compare the two lists.",
+            "For descending order use `sorted(Comparator.reverseOrder())`."
+          ],
+          "id": "13-4"
+        },
+        {
+          "q": "What is Optional and how should you use it?",
+          "a": [
+            "A container that may or may not hold a value, returned instead of null (`findFirst()`, `max()`).",
+            "Use `map`, `orElse`, `orElseThrow` and `ifPresent`; avoid calling `get()` without checking.",
+            "Do not use it for fields or parameters."
+          ],
+          "id": "13-5"
+        },
+        {
+          "q": "What is a method reference?",
+          "a": [
+            "A shorter lambda that calls an existing method: `Product::name`, `String::toUpperCase`, `System.out::println`, `LoginPage::new`."
+          ],
+          "id": "13-6"
+        },
+        {
+          "q": "How does an explicit wait use lambdas?",
+          "a": [
+            "The wait calls a condition function again and again until it returns true or a value, or until the timeout.",
+            "Selenium's `wait.until(d -> d.findElement(...).isDisplayed())` and our `Wait.until(() -> ...)` work the same way."
+          ],
+          "id": "13-7"
+        }
+      ]
+    },
+    {
+      "id": "14",
+      "section": "Java for QEs",
+      "title": "Files, properties and JSON",
+      "summary": "Properties files on the classpath, CSV rows into a DataProvider, Jackson JSON into records and trees, writing to JSON, and java.nio files.",
+      "code": [
+        {
+          "label": "Lesson14FilesPropertiesJsonTest.java",
+          "url": "https://github.com/YuneshSh/java-for-qe-class/blob/main/src/test/java/lessons/Lesson14FilesPropertiesJsonTest.java"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "src/test/java/lessons/Lesson14FilesPropertiesJsonTest.java",
+          "lang": "java",
+          "code": "@Test(dataProvider = \"loginCases\")\npublic void dataDrivenLogin(String username, String password, String expected) {\n    try (Browser browser = DriverFactory.create()) {\n        LoginPage login = new LoginPage(browser).open().loginExpectingError(username, password);\n        if (expected.startsWith(\"/\")) {\n            assertEquals(browser.currentPath(), expected);\n        } else {\n            assertThat(login.error()).contains(expected);\n        }\n    }\n}"
+        },
+        {
+          "file": "src/test/java/lessons/Lesson14FilesPropertiesJsonTest.java",
+          "lang": "java",
+          "code": "@DataProvider\npublic Iterator<Object[]> loginCases() {\n    return TestData.csv(\"data/login-cases.csv\").stream()\n            .map(row -> new Object[] {row.get(\"username\"), row.get(\"password\"), row.get(\"expected\")})\n            .iterator();\n}"
+        }
+      ],
+      "qa": [
+        {
+          "q": "How do you read a properties file in Java?",
+          "a": [
+            "Create a `Properties` object and `load()` an `InputStream`, usually from the classpath with `getClassLoader().getResourceAsStream(\"config.properties\")`, inside try-with-resources.",
+            "Then `getProperty(key, default)`."
+          ],
+          "id": "14-1"
+        },
+        {
+          "q": "Why read test data from the classpath instead of a file path?",
+          "a": [
+            "Files in `src/main/resources` or `src/test/resources` are copied to the classpath by Maven, so they are found the same way on every machine and in CI.",
+            "Absolute paths like `C:/Users/...` only work on one laptop."
+          ],
+          "id": "14-2"
+        },
+        {
+          "q": "How do you convert JSON to a Java object?",
+          "a": [
+            "With Jackson's `ObjectMapper`: `mapper.readValue(json, Product.class)` for one object, `mapper.readValue(json, new TypeReference<List<Product>>(){})` for generic types.",
+            "Field names must match (or use `@JsonProperty`).",
+            "`readTree()` gives a `JsonNode` when you only need a few fields."
+          ],
+          "id": "14-3"
+        },
+        {
+          "q": "How would you run the same test with data from a CSV file?",
+          "a": [
+            "Read the rows into a list (each row a map or a record) and return them from a TestNG `@DataProvider` as `Object[][]` or an `Iterator<Object[]>`.",
+            "The test method takes the columns as parameters and runs once per row."
+          ],
+          "id": "14-4"
+        },
+        {
+          "q": "`Files.readAllLines` vs `Files.lines`?",
+          "a": [
+            "`readAllLines` loads the whole file into a `List<String>`, fine for small test data.",
+            "`Files.lines` returns a lazy stream for large files and must be closed (use try-with-resources)."
+          ],
+          "id": "14-5"
+        }
+      ]
+    },
+    {
+      "id": "15",
+      "section": "Java for QEs",
+      "title": "Enums, records and dates",
+      "summary": "Enums with data and behaviour, EnumMap, records with validation, java.time for dates and time zones, and a fixed Clock for repeatable date tests.",
+      "code": [
+        {
+          "label": "Lesson15EnumsRecordsDatesTest.java",
+          "url": "https://github.com/YuneshSh/java-for-qe-class/blob/main/src/test/java/lessons/Lesson15EnumsRecordsDatesTest.java"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "src/test/java/lessons/Lesson15EnumsRecordsDatesTest.java",
+          "lang": "java",
+          "code": "@Test\npublic void aFixedClockMakesDateTestsRepeatable() {\n    // Code that calls LocalDate.now() gives a different answer every day.\n    // Pass a Clock in, and the test can freeze time.\n    Clock frozen = Clock.fixed(Instant.parse(\"2026-12-31T23:59:00Z\"), ZoneId.of(\"UTC\"));\n    assertEquals(LocalDate.now(frozen), LocalDate.of(2026, 12, 31));\n    assertEquals(LocalDateTime.now(frozen).plusMinutes(2).getYear(), 2027);\n    assertTrue(isCardExpired(LocalDate.of(2026, 11, 30), frozen));\n    assertThat(isCardExpired(LocalDate.of(2027, 1, 31), frozen)).isFalse();\n}"
+        },
+        {
+          "file": "src/test/java/lessons/Lesson15EnumsRecordsDatesTest.java",
+          "lang": "java",
+          "code": "enum Environment {\n    DEV(\"https://dev.example.com\", false),\n    STAGING(\"https://staging.example.com\", false),\n    PROD(\"https://www.example.com\", true);\n\n    private final String url;\n    private final boolean readOnly;\n\n    Environment(String url, boolean readOnly) {\n        this.url = url;\n        this.readOnly = readOnly;\n    }\n\n    String url() { return url; }\n\n    boolean allowsTestData() {\n        return !readOnly;          // never create test data in production\n    }\n}"
+        }
+      ],
+      "qa": [
+        {
+          "q": "When do you use an enum in a framework?",
+          "a": [
+            "For a fixed set of values: browsers, environments, user roles, order statuses, test groups.",
+            "Typos fail at compile time, `switch` checks every case, and an enum can hold fields and methods (each environment knows its URL)."
+          ],
+          "id": "15-1"
+        },
+        {
+          "q": "What is a record?",
+          "a": [
+            "A concise immutable data class (Java 16+): `record User(String username, String password) {}` generates private final fields, a constructor, accessors, `equals`, `hashCode` and `toString`.",
+            "Ideal for test data, API request and response bodies, and expected values.",
+            "A compact constructor can validate."
+          ],
+          "id": "15-2"
+        },
+        {
+          "q": "Record vs Lombok `@Data` vs a normal class?",
+          "a": [
+            "A record is built in and immutable, with no setters.",
+            "Lombok generates mutable getters and setters through an annotation processor.",
+            "Use a normal class (or a builder) when you need mutability, inheritance or many optional fields."
+          ],
+          "id": "15-3"
+        },
+        {
+          "q": "Which date classes should you use?",
+          "a": [
+            "`java.time`: `LocalDate` for dates without time (date of birth, delivery date), `LocalDateTime` without a time zone, `ZonedDateTime` with one, `Instant` for machine timestamps in UTC (API fields), `Duration` and `Period` for amounts of time, and `DateTimeFormatter` to parse and format what the UI shows.",
+            "Avoid the old `Date` and `SimpleDateFormat`."
+          ],
+          "id": "15-4"
+        },
+        {
+          "q": "How do you test code that depends on the current date?",
+          "a": [
+            "Do not call `LocalDate.now()` directly inside the logic; pass in a `java.time.Clock`.",
+            "Production uses the system clock, and tests use `Clock.fixed(...)` so the result is the same every day."
+          ],
+          "id": "15-5"
+        }
+      ]
+    },
+    {
+      "id": "16",
+      "section": "Java for QEs",
+      "title": "Threads and parallel tests",
+      "summary": "One browser per thread with ThreadLocal, parallel data providers, invocationCount with threadPoolSize, atomic counters, concurrent maps and CompletableFuture.",
+      "code": [
+        {
+          "label": "Lesson16ThreadsParallelTest.java",
+          "url": "https://github.com/YuneshSh/java-for-qe-class/blob/main/src/test/java/lessons/Lesson16ThreadsParallelTest.java"
+        },
+        {
+          "label": "DriverManager.java",
+          "url": "https://github.com/YuneshSh/java-for-qe-class/blob/main/src/main/java/framework/browser/DriverManager.java"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "src/test/java/lessons/Lesson16ThreadsParallelTest.java",
+          "lang": "java",
+          "code": "@Test(dataProvider = \"users\")\npublic void parallelLoginsDoNotInterfere(User user) {\n    THREADS_USED.add(Thread.currentThread().getName());\n    DriverManager.start(BrowserType.CHROME);\n    try {\n        Browser browser = DriverManager.browser();\n        new LoginPage(browser).open().loginAs(user).addToCart(1);\n        // If browsers were shared, another thread's clicks would change this count\n        assertEquals(browser.textOf(\"#cart-count\"), \"1\");\n    } finally {\n        DriverManager.quit();\n    }\n}"
+        },
+        {
+          "file": "src/main/java/framework/browser/DriverManager.java",
+          "lang": "java",
+          "code": "private static final ThreadLocal<Browser> BROWSER = new ThreadLocal<>();\n\nprivate DriverManager() { }\n\npublic static void start(BrowserType type) {\n    BROWSER.set(DriverFactory.create(type));\n}\n\npublic static Browser browser() {\n    Browser browser = BROWSER.get();\n    if (browser == null) {\n        throw new IllegalStateException(\"No browser on thread \" + Thread.currentThread().getName()\n                + \". Call DriverManager.start() first.\");\n    }\n    return browser;\n}"
+        }
+      ],
+      "qa": [
+        {
+          "q": "How do you run tests in parallel safely?",
+          "a": [
+            "Give each thread its own driver with `ThreadLocal`, avoid shared mutable static fields, create unique test data per test, keep tests independent of order, and use thread-safe classes (`AtomicInteger`, `ConcurrentHashMap`) for any shared counters or reports."
+          ],
+          "id": "16-1"
+        },
+        {
+          "q": "What is ThreadLocal and why is it used for WebDriver?",
+          "a": [
+            "A variable where each thread sees its own value.",
+            "A `ThreadLocal<WebDriver>` lets TestNG run methods in parallel threads while every thread uses its own browser.",
+            "Always call `remove()` after quitting, because thread pools reuse threads."
+          ],
+          "id": "16-2"
+        },
+        {
+          "q": "What is a race condition?",
+          "a": [
+            "When the result depends on the timing of threads that share data, such as two threads doing `count++` at the same time and losing an update.",
+            "Fix it with synchronization, atomic classes, or by not sharing the data."
+          ],
+          "id": "16-3"
+        },
+        {
+          "q": "How does TestNG run tests in parallel?",
+          "a": [
+            "With `parallel=\"methods\" | \"classes\" | \"tests\"` and `thread-count` in testng.xml, `@DataProvider(parallel = true)`, or `@Test(invocationCount = n, threadPoolSize = m)`."
+          ],
+          "id": "16-4"
+        },
+        {
+          "q": "`synchronized` vs `AtomicInteger`?",
+          "a": [
+            "`synchronized` locks a block so one thread runs it at a time; it works for any code but can slow things down.",
+            "`AtomicInteger` uses lock-free CPU instructions for single variable updates like counters."
+          ],
+          "id": "16-5"
+        }
+      ]
+    },
+    {
+      "id": "17",
+      "section": "Java for QEs",
+      "title": "API testing with plain Java",
+      "summary": "java.net.http.HttpClient and Jackson: GET and POST, records as request and response bodies, negative cases, and checking that the API and the UI agree.",
+      "code": [
+        {
+          "label": "Lesson17ApiTestingTest.java",
+          "url": "https://github.com/YuneshSh/java-for-qe-class/blob/main/src/test/java/lessons/Lesson17ApiTestingTest.java"
+        },
+        {
+          "label": "ApiClient.java",
+          "url": "https://github.com/YuneshSh/java-for-qe-class/blob/main/src/main/java/framework/api/ApiClient.java"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "src/test/java/lessons/Lesson17ApiTestingTest.java",
+          "lang": "java",
+          "code": "@Test\npublic void postALoginRequest() {\n    ApiResponse<LoginResponse> response = api.post(\"/api/login\",\n            new LoginRequest(\"standard_user\", \"secret123\"), LoginResponse.class);\n    assertEquals(response.status(), 200);\n    assertEquals(response.body().username(), \"standard_user\");\n    assertThat(response.body().token()).matches(\"[0-9a-f-]{36}\");     // a UUID\n}"
+        },
+        {
+          "file": "src/main/java/framework/api/ApiClient.java",
+          "lang": "java",
+          "code": "private <T> ApiResponse<T> send(HttpRequest.Builder request, JavaType type) {\n    try {\n        HttpResponse<String> response = http.send(request.timeout(Duration.ofSeconds(10)).build(),\n                HttpResponse.BodyHandlers.ofString());\n        boolean ok = response.statusCode() >= 200 && response.statusCode() < 300;\n        // Only map a successful body to T. Error bodies ({\"error\": ...}) stay in rawBody.\n        T body = ok && !response.body().isEmpty() ? json.readValue(response.body(), type) : null;\n        return new ApiResponse<>(response.statusCode(), body, response.headers().map(), response.body());\n    } catch (IOException e) {\n        throw new FrameworkException(\"Request failed: \" + e.getMessage(), e);\n    } catch (InterruptedException e) {\n        Thread.currentThread().interrupt();\n        throw new FrameworkException(\"Request interrupted\", e);\n    }\n}"
+        }
+      ],
+      "qa": [
+        {
+          "q": "How do you send an HTTP request without extra libraries?",
+          "a": [
+            "With `java.net.http.HttpClient` (Java 11+): build an `HttpRequest` with the URI, method, headers and body, call `client.send(request, BodyHandlers.ofString())`, then read `statusCode()`, `headers()` and `body()`."
+          ],
+          "id": "17-1"
+        },
+        {
+          "q": "HttpClient vs REST Assured?",
+          "a": [
+            "HttpClient is built into Java and has no dependencies, but you write the JSON mapping and assertions yourself.",
+            "REST Assured is a testing library with a given/when/then DSL, built-in JSON and XML path assertions, logging and authentication helpers.",
+            "Many teams use REST Assured; knowing HttpClient helps you understand what it does."
+          ],
+          "id": "17-2"
+        },
+        {
+          "q": "What do you check in an API test?",
+          "a": [
+            "Status code, response body (fields, types, values), headers (content type), response time, and error cases: 400 for bad input, 401/403 for auth, 404 for missing resources.",
+            "Also check that the data matches the database or the UI where it matters."
+          ],
+          "id": "17-3"
+        },
+        {
+          "q": "Serialization vs deserialization?",
+          "a": [
+            "Serialization turns a Java object into JSON (or another format) for a request body.",
+            "Deserialization turns a JSON response into Java objects (records or POJOs) so you can assert on typed fields."
+          ],
+          "id": "17-4"
+        },
+        {
+          "q": "Why combine API and UI checks?",
+          "a": [
+            "Use the API to set up data quickly (create a user, an order) and the UI to test the user flow.",
+            "Comparing API data with what the UI shows catches display bugs.",
+            "Lesson 17's `apiAndUiAgree` does exactly that."
+          ],
+          "id": "17-5"
+        }
+      ]
+    },
+    {
+      "id": "18",
+      "section": "Java for QEs",
+      "title": "Bonus: Maven and CI",
+      "summary": "pom.xml, scopes and the lifecycle, Surefire and suites, `-D` properties, profiles and per-environment config, and a GitHub Actions workflow on two Java versions.",
+      "code": [
+        {
+          "label": "Lesson18MavenCiTest.java",
+          "url": "https://github.com/YuneshSh/java-for-qe-class/blob/main/src/test/java/lessons/Lesson18MavenCiTest.java"
+        },
+        {
+          "label": "java-tests.yml",
+          "url": "https://github.com/YuneshSh/java-for-qe-class/blob/main/.github/workflows/java-tests.yml"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "src/test/java/lessons/Lesson18MavenCiTest.java",
+          "lang": "java",
+          "code": "@Test(groups = \"smoke\")\npublic void eachEnvironmentOverridesOnlyWhatIsDifferent() {\n    Config staging = Config.forEnv(\"staging\");\n    assertEquals(staging.baseUrl(), \"https://staging.example.com\");\n    assertEquals(staging.timeout(), Duration.ofSeconds(5));\n    assertEquals(staging.browser(), Config.forEnv(\"local\").browser(), \"not in the staging file, so inherited\");\n}"
+        },
+        {
+          "file": ".github/workflows/java-tests.yml",
+          "lang": "yaml",
+          "code": "jobs:\n  test:\n    name: All lessons (Java ${{ matrix.java }})\n    runs-on: ubuntu-latest\n    timeout-minutes: 10\n    strategy:\n      fail-fast: false\n      matrix:\n        java: [21, 25]          # the same tests on two JDK versions\n    steps:\n      - uses: actions/checkout@v4\n\n      - uses: actions/setup-java@v4\n        with:\n          distribution: temurin\n          java-version: ${{ matrix.java }}\n          cache: maven            # reuse downloaded dependencies between runs\n\n      - name: Run every lesson\n        run: mvn -B test\n\n      - name: Smoke suite on staging config\n        run: mvn -B test -Dsuite=suites/smoke.xml -Pstaging"
+        }
+      ],
+      "qa": [
+        {
+          "q": "What is Maven, and what is in a pom.xml?",
+          "a": [
+            "A build tool that downloads dependencies, compiles, runs tests and packages the project in a standard folder layout.",
+            "The pom.xml holds the project coordinates (groupId, artifactId, version), dependencies with scopes, plugins (compiler, Surefire), properties and profiles."
+          ],
+          "id": "18-1"
+        },
+        {
+          "q": "What are the main Maven lifecycle phases?",
+          "a": [
+            "`validate`, `compile`, `test` (Surefire runs the unit tests), `package`, `verify`, `install` (copy to the local `~/.m2` repository) and `deploy`.",
+            "Running a phase runs every phase before it, so `mvn test` also compiles.",
+            "`mvn clean` deletes `target`."
+          ],
+          "id": "18-2"
+        },
+        {
+          "q": "What is the `test` scope?",
+          "a": [
+            "The dependency is only on the classpath when compiling and running tests (TestNG, AssertJ), and it is not packaged with the main code."
+          ],
+          "id": "18-3"
+        },
+        {
+          "q": "How do you pass parameters to tests from the command line?",
+          "a": [
+            "`mvn test -Dbrowser=firefox -Denv=staging` sets System properties that the config class reads.",
+            "Surefire's `systemPropertyVariables` can pass Maven properties through, and profiles (`-Pstaging`) switch groups of settings."
+          ],
+          "id": "18-4"
+        },
+        {
+          "q": "How do you run only some tests?",
+          "a": [
+            "`-Dtest=ClassName` or `-Dtest=ClassName#method` (wildcards allowed), TestNG groups in a suite file (`-Dsuite=suites/smoke.xml`), or `-Dgroups=smoke`."
+          ],
+          "id": "18-5"
+        },
+        {
+          "q": "What does your CI pipeline do?",
+          "a": [
+            "On every push and pull request: check out the code, set up Java with a Maven cache, run `mvn -B test`, and upload the TestNG reports as artifacts even when tests fail.",
+            "A matrix can run several Java versions or browsers; a smoke suite can run first for fast feedback."
+          ],
+          "id": "18-6"
+        }
+      ]
+    },
+    {
+      "id": "b1",
+      "section": "Build it: a mini test framework in Java",
+      "kind": "build",
+      "step": 1,
+      "title": "Create the Maven project",
+      "summary": "Start from an empty folder and a `pom.xml`. Maven downloads **TestNG**, **AssertJ** and **Jackson**, compiles the framework in `src/main/java` and the tests in `src/test/java`, and runs everything with `mvn test`.",
+      "steps": [
+        "Install Java 21 and Maven, then create `src/main/java`, `src/main/resources`, `src/test/java` and `src/test/resources`.",
+        "Set `maven.compiler.release` to 21 and keep library versions in `<properties>`.",
+        "Add `jackson-databind` with the default (compile) scope, because the framework uses it, and `testng` and `assertj-core` with `test` scope.",
+        "Add `maven-surefire-plugin` 3.5.x and point `suiteXmlFiles` at a `${suite}` property that defaults to `testng.xml`.",
+        "Run `mvn test` once: it downloads everything and reports zero tests."
+      ],
+      "code": [
+        {
+          "label": "pom.xml",
+          "url": "https://github.com/YuneshSh/java-for-qe-class/blob/main/pom.xml"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "pom.xml",
+          "lang": "xml",
+          "code": "<dependencies>\n  <!-- Jackson: JSON to Java objects and back (lessons 14 and 17).\n       Compile scope, because the framework in src/main uses it. -->\n  <dependency>\n    <groupId>com.fasterxml.jackson.core</groupId>\n    <artifactId>jackson-databind</artifactId>\n    <version>${jackson.version}</version>\n  </dependency>\n\n  <!-- TestNG: the test runner. Test scope = only on the classpath of src/test. -->\n  <dependency>\n    <groupId>org.testng</groupId>\n    <artifactId>testng</artifactId>\n    <version>${testng.version}</version>\n    <scope>test</scope>\n  </dependency>\n\n  <!-- AssertJ: fluent assertions, assertThat(list).contains(...) -->\n  <dependency>\n    <groupId>org.assertj</groupId>\n    <artifactId>assertj-core</artifactId>\n    <version>${assertj.version}</version>\n    <scope>test</scope>\n  </dependency>\n</dependencies>"
+        }
+      ],
+      "qa": [
+        {
+          "id": "b1-1",
+          "q": "Why does the framework code go in src/main/java and the tests in src/test/java?",
+          "a": [
+            "Main code is the reusable framework: pages, browser handling, config, data and API helpers.",
+            "Test code uses it.",
+            "Maven compiles them separately, test-scope libraries such as TestNG stay out of the main code, and another project could depend on the framework without pulling in your tests."
+          ]
+        },
+        {
+          "id": "b1-2",
+          "q": "What is a dependency scope?",
+          "a": [
+            "It says where a dependency is available.",
+            "Compile (the default) is everywhere, test is only for compiling and running tests, provided is supplied by the runtime, and runtime is needed only when the code runs.",
+            "Testing libraries belong in test scope."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b2",
+      "section": "Build it: a mini test framework in Java",
+      "kind": "build",
+      "step": 2,
+      "title": "Give the tests an app to test",
+      "summary": "The framework needs something stable to test. `DemoShop` holds products and users in memory, and `DemoApi` serves them as JSON with the JDK's built-in `HttpServer`. Tests start it on a free port, so they never depend on a website you do not control.",
+      "steps": [
+        "`DemoShop` holds two records, `Product` and `Account`, and the lists of products and users.",
+        "`loginError(username, password)` returns null for a good login, or the exact error message the page shows.",
+        "`DemoApi.start(0)` starts `GET /api/products`, `GET /api/products/{id}` and `POST /api/login` on any free port.",
+        "Run `mvn compile exec:java` to try the API yourself at http://localhost:3300/api/products."
+      ],
+      "code": [
+        {
+          "label": "DemoShop.java",
+          "url": "https://github.com/YuneshSh/java-for-qe-class/blob/main/src/main/java/demo/DemoShop.java"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "src/main/java/demo/DemoShop.java",
+          "lang": "java",
+          "code": "public static String loginError(String username, String password) {\n    Account account = ACCOUNTS.get(username);\n    if (account == null || !account.password().equals(password)) {\n        return BAD_LOGIN_MESSAGE;\n    }\n    if (account.locked()) {\n        return LOCKED_MESSAGE;\n    }\n    return null;\n}"
+        }
+      ],
+      "qa": [
+        {
+          "id": "b2-1",
+          "q": "Why use a local demo app instead of a public practice website?",
+          "a": [
+            "A public site can change, go down or show different data, so tests fail for reasons unrelated to your code.",
+            "A local app that the tests start themselves is fast, always the same, works offline and in CI, and you can plant the edge cases you want to test."
+          ]
+        },
+        {
+          "id": "b2-2",
+          "q": "Why start a test server on port 0?",
+          "a": [
+            "Port 0 asks the operating system for any free port.",
+            "Parallel runs and other programs never clash, and the test reads the real port back from the server to build its base URL."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b3",
+      "section": "Build it: a mini test framework in Java",
+      "kind": "build",
+      "step": 3,
+      "title": "Define a Browser interface",
+      "summary": "Tests should depend on **what** a browser can do, not **which** browser it is. The `Browser` interface is that contract, the same idea as Selenium's `WebDriver`. It extends `AutoCloseable`, so a browser works in try-with-resources.",
+      "steps": [
+        "List the actions tests need: `open`, `currentPath`, `heading`, `type`, `click`, `textOf`, `textsOf`, `isVisible`, `close`.",
+        "Override `close()` without `throws Exception`, so callers do not need a catch block.",
+        "Add a `default` method, `isOn(path)`, for a check every browser can share.",
+        "From now on, tests and page objects only ever use the type `Browser`."
+      ],
+      "code": [
+        {
+          "label": "Browser.java",
+          "url": "https://github.com/YuneshSh/java-for-qe-class/blob/main/src/main/java/framework/browser/Browser.java"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "src/main/java/framework/browser/Browser.java",
+          "lang": "java",
+          "code": "public interface Browser extends AutoCloseable {\n\n    /** \"chrome\", \"firefox\", \"remote:...\" */\n    String name();\n\n    void open(String path);\n\n    String currentPath();\n\n    /** The page heading (like a page title). */\n    String heading();\n\n    void type(String locator, String text);\n\n    void click(String locator);\n\n    String textOf(String locator);\n\n    /** Text of every element that matches, for example all product names. */\n    List<String> textsOf(String locator);\n\n    boolean isVisible(String locator);\n\n    @Override\n    void close();      // no \"throws Exception\": closing a browser never throws a checked exception\n\n    boolean isClosed();\n\n    /** A default method: an interface can ship code that implementations may override. */\n    default boolean isOn(String path) {\n        return currentPath().equals(path);\n    }\n}"
+        }
+      ],
+      "qa": [
+        {
+          "id": "b3-1",
+          "q": "Why code against an interface instead of a concrete class?",
+          "a": [
+            "The code works with any implementation, so you can swap Chrome for Firefox, a remote grid or a test double without touching the callers.",
+            "It also keeps dependencies small: callers see only the methods in the contract."
+          ]
+        },
+        {
+          "id": "b3-2",
+          "q": "Why does Browser extend AutoCloseable?",
+          "a": [
+            "So try-with-resources can close it automatically, even when the test throws.",
+            "It makes it hard to leak browser processes, which in a real framework means stuck Chrome instances on the CI machine."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b4",
+      "section": "Build it: a mini test framework in Java",
+      "kind": "build",
+      "step": 4,
+      "title": "One abstract browser, many real ones",
+      "summary": "`FakeBrowser` is an **abstract class** with all the shared logic: it shows the demo shop as pages and finds elements by locator. `ChromeBrowser`, `FirefoxBrowser` and `RemoteBrowser` extend it and only say who they are.",
+      "steps": [
+        "`FakeBrowser implements Browser` but leaves `name()` abstract, so it cannot be created on its own.",
+        "Its state (current page, inputs, cart) is `private`; only its methods can change it.",
+        "An unknown locator throws `ElementNotFoundException` with the locator and the page in the message.",
+        "Each subclass is a few lines: a constructor and `name()`. `RemoteBrowser` refuses an empty grid URL."
+      ],
+      "code": [
+        {
+          "label": "ChromeBrowser.java",
+          "url": "https://github.com/YuneshSh/java-for-qe-class/blob/main/src/main/java/framework/browser/ChromeBrowser.java"
+        },
+        {
+          "label": "RemoteBrowser.java",
+          "url": "https://github.com/YuneshSh/java-for-qe-class/blob/main/src/main/java/framework/browser/RemoteBrowser.java"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "src/main/java/framework/browser/ChromeBrowser.java",
+          "lang": "java",
+          "code": "public class ChromeBrowser extends FakeBrowser {\n\n    private final boolean headless;\n\n    public ChromeBrowser(boolean headless) {\n        this.headless = headless;\n    }\n\n    @Override\n    public String name() {\n        return headless ? \"chrome (headless)\" : \"chrome\";\n    }\n\n    public boolean isHeadless() {\n        return headless;\n    }\n}"
+        },
+        {
+          "file": "src/main/java/framework/browser/RemoteBrowser.java",
+          "lang": "java",
+          "code": "public class RemoteBrowser extends FakeBrowser {\n\n    private final String gridUrl;\n\n    public RemoteBrowser(String gridUrl) {\n        if (gridUrl == null || gridUrl.isBlank()) {\n            throw new IllegalArgumentException(\"A remote browser needs a grid URL\");\n        }\n        this.gridUrl = gridUrl;\n    }\n\n    @Override\n    public String name() {\n        return \"remote:\" + gridUrl;\n    }\n}"
+        }
+      ],
+      "qa": [
+        {
+          "id": "b4-1",
+          "q": "When do you choose an abstract class over an interface?",
+          "a": [
+            "When several classes share state and code, not only method signatures.",
+            "An abstract class holds fields and real methods and leaves some methods abstract; an interface describes a capability any class can add.",
+            "Here the interface is Browser and the shared implementation is the abstract FakeBrowser."
+          ]
+        },
+        {
+          "id": "b4-2",
+          "q": "What does a subclass have to do when its parent has abstract methods?",
+          "a": [
+            "Implement every abstract method, or be declared abstract itself.",
+            "The compiler enforces it, so a concrete browser cannot forget to say what its name is."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b5",
+      "section": "Build it: a mini test framework in Java",
+      "kind": "build",
+      "step": 5,
+      "title": "A factory and a ThreadLocal manager",
+      "summary": "`DriverFactory` turns a `BrowserType` into the right `Browser`, so no test ever writes `new ChromeBrowser()`. `DriverManager` keeps that browser in a **ThreadLocal**, so parallel tests each get their own.",
+      "steps": [
+        "`BrowserType` is an enum: CHROME, FIREFOX, REMOTE, with `from(\"Firefox\")` for config values.",
+        "`DriverFactory.create(type)` uses a switch expression; the compiler checks that every enum value is handled.",
+        "`DriverManager.start(type)` stores the browser for the current thread, `browser()` returns it, `quit()` closes it and calls `remove()`.",
+        "Tests call `DriverManager.browser()` instead of passing a browser through every method."
+      ],
+      "code": [
+        {
+          "label": "DriverFactory.java",
+          "url": "https://github.com/YuneshSh/java-for-qe-class/blob/main/src/main/java/framework/browser/DriverFactory.java"
+        },
+        {
+          "label": "DriverManager.java",
+          "url": "https://github.com/YuneshSh/java-for-qe-class/blob/main/src/main/java/framework/browser/DriverManager.java"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "src/main/java/framework/browser/DriverFactory.java",
+          "lang": "java",
+          "code": "public static Browser create(BrowserType type) {\n    return switch (type) {\n        case CHROME -> new ChromeBrowser(Config.get().headless());\n        case FIREFOX -> new FirefoxBrowser();\n        case REMOTE -> new RemoteBrowser(Config.get().gridUrl());\n    };\n}"
+        },
+        {
+          "file": "src/main/java/framework/browser/DriverManager.java",
+          "lang": "java",
+          "code": "private static final ThreadLocal<Browser> BROWSER = new ThreadLocal<>();\n\nprivate DriverManager() { }\n\npublic static void start(BrowserType type) {\n    BROWSER.set(DriverFactory.create(type));\n}\n\npublic static Browser browser() {\n    Browser browser = BROWSER.get();\n    if (browser == null) {\n        throw new IllegalStateException(\"No browser on thread \" + Thread.currentThread().getName()\n                + \". Call DriverManager.start() first.\");\n    }\n    return browser;\n}"
+        }
+      ],
+      "qa": [
+        {
+          "id": "b5-1",
+          "q": "What problem does a driver factory solve?",
+          "a": [
+            "Creating a browser involves choices: which browser, which options, local or remote.",
+            "The factory keeps all of that in one place.",
+            "Tests ask for a browser, and adding a new browser type is one change in one class."
+          ]
+        },
+        {
+          "id": "b5-2",
+          "q": "What happens if you forget ThreadLocal.remove()?",
+          "a": [
+            "Thread pools reuse threads, so the next test on that thread still sees the old, closed browser.",
+            "That leaks memory and causes confusing failures.",
+            "Always remove the value after quitting."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b6",
+      "section": "Build it: a mini test framework in Java",
+      "kind": "build",
+      "step": 6,
+      "title": "Read configuration from one place",
+      "summary": "Browser, headless mode, timeouts and URLs come from `config.properties`, with `config-staging.properties` on top for another environment. A system property or environment variable beats both. `Config` is a **Singleton** with typed getters.",
+      "steps": [
+        "Put defaults in `src/main/resources/config.properties` and only the differences in `config-staging.properties`.",
+        "`value(key)` checks `-Dkey` first, then the environment variable (`baseUrl` becomes `BASE_URL`), then the files.",
+        "Typed getters (`browser()`, `headless()`, `timeout()`) mean tests never parse strings.",
+        "`Config.get()` uses the holder idiom: lazy, created once, thread-safe without `synchronized`."
+      ],
+      "code": [
+        {
+          "label": "Config.java",
+          "url": "https://github.com/YuneshSh/java-for-qe-class/blob/main/src/main/java/framework/config/Config.java"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "src/main/java/framework/config/Config.java",
+          "lang": "java",
+          "code": "public String value(String key) {\n    String fromSystem = System.getProperty(key);\n    if (fromSystem != null) {\n        return fromSystem;\n    }\n    String fromEnv = System.getenv(toEnvName(key));\n    if (fromEnv != null) {\n        return fromEnv;\n    }\n    String fromFile = properties.getProperty(key);\n    if (fromFile == null) {\n        throw new FrameworkException(\"Missing config key '\" + key + \"' (env \" + env + \")\");\n    }\n    return fromFile;\n}"
+        },
+        {
+          "file": "src/main/java/framework/config/Config.java",
+          "lang": "java",
+          "code": "private static final class Holder {\n    private static final Config INSTANCE = new Config(System.getProperty(\"env\", \"local\"));\n}\n\npublic static Config get() {\n    return Holder.INSTANCE;\n}"
+        }
+      ],
+      "qa": [
+        {
+          "id": "b6-1",
+          "q": "How do you make a Singleton thread-safe?",
+          "a": [
+            "The simplest way is the holder idiom: a private static nested class with a static final instance.",
+            "The JVM initializes it once, the first time get() is called, and class initialization is thread-safe.",
+            "An enum with a single constant is another safe option."
+          ]
+        },
+        {
+          "id": "b6-2",
+          "q": "Why should the command line override the config file?",
+          "a": [
+            "So the same code runs anywhere without edits.",
+            "A developer can pass -Dbrowser=firefox for one run, and CI can pass the environment or headless mode, without anyone changing a shared file."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b7",
+      "section": "Build it: a mini test framework in Java",
+      "kind": "build",
+      "step": 7,
+      "title": "BaseTest and BasePage",
+      "summary": "Inheritance removes the repeated code. **BaseTest** starts a browser before every test and quits it after, even on failure. **BasePage** holds the browser and a template `open()` method; each page only says where it lives and how to tell it loaded.",
+      "steps": [
+        "`BaseTest` has `@BeforeMethod(alwaysRun = true)` to start the browser and `@AfterMethod(alwaysRun = true)` to quit it.",
+        "Test classes write `extends BaseTest` and call `browser()`; they have no setup code of their own.",
+        "`BasePage` keeps the browser in a `protected final` field and declares `path()` and `isLoaded()` as abstract.",
+        "`open()` is the template: open the path, then check `isLoaded()`, or fail with a clear message."
+      ],
+      "code": [
+        {
+          "label": "BaseTest.java",
+          "url": "https://github.com/YuneshSh/java-for-qe-class/blob/main/src/test/java/framework/BaseTest.java"
+        },
+        {
+          "label": "BasePage.java",
+          "url": "https://github.com/YuneshSh/java-for-qe-class/blob/main/src/main/java/framework/pages/BasePage.java"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "src/test/java/framework/BaseTest.java",
+          "lang": "java",
+          "code": "@BeforeMethod(alwaysRun = true)\npublic void startBrowser() {\n    DriverManager.start(Config.get().browser());\n}\n\n@AfterMethod(alwaysRun = true)\npublic void quitBrowser() {\n    DriverManager.quit();       // runs even when the test failed\n}"
+        },
+        {
+          "file": "src/main/java/framework/pages/BasePage.java",
+          "lang": "java",
+          "code": "public BasePage open() {\n    browser.open(path());\n    return verifyLoaded();\n}\n\npublic BasePage verifyLoaded() {\n    if (!isLoaded()) {\n        throw new FrameworkException(getClass().getSimpleName() + \" did not load, browser is on \"\n                + browser.currentPath());\n    }\n    return this;\n}"
+        }
+      ],
+      "qa": [
+        {
+          "id": "b7-1",
+          "q": "What belongs in a BaseTest, and what does not?",
+          "a": [
+            "Shared setup and teardown: start and stop the browser, read config, register listeners, small helpers.",
+            "Not test steps or assertions for a specific feature, and not so many layers of base classes that nobody can tell where a setting comes from."
+          ]
+        },
+        {
+          "id": "b7-2",
+          "q": "What is the template method pattern?",
+          "a": [
+            "A parent method defines the fixed steps of an algorithm and calls methods that subclasses fill in.",
+            "BasePage.open() always opens the page and verifies it; each page only provides path() and isLoaded()."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b8",
+      "section": "Build it: a mini test framework in Java",
+      "kind": "build",
+      "step": 8,
+      "title": "Page objects and components",
+      "summary": "Every page gets a class with **private locators** and **public actions** that return the next page. Pieces of UI that appear on many pages, like the header with the cart badge, become **components** that pages hold.",
+      "steps": [
+        "`LoginPage` keeps `#username`, `#password` and `#login` as private constants.",
+        "`loginAs(user)` returns a `ProductsPage`; `loginExpectingError()` stays on `LoginPage` for negative tests.",
+        "`ProductsPage` converts what the page shows into types: `prices()` returns `List<BigDecimal>`.",
+        "`HeaderComponent` is created inside `ProductsPage`: composition, not inheritance."
+      ],
+      "code": [
+        {
+          "label": "ProductsPage.java",
+          "url": "https://github.com/YuneshSh/java-for-qe-class/blob/main/src/main/java/framework/pages/ProductsPage.java"
+        },
+        {
+          "label": "HeaderComponent.java",
+          "url": "https://github.com/YuneshSh/java-for-qe-class/blob/main/src/main/java/framework/pages/components/HeaderComponent.java"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "src/main/java/framework/pages/ProductsPage.java",
+          "lang": "java",
+          "code": "/** COMPOSITION (lesson 09): the page HAS-A header, it does not inherit from one. */\nprivate final HeaderComponent header;\n\npublic ProductsPage(Browser browser) {\n    super(browser);\n    this.header = new HeaderComponent(browser);\n}"
+        },
+        {
+          "file": "src/main/java/framework/pages/components/HeaderComponent.java",
+          "lang": "java",
+          "code": "public class HeaderComponent {\n\n    private final Browser browser;\n\n    public HeaderComponent(Browser browser) {\n        this.browser = browser;\n    }\n\n    public int cartCount() {\n        return Integer.parseInt(browser.textOf(\"#cart-count\"));\n    }\n\n    public void openCart() {\n        browser.click(\"#cart\");\n    }\n\n    public void logout() {\n        browser.click(\"#logout\");\n    }\n}"
+        }
+      ],
+      "qa": [
+        {
+          "id": "b8-1",
+          "q": "Why put shared UI in a component instead of a base page?",
+          "a": [
+            "Not every page has the same parts, and Java allows only one parent class.",
+            "A component can be added to exactly the pages that have it, tested on its own, and changed in one place.",
+            "This is composition over inheritance."
+          ]
+        },
+        {
+          "id": "b8-2",
+          "q": "What should a page object return?",
+          "a": [
+            "Actions that move to another page return that page object, so tests can chain steps.",
+            "Actions that stay on the page return this.",
+            "Getters return typed values (numbers, lists, dates), not raw elements."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b9",
+      "section": "Build it: a mini test framework in Java",
+      "kind": "build",
+      "step": 9,
+      "title": "Test data: records, builders and files",
+      "summary": "Test data is immutable and easy to read. `User` is a **record** with validation and a safe `toString()`. `Customer` uses a **Builder** with defaults. `TestData` reads CSV rows and JSON files from the classpath.",
+      "steps": [
+        "`record User(String username, String password)` gets equals, hashCode and accessors for free; the compact constructor rejects nulls.",
+        "Static factories `User.standard()`, `User.admin()` and `User.locked()` name the common cases.",
+        "`Customer.builder().firstName(\"Ama\").build()`: set only what the test cares about; `build()` validates.",
+        "`TestData.csv(name)` returns rows of column to value; `TestData.json(name, type)` maps JSON with Jackson."
+      ],
+      "code": [
+        {
+          "label": "User.java",
+          "url": "https://github.com/YuneshSh/java-for-qe-class/blob/main/src/main/java/framework/data/User.java"
+        },
+        {
+          "label": "TestData.java",
+          "url": "https://github.com/YuneshSh/java-for-qe-class/blob/main/src/main/java/framework/data/TestData.java"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "src/main/java/framework/data/User.java",
+          "lang": "java",
+          "code": "public record User(String username, String password) {\n\n    /** A \"compact constructor\": validation that runs on every new User. */\n    public User {\n        Objects.requireNonNull(username, \"username\");\n        Objects.requireNonNull(password, \"password\");\n    }\n\n    public static User standard() {\n        return new User(\"standard_user\", \"secret123\");\n    }"
+        },
+        {
+          "file": "src/main/java/framework/data/TestData.java",
+          "lang": "java",
+          "code": "public static List<Map<String, String>> csv(String name) {\n    List<String> lines;\n    try {\n        lines = Files.readAllLines(resource(name), StandardCharsets.UTF_8);\n    } catch (IOException e) {\n        throw new UncheckedIOException(e);     // the JDK's own unchecked wrapper\n    }\n    String[] header = lines.get(0).split(\",\");\n    List<Map<String, String>> rows = new ArrayList<>();\n    for (String line : lines.subList(1, lines.size())) {\n        if (line.isBlank() || line.startsWith(\"#\")) {\n            continue;\n        }\n        String[] cells = line.split(\",\", -1);   // -1 keeps empty trailing cells\n        Map<String, String> row = new LinkedHashMap<>();\n        for (int i = 0; i < header.length; i++) {\n            row.put(header[i].trim(), i < cells.length ? cells[i].trim() : \"\");\n        }\n        rows.add(row);\n    }\n    return rows;\n}"
+        }
+      ],
+      "qa": [
+        {
+          "id": "b9-1",
+          "q": "Why is immutable test data a good idea?",
+          "a": [
+            "A test cannot accidentally change data another test relies on, objects are safe to share between threads, and the value you see when you create the object is the value it has everywhere.",
+            "Records and builders make immutability cheap."
+          ]
+        },
+        {
+          "id": "b9-2",
+          "q": "Why read test files from the classpath?",
+          "a": [
+            "Maven copies resources to the classpath, so getResourceAsStream finds them the same way in the IDE, on any laptop and in CI.",
+            "Absolute file paths work only on one machine."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b10",
+      "section": "Build it: a mini test framework in Java",
+      "kind": "build",
+      "step": 10,
+      "title": "Waits, retries and clear failures",
+      "summary": "Things on screen take time. `Wait` keeps calling a **lambda** until it returns what you expect, or fails with a clear `TimeoutException`. Every framework error extends one unchecked `FrameworkException`, and checked exceptions are wrapped **with their cause**.",
+      "steps": [
+        "`Wait.until(() -> browser.isVisible(\"#result\"), \"the result\")` polls with the configured interval and timeout.",
+        "`Wait.forValue(supplier, predicate, ...)` is generic and returns the value it waited for.",
+        "`FrameworkException` extends `RuntimeException`; `ElementNotFoundException` and `TimeoutException` extend it.",
+        "Restore the interrupt flag when catching `InterruptedException`, and never swallow an exception."
+      ],
+      "code": [
+        {
+          "label": "Wait.java",
+          "url": "https://github.com/YuneshSh/java-for-qe-class/blob/main/src/main/java/framework/waits/Wait.java"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "src/main/java/framework/waits/Wait.java",
+          "lang": "java",
+          "code": "public static <T> T forValue(Supplier<T> supplier, Predicate<? super T> accept,\n                             String description, Duration timeout) {\n    Instant deadline = Instant.now().plus(timeout);\n    Duration poll = Config.get().pollInterval();\n    T last = null;\n    while (true) {\n        last = supplier.get();\n        if (accept.test(last)) {\n            return last;\n        }\n        if (Instant.now().isAfter(deadline)) {\n            throw new TimeoutException(\"Timed out after \" + timeout.toMillis() + \" ms waiting for \"\n                    + description + \" (last value: \" + last + \")\");\n        }\n        sleep(poll);\n    }\n}"
+        }
+      ],
+      "qa": [
+        {
+          "id": "b10-1",
+          "q": "Why is a polling wait better than Thread.sleep?",
+          "a": [
+            "A fixed sleep always waits the full time, which makes tests slow, and is still too short on a slow machine, which makes them flaky.",
+            "A polling wait continues as soon as the condition is true and fails with a clear message only after the timeout."
+          ]
+        },
+        {
+          "id": "b10-2",
+          "q": "Why should framework exceptions be unchecked?",
+          "a": [
+            "Tests cannot do anything useful about a missing element except fail.",
+            "Unchecked exceptions keep every page method free of throws clauses and try/catch noise, while a clear type and message still explain the failure in the report."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b11",
+      "section": "Build it: a mini test framework in Java",
+      "kind": "build",
+      "step": 11,
+      "title": "A small generic API client",
+      "summary": "`ApiClient` wraps `java.net.http.HttpClient` and Jackson: send a request, map the JSON into the type you ask for, and return a generic `ApiResponse<T>` with the status, headers, typed body and raw body.",
+      "steps": [
+        "`get(path, Product.class)` for one object, `get(path, new TypeReference<List<Product>>() {})` for generic types.",
+        "`post(path, body, type)` serializes any object or record to JSON.",
+        "Only map the body to `T` on a 2xx status; error bodies stay in `rawBody` for assertions.",
+        "`BaseApiTest` starts `DemoApi` on a free port before the class and stops it after."
+      ],
+      "code": [
+        {
+          "label": "ApiResponse.java",
+          "url": "https://github.com/YuneshSh/java-for-qe-class/blob/main/src/main/java/framework/api/ApiResponse.java"
+        },
+        {
+          "label": "ApiClient.java",
+          "url": "https://github.com/YuneshSh/java-for-qe-class/blob/main/src/main/java/framework/api/ApiClient.java"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "src/main/java/framework/api/ApiResponse.java",
+          "lang": "java",
+          "code": "public record ApiResponse<T>(int status, T body, Map<String, List<String>> headers, String rawBody) {\n\n    public boolean isSuccess() {\n        return status >= 200 && status < 300;\n    }\n\n    public String header(String name) {\n        return headers.entrySet().stream()\n                .filter(e -> e.getKey() != null && e.getKey().equalsIgnoreCase(name))\n                .map(e -> e.getValue().get(0))\n                .findFirst()\n                .orElse(null);\n    }\n}"
+        },
+        {
+          "file": "src/main/java/framework/api/ApiClient.java",
+          "lang": "java",
+          "code": "public <T> ApiResponse<T> get(String path, Class<T> type) {\n    return send(HttpRequest.newBuilder(uri(path)).GET(), json.constructType(type));\n}"
+        }
+      ],
+      "qa": [
+        {
+          "id": "b11-1",
+          "q": "Why wrap HttpClient in your own client class?",
+          "a": [
+            "Tests should say what they check, not how HTTP works.",
+            "The wrapper keeps the base URL, timeouts, headers, JSON mapping and error handling in one place, so a test is one line per request and changes to auth or logging touch one class."
+          ]
+        },
+        {
+          "id": "b11-2",
+          "q": "Why does Jackson need a TypeReference for List<Product>?",
+          "a": [
+            "Because of type erasure: at runtime a List does not know its element type.",
+            "The anonymous TypeReference subclass keeps the full generic type, so Jackson can build Product objects instead of maps."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b12",
+      "section": "Build it: a mini test framework in Java",
+      "kind": "build",
+      "step": 12,
+      "title": "Suites, groups and CI",
+      "summary": "TestNG suite files choose **what runs and how**: every lesson in parallel by class, only the OOP group, or a smoke group. GitHub Actions runs the whole suite on every push on two Java versions and keeps the reports.",
+      "steps": [
+        "`testng.xml` runs the `lessons` package with `parallel=\"classes\"` and `thread-count=\"4\"`.",
+        "`suites/oop.xml` and `suites/smoke.xml` include one group each; pick one with `-Dsuite=...`.",
+        "Surefire passes `env` to the tests as a system property, so `-Denv=staging` or `-Pstaging` switches config.",
+        "The workflow uses `setup-java` with a Maven cache and a matrix of Java 21 and 25, then uploads `target/surefire-reports`."
+      ],
+      "code": [
+        {
+          "label": "testng.xml",
+          "url": "https://github.com/YuneshSh/java-for-qe-class/blob/main/testng.xml"
+        },
+        {
+          "label": "java-tests.yml",
+          "url": "https://github.com/YuneshSh/java-for-qe-class/blob/main/.github/workflows/java-tests.yml"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "testng.xml",
+          "lang": "xml",
+          "code": "<suite name=\"Java for QEs\" parallel=\"classes\" thread-count=\"4\">\n  <test name=\"All lessons\">\n    <packages>\n      <package name=\"lessons\"/>\n    </packages>\n  </test>\n</suite>"
+        },
+        {
+          "file": ".github/workflows/java-tests.yml",
+          "lang": "yaml",
+          "code": "jobs:\n  test:\n    name: All lessons (Java ${{ matrix.java }})\n    runs-on: ubuntu-latest\n    timeout-minutes: 10\n    strategy:\n      fail-fast: false\n      matrix:\n        java: [21, 25]          # the same tests on two JDK versions\n    steps:\n      - uses: actions/checkout@v4\n\n      - uses: actions/setup-java@v4\n        with:\n          distribution: temurin\n          java-version: ${{ matrix.java }}\n          cache: maven            # reuse downloaded dependencies between runs\n\n      - name: Run every lesson\n        run: mvn -B test\n\n      - name: Smoke suite on staging config\n        run: mvn -B test -Dsuite=suites/smoke.xml -Pstaging"
+        }
+      ],
+      "qa": [
+        {
+          "id": "b12-1",
+          "q": "Why run CI on more than one Java version?",
+          "a": [
+            "To find out early when a new JDK changes behaviour or removes something you rely on, before the team upgrades.",
+            "A matrix runs the same steps on each version in parallel at no extra effort."
+          ]
+        },
+        {
+          "id": "b12-2",
+          "q": "How do TestNG groups help in CI?",
+          "a": [
+            "Mark tests with groups such as smoke or regression, and let suite files or -Dgroups pick them.",
+            "A fast smoke run can gate every push, and the full suite can run nightly or before a release."
+          ]
+        }
+      ]
+    }
+  ]
+}

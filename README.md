@@ -94,6 +94,14 @@ python3 scripts/build-selenium-topic.py ../selenium-java-class/README.md
 
 Selenium lesson videos (YouTube link, R2 file, publish time) go in `topics/videos.json`, see `docs/VIDEOS.md`.
 
+### Java for QEs topic
+
+`topics/java.json` is generated from [java-for-qe-class](https://github.com/YuneshSh/java-for-qe-class): lessons 00-18 with the README Q&A, plus the "Build it: a mini test framework in Java" section (b1-b12, text in `BUILD` in the script, code cut from the real repo files):
+
+```bash
+python3 scripts/build-java-topic.py ../java-for-qe-class/README.md
+```
+
 ## Study features
 
 - Light, sepia and dark themes plus calm reading palettes (soft sage, morning mist, muted lavender, dusk blue), all WCAG AA for text, and A−/A+ text size (remembered per browser)
