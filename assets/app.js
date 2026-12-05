@@ -689,7 +689,7 @@ const clock = (sec) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).p
 function qHTML(q, a = {}, n = '') {
   const has = !!a.text?.trim();
   return `<div class="q" data-qbox="${q.id}" data-n="${n}">
-    <h3><span class="qn">Q${n}</span><span>${md(q.q)}</span>${q.t != null ? `<button type="button" class="ts" data-seek="${q.t}" data-lesson="${esc(q.lid)}" title="Explained in the video at ${clock(q.t)}. Click to watch from there." aria-label="Watch the explanation in the video, from ${clock(q.t)}"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M5 3.5v9l7.5-4.5z"/></svg>${clock(q.t)}</button>` : ''}</h3>
+    <h3><span class="qn">Q${n}</span><span>${md(q.q)}</span>${q.t != null ? `<button type="button" class="ts" data-seek="${q.t}" data-lesson="${esc(q.lid)}" title="Explained in the video at ${clock(q.t)}. Click to watch from there." aria-label="Watch the explanation in the video, from ${clock(q.t)}"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M5 3.5v9l7.5-4.5z"/></svg><span class="ts-l">Watch in video</span><b>${clock(q.t)}</b></button>` : ''}</h3>
     ${voiceBar(q)}
     <div class="box">
       <textarea data-q="${q.id}" placeholder="Type your answer in your own words…" aria-label="Your answer">${esc(a.text || '')}</textarea>

@@ -469,8 +469,11 @@ a.card:hover { border-color: color-mix(in srgb, var(--tint) 55%, var(--line)); }
 .card-btn.off::after { content: none; }
 
 /* "explained in the video at 1:23" chip next to a question */
-.q h3 .ts { flex: none; align-self: flex-start; display: inline-flex; align-items: center; gap: 5px; margin-left: 2px; margin-top: .1em; padding: 2px 10px 2px 7px; border-radius: 999px; border: 1px solid var(--acc-t); background: var(--acc-soft); color: var(--acc-t); font: 600 12.5px/1.5 var(--mono); letter-spacing: 0; cursor: pointer; transition: background .2s, color .2s, transform .2s; }
+.q h3 .ts { flex: none; align-self: flex-start; display: inline-flex; align-items: center; gap: 5px; margin-left: 2px; margin-top: .1em; padding: 2px 11px 2px 8px; gap: 6px; border-radius: 999px; border: 1px solid var(--acc-t); background: var(--acc-soft); color: var(--acc-t); font: 600 12.5px/1.6 var(--mono); white-space: nowrap; letter-spacing: 0; cursor: pointer; transition: background .2s, color .2s, transform .2s; }
 .q h3 .ts svg { width: 9px; height: 9px; }
+.q h3 .ts .ts-l { font: 600 12.5px var(--display); letter-spacing: 0; }
+.q h3 .ts b { font-weight: 600; padding-left: 6px; border-left: 1px solid currentColor; opacity: .9; }
+@media (max-width: 520px) { .q h3 { flex-wrap: wrap; } .q h3 .ts { margin-left: 26px; } }
 .q h3 .ts:hover, .q h3 .ts:focus-visible { background: var(--acc-t); color: var(--bg); transform: translateY(-1px); }
 
 /* where-am-I bar, shown while the video sits beside or above the lesson */
