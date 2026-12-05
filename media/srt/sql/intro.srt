@@ -1,0 +1,255 @@
+1
+00:00:00,700 --> 00:00:03,264
+Welcome to SQL and database testing.
+
+2
+00:00:03,484 --> 00:00:06,073
+A 15-lesson series for testers.
+
+3
+00:00:06,073 --> 00:00:08,257
+From SQL basics and joins,
+
+4
+00:00:08,257 --> 00:00:11,413
+through transactions, indexes and ETL,
+
+5
+00:00:11,413 --> 00:00:14,768
+all the way to database testing in CI.
+
+6
+00:00:14,988 --> 00:00:17,456
+This first episode starts with one question.
+
+7
+00:00:17,676 --> 00:00:20,509
+Why should a tester care about the database at all?
+
+8
+00:00:23,400 --> 00:00:25,582
+Picture this. You place an order in the
+
+9
+00:00:25,582 --> 00:00:28,183
+shop, and the screen says: order confirmed.
+
+10
+00:00:28,403 --> 00:00:30,879
+The test passes. But the screen only shows
+
+11
+00:00:30,879 --> 00:00:32,807
+what the app chooses to show.
+
+12
+00:00:33,027 --> 00:00:35,655
+Underneath, the order could be saved with the
+
+13
+00:00:35,655 --> 00:00:37,826
+wrong total, the stock never reduced,
+
+14
+00:00:37,826 --> 00:00:39,625
+or the payment row missing.
+
+15
+00:00:42,000 --> 00:00:44,250
+The database is the source of truth.
+
+16
+00:00:44,470 --> 00:00:47,474
+Screens and APIs are only windows onto it.
+
+17
+00:00:47,694 --> 00:00:48,937
+If the data is wrong,
+
+18
+00:00:48,937 --> 00:00:51,624
+everything built on top of it is wrong too.
+
+19
+00:00:54,000 --> 00:00:56,142
+With SQL, you can do four things the
+
+20
+00:00:56,142 --> 00:00:57,673
+screen never lets you.
+
+21
+00:00:57,893 --> 00:01:01,496
+One. Verify that an action really saved the right data.
+
+22
+00:01:01,716 --> 00:01:03,691
+Two. Set up test data in seconds,
+
+23
+00:01:03,691 --> 00:01:05,924
+instead of clicking through forms.
+
+24
+00:01:06,144 --> 00:01:08,608
+Three. Find the root cause of a bug.
+
+25
+00:01:08,608 --> 00:01:09,541
+Is it the UI,
+
+26
+00:01:09,541 --> 00:01:11,206
+the API, or the data?
+
+27
+00:01:11,426 --> 00:01:14,433
+And four. Test things that have no screen
+
+28
+00:01:14,433 --> 00:01:16,223
+at all, like migrations,
+
+29
+00:01:16,223 --> 00:01:19,215
+batch jobs, reports and ETL pipelines.
+
+30
+00:01:21,600 --> 00:01:23,406
+So what is database testing?
+
+31
+00:01:23,406 --> 00:01:26,021
+It checks the data and the database code,
+
+32
+00:01:26,021 --> 00:01:27,591
+not just the screens.
+
+33
+00:01:27,811 --> 00:01:29,304
+That covers the schema,
+
+34
+00:01:29,304 --> 00:01:31,295
+data integrity, business rules,
+
+35
+00:01:31,295 --> 00:01:34,544
+and database code, like procedures and triggers.
+
+36
+00:01:34,764 --> 00:01:36,924
+It also covers transactions,
+
+37
+00:01:36,924 --> 00:01:40,624
+performance, migrations and ETL, and security.
+
+38
+00:01:43,200 --> 00:01:45,393
+Here is how every lesson in this course
+
+39
+00:01:45,393 --> 00:01:47,587
+works. The link to the full GitHub repo
+
+40
+00:01:47,587 --> 00:01:49,048
+is in the description.
+
+41
+00:01:49,268 --> 00:01:51,871
+Each lesson has a SQL file with named
+
+42
+00:01:51,871 --> 00:01:55,564
+queries. This one finds the second highest salary.
+
+43
+00:01:55,784 --> 00:01:59,084
+Then a test runs that query and proves
+
+44
+00:01:59,084 --> 00:02:01,061
+the answer: 130,000.
+
+45
+00:02:01,281 --> 00:02:03,799
+The db fixture rolls back every test,
+
+46
+00:02:03,799 --> 00:02:06,383
+so tests can insert and delete freely,
+
+47
+00:02:06,383 --> 00:02:08,372
+and still run in parallel.
+
+48
+00:02:10,800 --> 00:02:13,404
+Everything runs locally in Docker,
+
+49
+00:02:13,404 --> 00:02:16,133
+with PostgreSQL 16 and MongoDB 7.
+
+50
+00:02:16,353 --> 00:02:19,087
+Start the databases. Then run the tests.
+
+51
+00:02:19,307 --> 00:02:22,661
+The database is rebuilt from the same seed
+
+52
+00:02:22,661 --> 00:02:25,202
+data, and all 124 tests pass.
+
+53
+00:02:27,600 --> 00:02:28,594
+Let's recap.
+
+54
+00:02:28,814 --> 00:02:31,064
+The database is the source of truth.
+
+55
+00:02:31,284 --> 00:02:33,388
+SQL lets you verify results,
+
+56
+00:02:33,388 --> 00:02:35,638
+set up data, find root causes,
+
+57
+00:02:35,638 --> 00:02:37,942
+and test what has no screen.
+
+58
+00:02:38,162 --> 00:02:40,299
+Database testing covers schema,
+
+59
+00:02:40,299 --> 00:02:44,305
+integrity, code, transactions, performance and security.
+
+60
+00:02:44,525 --> 00:02:47,514
+Interview tip. When someone asks why a tester
+
+61
+00:02:47,514 --> 00:02:50,243
+needs SQL, say: the screen shows what the
+
+62
+00:02:50,243 --> 00:02:51,608
+app chooses to show.
+
+63
+00:02:51,608 --> 00:02:54,472
+The database shows what really happened.
+
+64
+00:02:54,692 --> 00:02:57,571
+Next up: SQL basics for testers.

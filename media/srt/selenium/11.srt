@@ -1,0 +1,147 @@
+1
+00:00:00,700 --> 00:00:02,952
+Lesson 11. Parallel runs.
+
+2
+00:00:03,172 --> 00:00:06,220
+Selenium with Java has 18 short lessons for
+
+3
+00:00:06,220 --> 00:00:08,637
+testers. This is lesson eleven.
+
+4
+00:00:08,857 --> 00:00:09,984
+Three hours of tests,
+
+5
+00:00:09,984 --> 00:00:10,902
+or much less?
+
+6
+00:00:13,800 --> 00:00:16,246
+Two hundred tests at one minute each is
+
+7
+00:00:16,246 --> 00:00:18,142
+over three hours. In parallel,
+
+8
+00:00:18,142 --> 00:00:19,321
+it's much less.
+
+9
+00:00:19,541 --> 00:00:21,835
+One attribute in testng.xml,
+
+10
+00:00:21,835 --> 00:00:25,042
+and TestNG runs four classes at once.
+
+11
+00:00:27,600 --> 00:00:29,399
+But with one static WebDriver,
+
+12
+00:00:29,399 --> 00:00:31,198
+three tests share one browser,
+
+13
+00:00:31,198 --> 00:00:32,964
+and click over each other.
+
+14
+00:00:35,400 --> 00:00:38,399
+ThreadLocal gives every thread its own driver.
+
+15
+00:00:38,399 --> 00:00:40,058
+Each thread sets its own,
+
+16
+00:00:40,058 --> 00:00:41,526
+and gets its own back.
+
+17
+00:00:41,526 --> 00:00:42,993
+After quit, remove it,
+
+18
+00:00:42,993 --> 00:00:45,490
+because thread pools reuse threads.
+
+19
+00:00:48,000 --> 00:00:50,756
+One method runs three times on three threads.
+
+20
+00:00:50,756 --> 00:00:53,093
+Each sees a different browser session,
+
+21
+00:00:53,093 --> 00:00:54,552
+and a separate cart.
+
+22
+00:00:54,772 --> 00:00:57,607
+And a parallel data provider runs its rows
+
+23
+00:00:57,607 --> 00:00:58,730
+side by side.
+
+24
+00:01:01,200 --> 00:01:02,749
+Three browsers at once.
+
+25
+00:01:02,749 --> 00:01:04,234
+Four products at once.
+
+26
+00:01:04,234 --> 00:01:07,661
+Nine runs, and no test touched another's browser.
+
+27
+00:01:10,200 --> 00:01:13,275
+A senior-level question. quit ends the browser.
+
+28
+00:01:13,275 --> 00:01:15,388
+remove clears the thread's slot,
+
+29
+00:01:15,388 --> 00:01:17,894
+because thread pools reuse threads.
+
+30
+00:01:20,400 --> 00:01:22,849
+Turn on parallel in testng.xml.
+
+31
+00:01:22,849 --> 00:01:25,069
+Never share a static driver.
+
+32
+00:01:25,069 --> 00:01:28,130
+Use ThreadLocal, and remove after quit.
+
+33
+00:01:28,130 --> 00:01:32,081
+Parallel needs isolation: own browser, own data.
+
+34
+00:01:32,301 --> 00:01:34,574
+Try it yourself with this command.
+
+35
+00:01:34,574 --> 00:01:36,067
+The code is on GitHub,
+
+36
+00:01:36,067 --> 00:01:39,379
+and the interview questions are on grow.jobbit.me.
+
+37
+00:01:39,379 --> 00:01:41,528
+Links are in the description.

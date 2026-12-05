@@ -1,0 +1,207 @@
+1
+00:00:00,700 --> 00:00:03,543
+Welcome back to SQL and database testing.
+
+2
+00:00:03,763 --> 00:00:05,657
+One lesson at a time.
+
+3
+00:00:05,657 --> 00:00:07,292
+This is lesson 13:
+
+4
+00:00:07,292 --> 00:00:09,988
+NoSQL testing, with MongoDB.
+
+5
+00:00:10,208 --> 00:00:12,821
+Not every database has tables.
+
+6
+00:00:12,821 --> 00:00:16,054
+MongoDB stores JSON-like documents.
+
+7
+00:00:18,600 --> 00:00:20,456
+A table becomes a collection.
+
+8
+00:00:20,456 --> 00:00:22,065
+A row becomes a document,
+
+9
+00:00:22,065 --> 00:00:25,606
+and it can hold other documents and arrays inside it.
+
+10
+00:00:25,826 --> 00:00:27,696
+WHERE becomes a find filter.
+
+11
+00:00:27,696 --> 00:00:30,991
+Dot notation reaches into an embedded document.
+
+12
+00:00:31,211 --> 00:00:33,733
+GROUP BY becomes an aggregation pipeline.
+
+13
+00:00:33,733 --> 00:00:36,935
+And a unique index acts like a unique constraint.
+
+14
+00:00:39,600 --> 00:00:41,919
+In SQL, a column always exists.
+
+15
+00:00:41,919 --> 00:00:45,089
+In Mongo, a field can simply be missing.
+
+16
+00:00:45,309 --> 00:00:47,001
+Eva's order has no country.
+
+17
+00:00:47,001 --> 00:00:48,650
+Exists false finds her.
+
+18
+00:00:48,870 --> 00:00:50,651
+So test for missing fields,
+
+19
+00:00:50,651 --> 00:00:52,432
+wrong types and duplicates.
+
+20
+00:00:52,432 --> 00:00:54,603
+Nothing stops them by default.
+
+21
+00:00:57,000 --> 00:00:59,512
+Match the orders that are not cancelled.
+
+22
+00:00:59,512 --> 00:01:02,530
+Unwind the items. Group by country, and sort.
+
+23
+00:01:02,750 --> 00:01:04,752
+The US, 174. Sri Lanka,
+
+24
+00:01:04,752 --> 00:01:09,539
+80. And Eva's missing country groups as null, with 48.
+
+25
+00:01:12,000 --> 00:01:13,455
+All the code is on GitHub.
+
+26
+00:01:13,455 --> 00:01:15,380
+The link is in the description.
+
+27
+00:01:15,600 --> 00:01:17,472
+You can add rules back.
+
+28
+00:01:17,472 --> 00:01:21,530
+A JSON schema validator lists the allowed statuses.
+
+29
+00:01:21,530 --> 00:01:23,480
+Insert a status of LOST,
+
+30
+00:01:23,480 --> 00:01:26,055
+and Mongo refuses with code 121.
+
+31
+00:01:26,055 --> 00:01:28,864
+And a valid document still goes in.
+
+32
+00:01:28,864 --> 00:01:31,561
+The same pattern as lesson six.
+
+33
+00:01:34,200 --> 00:01:36,266
+These tests need MongoDB,
+
+34
+00:01:36,266 --> 00:01:39,286
+which npm run db:up starts in Docker.
+
+35
+00:01:39,286 --> 00:01:42,464
+Here is the real run on GitHub Actions,
+
+36
+00:01:42,464 --> 00:01:44,651
+with Mongo as a service.
+
+37
+00:01:44,871 --> 00:01:46,776
+Seven Mongo tests. Find,
+
+38
+00:01:46,776 --> 00:01:49,673
+dot notation, arrays, missing fields,
+
+39
+00:01:49,673 --> 00:01:53,760
+aggregation, a unique index and schema validation.
+
+40
+00:01:53,980 --> 00:01:55,882
+All green. Without Mongo running,
+
+41
+00:01:55,882 --> 00:01:57,760
+they are skipped, not failed.
+
+42
+00:02:00,600 --> 00:02:01,594
+Let's recap.
+
+43
+00:02:01,814 --> 00:02:05,315
+Collections, documents, find filters and pipelines.
+
+44
+00:02:05,535 --> 00:02:06,794
+With no fixed schema,
+
+45
+00:02:06,794 --> 00:02:09,340
+test for missing fields and wrong types.
+
+46
+00:02:09,560 --> 00:02:13,961
+And unique indexes and JSON schema add the rules back.
+
+47
+00:02:14,181 --> 00:02:17,918
+Interview tip. How is testing MongoDB different from
+
+48
+00:02:17,918 --> 00:02:20,033
+SQL? With no enforced schema,
+
+49
+00:02:20,033 --> 00:02:21,796
+test for missing fields,
+
+50
+00:02:21,796 --> 00:02:23,970
+wrong types and duplicates.
+
+51
+00:02:24,190 --> 00:02:26,012
+Next up, the last lesson:
+
+52
+00:02:26,012 --> 00:02:27,893
+database testing in CI.

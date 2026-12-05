@@ -1,0 +1,207 @@
+1
+00:00:00,700 --> 00:00:03,543
+Welcome back to SQL and database testing.
+
+2
+00:00:03,763 --> 00:00:05,257
+One lesson at a time.
+
+3
+00:00:05,257 --> 00:00:06,547
+This is lesson 11:
+
+4
+00:00:06,547 --> 00:00:09,259
+database testing in your automation.
+
+5
+00:00:09,479 --> 00:00:10,873
+The page says welcome.
+
+6
+00:00:10,873 --> 00:00:13,981
+But did the database really save the right row?
+
+7
+00:00:16,800 --> 00:00:19,308
+Our demo shop runs on the same Postgres
+
+8
+00:00:19,308 --> 00:00:23,020
+database. So a test can check it from three directions.
+
+9
+00:00:23,240 --> 00:00:25,687
+Drive the UI, then query the table.
+
+10
+00:00:25,687 --> 00:00:28,677
+Call the API, then check every side effect.
+
+11
+00:00:28,677 --> 00:00:31,260
+Or insert straight into the database,
+
+12
+00:00:31,260 --> 00:00:33,431
+and check the page shows it.
+
+13
+00:00:36,000 --> 00:00:38,683
+Playwright fills the sign up form with extra
+
+14
+00:00:38,683 --> 00:00:40,353
+spaces and capital letters,
+
+15
+00:00:40,353 --> 00:00:42,162
+and the page says welcome.
+
+16
+00:00:42,383 --> 00:00:44,338
+Now query the customers table.
+
+17
+00:00:44,338 --> 00:00:45,663
+The name is trimmed,
+
+18
+00:00:45,663 --> 00:00:47,241
+the email is lower case,
+
+19
+00:00:47,241 --> 00:00:49,144
+and the account is active.
+
+20
+00:00:49,364 --> 00:00:51,699
+The screen alone could never prove that.
+
+21
+00:00:54,600 --> 00:00:56,547
+Post an order to the API.
+
+22
+00:00:56,547 --> 00:01:00,343
+It answers 201. Then check the tables directly.
+
+23
+00:01:00,563 --> 00:01:02,366
+A new order, total 45.
+
+24
+00:01:02,366 --> 00:01:04,561
+One line, three at 15 each.
+
+25
+00:01:04,561 --> 00:01:07,270
+And the stock went from 5 to 2.
+
+26
+00:01:10,200 --> 00:01:11,655
+All the code is on GitHub.
+
+27
+00:01:11,655 --> 00:01:13,580
+The link is in the description.
+
+28
+00:01:13,800 --> 00:01:16,670
+A normal Playwright test drives the page.
+
+29
+00:01:16,670 --> 00:01:18,720
+Then it queries the database,
+
+30
+00:01:18,720 --> 00:01:21,317
+with the email passed as a parameter,
+
+31
+00:01:21,317 --> 00:01:23,572
+never glued into the SQL string.
+
+32
+00:01:23,572 --> 00:01:25,754
+And it checks the exact row.
+
+33
+00:01:25,974 --> 00:01:27,453
+These tests must commit,
+
+34
+00:01:27,453 --> 00:01:29,168
+so the app can see the data.
+
+35
+00:01:29,168 --> 00:01:31,355
+So they clean up with tag and sweep,
+
+36
+00:01:31,355 --> 00:01:32,561
+from lesson ten.
+
+37
+00:01:35,400 --> 00:01:38,668
+Run the spec. Playwright starts the demo shop for you.
+
+38
+00:01:38,888 --> 00:01:41,429
+UI to database, API to database,
+
+39
+00:01:41,429 --> 00:01:42,969
+and database to UI.
+
+40
+00:01:42,969 --> 00:01:47,250
+Including a rejected order that must change nothing.
+
+41
+00:01:47,470 --> 00:01:48,682
+All five pass.
+
+42
+00:01:51,600 --> 00:01:52,594
+Let's recap.
+
+43
+00:01:52,814 --> 00:01:55,666
+A green screen doesn't prove the data is right.
+
+44
+00:01:55,886 --> 00:01:57,674
+Check UI to database,
+
+45
+00:01:57,674 --> 00:02:00,883
+API to database, and database to UI.
+
+46
+00:02:01,103 --> 00:02:02,586
+And when tests must commit,
+
+47
+00:02:02,586 --> 00:02:04,217
+tag the data and sweep it.
+
+48
+00:02:04,437 --> 00:02:07,449
+Interview tip. How do you query a database
+
+49
+00:02:07,449 --> 00:02:09,060
+safely from test code?
+
+50
+00:02:09,060 --> 00:02:11,442
+Always use parameterised queries.
+
+51
+00:02:11,442 --> 00:02:14,164
+Never build SQL by joining strings.
+
+52
+00:02:14,384 --> 00:02:17,480
+Next up: ETL and data warehouse testing.

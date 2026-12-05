@@ -1,0 +1,219 @@
+1
+00:00:00,400 --> 00:00:02,487
+Welcome to the Playwright Automation series.
+
+2
+00:00:02,807 --> 00:00:05,038
+Fifteen features, one short video each.
+
+3
+00:00:05,358 --> 00:00:07,348
+From locators and assertions, all the
+
+4
+00:00:07,348 --> 00:00:09,209
+way to emulation and the clock.
+
+5
+00:00:09,529 --> 00:00:12,229
+This is video one. Locators and auto-waiting.
+
+6
+00:00:13,499 --> 00:00:15,187
+Every UI test does two things.
+
+7
+00:00:15,507 --> 00:00:17,245
+It finds something on the page, and
+
+8
+00:00:17,245 --> 00:00:19,021
+it waits until the page is ready.
+
+9
+00:00:19,341 --> 00:00:21,627
+Get either one wrong, and your test turns flaky.
+
+10
+00:00:21,947 --> 00:00:23,972
+Locators and auto-waiting fix both.
+
+11
+00:00:24,642 --> 00:00:27,367
+A locator is a recipe for finding an element.
+
+12
+00:00:27,687 --> 00:00:29,034
+It is lazy, so nothing is
+
+13
+00:00:29,034 --> 00:00:30,658
+searched until you act on it.
+
+14
+00:00:30,978 --> 00:00:32,092
+And it looks again every
+
+15
+00:00:32,092 --> 00:00:33,689
+time, so it never goes stale.
+
+16
+00:00:34,009 --> 00:00:37,555
+Auto-waiting means Playwright checks the element before every action.
+
+17
+00:00:37,875 --> 00:00:41,139
+Is it attached, visible, stable, enabled, and free to click?
+
+18
+00:00:41,459 --> 00:00:43,685
+Only then does it act. No sleeps needed.
+
+19
+00:00:44,355 --> 00:00:46,246
+Here are the locators you will use most.
+
+20
+00:00:46,566 --> 00:00:49,498
+getByRole() finds an element the way a user sees it.
+
+21
+00:00:49,818 --> 00:00:52,394
+getByLabel() finds a form field by its label.
+
+22
+00:00:52,714 --> 00:00:56,718
+getByPlaceholder(), getByText() and getByTestId() cover the rest.
+
+23
+00:00:57,038 --> 00:00:59,062
+CSS and XPath still work, but
+
+24
+00:00:59,062 --> 00:01:00,987
+keep them as a last resort.
+
+25
+00:01:01,307 --> 00:01:02,733
+To narrow down a list,
+
+26
+00:01:02,733 --> 00:01:05,015
+use filter(), first(), last() and nth().
+
+27
+00:01:05,685 --> 00:01:10,629
+Here is how we coded it, in 01-locators-autowait.spec.ts.
+
+28
+00:01:10,949 --> 00:01:13,470
+The link to the GitHub repo is in the description.
+
+29
+00:01:16,640 --> 00:01:18,573
+Line 33 finds the Sign in heading
+
+30
+00:01:18,573 --> 00:01:21,120
+by its role, and checks it is visible.
+
+31
+00:01:21,440 --> 00:01:23,599
+Line 37 finds the Username field
+
+32
+00:01:23,599 --> 00:01:26,477
+by its label, and types standard_user.
+
+33
+00:01:26,797 --> 00:01:28,663
+Line 40 uses the test id, and
+
+34
+00:01:28,663 --> 00:01:31,007
+checks the error box is still empty.
+
+35
+00:01:31,327 --> 00:01:32,960
+Line 43 adds exact: true,
+
+36
+00:01:32,960 --> 00:01:34,873
+so the whole text must match.
+
+37
+00:01:35,543 --> 00:01:36,752
+To run just this spec,
+
+38
+00:01:36,752 --> 00:01:38,487
+open a terminal in the project.
+
+39
+00:01:38,807 --> 00:01:44,344
+Type npx playwright test, then the spec path, then --project=chromium.
+
+40
+00:01:44,664 --> 00:01:47,596
+Eleven tests. All green. About six seconds.
+
+41
+00:01:49,266 --> 00:01:50,921
+Now watch it drive the demo app.
+
+42
+00:01:51,241 --> 00:01:52,309
+It finds each field by
+
+43
+00:01:52,309 --> 00:01:53,873
+its label, and fills it in.
+
+44
+00:01:54,193 --> 00:01:55,923
+On the shop page, it filters the
+
+45
+00:01:55,923 --> 00:01:58,149
+cards and adds the Backpack to the cart.
+
+46
+00:01:58,469 --> 00:01:59,719
+Here, the message shows up
+
+47
+00:01:59,719 --> 00:02:01,227
+after one and a half seconds.
+
+48
+00:02:01,547 --> 00:02:04,315
+The test just waits for it. No sleep. No guessing.
+
+49
+00:02:05,985 --> 00:02:06,776
+Quick recap.
+
+50
+00:02:07,096 --> 00:02:09,917
+Start with getByRole(), and keep CSS for last.
+
+51
+00:02:10,237 --> 00:02:12,693
+Locators are lazy, so they never go stale.
+
+52
+00:02:13,013 --> 00:02:15,549
+Auto-waiting checks every element before it acts.
+
+53
+00:02:15,869 --> 00:02:17,768
+Two matches means a strict mode error.
+
+54
+00:02:18,088 --> 00:02:19,647
+And never use waitForTimeout().
+
+55
+00:02:19,967 --> 00:02:21,287
+That's how locators click.

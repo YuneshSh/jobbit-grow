@@ -1,0 +1,135 @@
+1
+00:00:00,700 --> 00:00:03,386
+Bonus finale. Selenium in CI.
+
+2
+00:00:03,606 --> 00:00:06,690
+Selenium with Java has 18 short lessons for
+
+3
+00:00:06,690 --> 00:00:09,202
+testers. This is a bonus lesson.
+
+4
+00:00:09,422 --> 00:00:11,668
+Do your tests protect anyone if they only
+
+5
+00:00:11,668 --> 00:00:12,938
+run on your laptop?
+
+6
+00:00:15,600 --> 00:00:19,081
+Tests that only run on your laptop don't protect anyone.
+
+7
+00:00:19,301 --> 00:00:22,317
+GitHub Actions runs the suite on every push
+
+8
+00:00:22,317 --> 00:00:23,962
+and every pull request.
+
+9
+00:00:23,962 --> 00:00:26,156
+It sets up Java 21 with a Maven
+
+10
+00:00:26,156 --> 00:00:28,823
+cache, and runs the tests headless.
+
+11
+00:00:29,043 --> 00:00:32,127
+Reports and screenshots are uploaded even when tests
+
+12
+00:00:32,127 --> 00:00:34,713
+fail. That's exactly when you need them.
+
+13
+00:00:37,200 --> 00:00:39,947
+A second job runs lesson 10 on Firefox.
+
+14
+00:00:39,947 --> 00:00:42,418
+A third starts a Selenium Grid as a
+
+15
+00:00:42,418 --> 00:00:45,508
+service container, lets it reach the runner,
+
+16
+00:00:45,508 --> 00:00:47,837
+and runs lesson 12 against it.
+
+17
+00:00:50,400 --> 00:00:52,761
+Every lesson on headless Chrome.
+
+18
+00:00:52,761 --> 00:00:54,335
+Lesson 10 on Firefox.
+
+19
+00:00:54,335 --> 00:00:55,981
+Lesson 12 on the Grid.
+
+20
+00:00:55,981 --> 00:00:58,843
+Three green jobs. And if one turns red,
+
+21
+00:00:58,843 --> 00:01:01,619
+its screenshots are one click away.
+
+22
+00:01:04,200 --> 00:01:05,623
+A common CI question.
+
+23
+00:01:05,623 --> 00:01:07,888
+Run the smoke tests on every push.
+
+24
+00:01:07,888 --> 00:01:10,223
+And the full regression nightly.
+
+25
+00:01:12,600 --> 00:01:13,765
+Run on every push.
+
+26
+00:01:13,765 --> 00:01:16,400
+Headless and cached. And keep the reports,
+
+27
+00:01:16,400 --> 00:01:17,994
+especially when it fails.
+
+28
+00:01:17,994 --> 00:01:19,527
+That's the whole course,
+
+29
+00:01:19,527 --> 00:01:21,243
+from your first test to CI.
+
+30
+00:01:21,243 --> 00:01:23,221
+Thanks for learning with me.
+
+31
+00:01:23,441 --> 00:01:25,714
+Try it yourself with this command.
+
+32
+00:01:25,714 --> 00:01:27,207
+The code is on GitHub,
+
+33
+00:01:27,207 --> 00:01:30,519
+and the interview questions are on grow.jobbit.me.
+
+34
+00:01:30,519 --> 00:01:32,668
+Links are in the description.

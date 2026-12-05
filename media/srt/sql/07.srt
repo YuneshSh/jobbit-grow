@@ -1,0 +1,235 @@
+1
+00:00:00,700 --> 00:00:03,543
+Welcome back to SQL and database testing.
+
+2
+00:00:03,763 --> 00:00:05,433
+One lesson at a time.
+
+3
+00:00:05,433 --> 00:00:06,874
+This is lesson 07:
+
+4
+00:00:06,874 --> 00:00:08,819
+transactions and ACID.
+
+5
+00:00:09,039 --> 00:00:10,965
+A transaction is all or nothing.
+
+6
+00:00:10,965 --> 00:00:14,024
+This lesson proves it with two real connections.
+
+7
+00:00:16,800 --> 00:00:18,924
+Atomicity. Every step succeeds,
+
+8
+00:00:18,924 --> 00:00:20,252
+or none of them do.
+
+9
+00:00:20,252 --> 00:00:23,904
+Consistency. The constraints hold before and after.
+
+10
+00:00:24,124 --> 00:00:27,589
+Isolation. Other sessions never see half done work.
+
+11
+00:00:27,589 --> 00:00:30,055
+And durability. Once commit returns,
+
+12
+00:00:30,055 --> 00:00:32,055
+the data survives a crash.
+
+13
+00:00:34,800 --> 00:00:36,404
+Here is a real session.
+
+14
+00:00:36,404 --> 00:00:39,477
+Begin. Give Bob five thousand. That works.
+
+15
+00:00:39,697 --> 00:00:41,791
+Then take five thousand from Alice.
+
+16
+00:00:41,791 --> 00:00:44,549
+The check constraint refuses the overdraft.
+
+17
+00:00:44,769 --> 00:00:47,233
+Now the whole transaction is aborted.
+
+18
+00:00:47,233 --> 00:00:48,924
+Even select one fails.
+
+19
+00:00:49,144 --> 00:00:51,927
+Roll back, and Bob's five thousand is gone
+
+20
+00:00:51,927 --> 00:00:53,681
+too. Nobody lost money.
+
+21
+00:00:56,400 --> 00:00:58,663
+Connection A reads Alice's balance.
+
+22
+00:00:58,663 --> 00:01:01,304
+Then connection B changes it and commits.
+
+23
+00:01:01,304 --> 00:01:02,762
+Then A reads again.
+
+24
+00:01:02,982 --> 00:01:06,003
+At READ COMMITTED, the Postgres default,
+
+25
+00:01:06,003 --> 00:01:07,182
+A now sees 700.
+
+26
+00:01:07,182 --> 00:01:10,351
+A non-repeatable read. At REPEATABLE READ,
+
+27
+00:01:10,351 --> 00:01:11,972
+A keeps its snapshot,
+
+28
+00:01:11,972 --> 00:01:13,720
+and still sees 1000.
+
+29
+00:01:13,940 --> 00:01:16,704
+And uncommitted changes are never visible.
+
+30
+00:01:16,704 --> 00:01:19,019
+Postgres doesn't allow dirty reads,
+
+31
+00:01:19,019 --> 00:01:20,311
+even if you ask.
+
+32
+00:01:22,800 --> 00:01:25,774
+Two sessions updating the same row can overwrite
+
+33
+00:01:25,774 --> 00:01:27,413
+each other. A lost update.
+
+34
+00:01:27,413 --> 00:01:29,737
+So lock the row while you read it.
+
+35
+00:01:29,957 --> 00:01:32,503
+A second writer waits its turn.
+
+36
+00:01:32,503 --> 00:01:36,602
+Or, with NOWAIT, fails at once with error 55P03.
+
+37
+00:01:39,000 --> 00:01:40,455
+All the code is on GitHub.
+
+38
+00:01:40,455 --> 00:01:42,380
+The link is in the description.
+
+39
+00:01:42,600 --> 00:01:44,667
+The tests open two connections,
+
+40
+00:01:44,667 --> 00:01:46,993
+A and B. A starts a repeatable read
+
+41
+00:01:46,993 --> 00:01:49,126
+transaction. B commits a change.
+
+42
+00:01:49,126 --> 00:01:50,870
+A still sees its snapshot,
+
+43
+00:01:50,870 --> 00:01:52,233
+until it commits.
+
+44
+00:01:54,600 --> 00:01:56,243
+Run the spec for this lesson.
+
+45
+00:01:56,463 --> 00:01:59,782
+Commit, rollback, savepoints, isolation and locks,
+
+46
+00:01:59,782 --> 00:02:01,739
+with two real connections.
+
+47
+00:02:01,959 --> 00:02:03,054
+All nine pass.
+
+48
+00:02:06,000 --> 00:02:06,994
+Let's recap.
+
+49
+00:02:07,214 --> 00:02:10,175
+One failed step aborts the whole transaction.
+
+50
+00:02:10,395 --> 00:02:12,421
+Read committed can change under you.
+
+51
+00:02:12,421 --> 00:02:13,880
+Repeatable read can't.
+
+52
+00:02:14,100 --> 00:02:16,567
+And select for update stops lost updates.
+
+53
+00:02:16,787 --> 00:02:19,109
+Interview tip. What is a dirty read,
+
+54
+00:02:19,109 --> 00:02:20,804
+and a non repeatable read?
+
+55
+00:02:20,804 --> 00:02:23,063
+A dirty read sees uncommitted data.
+
+56
+00:02:23,063 --> 00:02:25,951
+A non repeatable read sees a committed change
+
+57
+00:02:25,951 --> 00:02:28,159
+in the middle of a transaction.
+
+58
+00:02:28,379 --> 00:02:30,061
+Next up: stored procedures,
+
+59
+00:02:30,061 --> 00:02:31,462
+triggers and views.

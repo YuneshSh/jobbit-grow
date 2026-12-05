@@ -1,0 +1,147 @@
+1
+00:00:00,700 --> 00:00:03,360
+Lesson 08. Actions and JavaScript.
+
+2
+00:00:03,580 --> 00:00:06,504
+Selenium with Java has 18 short lessons for
+
+3
+00:00:06,504 --> 00:00:08,765
+testers. This is lesson eight.
+
+4
+00:00:08,985 --> 00:00:09,954
+How do you hover,
+
+5
+00:00:09,954 --> 00:00:11,501
+drag or press shortcuts?
+
+6
+00:00:14,400 --> 00:00:18,291
+Hover, drag, right click and shortcuts need the Actions class.
+
+7
+00:00:18,511 --> 00:00:21,314
+moveToElement hovers, and the menu opens.
+
+8
+00:00:21,314 --> 00:00:22,582
+For drag and drop:
+
+9
+00:00:22,582 --> 00:00:25,184
+click and hold, move to the drop zone,
+
+10
+00:00:25,184 --> 00:00:28,921
+and release. Nothing happens until perform. Dropped.
+
+11
+00:00:31,800 --> 00:00:34,060
+sendKeys can press special keys,
+
+12
+00:00:34,060 --> 00:00:35,978
+like Enter. For a shortcut:
+
+13
+00:00:35,978 --> 00:00:37,759
+keyDown Control, press a,
+
+14
+00:00:37,759 --> 00:00:40,973
+keyUp Control. And Escape clears the field.
+
+15
+00:00:43,800 --> 00:00:45,826
+A cookie banner covers the button.
+
+16
+00:00:45,826 --> 00:00:47,447
+Selenium refuses the click,
+
+17
+00:00:47,447 --> 00:00:50,342
+and that's correct, because a user couldn't click
+
+18
+00:00:50,342 --> 00:00:52,426
+it either. Do what a user would do:
+
+19
+00:00:52,426 --> 00:00:54,363
+close the banner. Then click.
+
+20
+00:00:57,000 --> 00:01:00,263
+A JavaScript click goes straight through the banner.
+
+21
+00:01:00,263 --> 00:01:02,479
+It passes, but no user could do it,
+
+22
+00:01:02,479 --> 00:01:04,280
+so it can hide real bugs.
+
+23
+00:01:04,500 --> 00:01:06,834
+JavaScript is great for reading values,
+
+24
+00:01:06,834 --> 00:01:08,142
+and for scrolling.
+
+25
+00:01:10,800 --> 00:01:14,212
+Every gesture works. Even the blocked click passes,
+
+26
+00:01:14,212 --> 00:01:16,837
+because the test expects the exception.
+
+27
+00:01:16,837 --> 00:01:18,546
+Ten tests, ten passes.
+
+28
+00:01:21,000 --> 00:01:23,527
+Interviewers check your judgment here.
+
+29
+00:01:23,527 --> 00:01:26,767
+Use JavascriptExecutor to read values and scroll.
+
+30
+00:01:26,767 --> 00:01:28,262
+Not to fake clicks.
+
+31
+00:01:31,200 --> 00:01:34,760
+Actions for gestures. Nothing happens until perform.
+
+32
+00:01:34,760 --> 00:01:37,782
+And JavaScript for what WebDriver can't see,
+
+33
+00:01:37,782 --> 00:01:39,057
+not for clicks.
+
+34
+00:01:39,277 --> 00:01:41,550
+Try it yourself with this command.
+
+35
+00:01:41,550 --> 00:01:43,044
+The code is on GitHub,
+
+36
+00:01:43,044 --> 00:01:46,356
+and the interview questions are on grow.jobbit.me.
+
+37
+00:01:46,356 --> 00:01:48,504
+Links are in the description.

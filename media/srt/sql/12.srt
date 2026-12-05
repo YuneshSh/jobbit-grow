@@ -1,0 +1,183 @@
+1
+00:00:00,700 --> 00:00:03,543
+Welcome back to SQL and database testing.
+
+2
+00:00:03,763 --> 00:00:05,380
+One lesson at a time.
+
+3
+00:00:05,380 --> 00:00:06,776
+This is lesson 12:
+
+4
+00:00:06,776 --> 00:00:09,327
+ETL and data warehouse testing.
+
+5
+00:00:09,547 --> 00:00:12,532
+Extract, transform, load. Here is how to prove
+
+6
+00:00:12,532 --> 00:00:14,384
+a data pipeline is right.
+
+7
+00:00:16,800 --> 00:00:19,193
+The source is ten rows from a CSV,
+
+8
+00:00:19,193 --> 00:00:22,333
+loaded into a staging table as plain text.
+
+9
+00:00:22,553 --> 00:00:25,757
+Look closer. Two dates are written day first.
+
+10
+00:00:25,757 --> 00:00:28,196
+One email has spaces and capitals.
+
+11
+00:00:28,196 --> 00:00:29,589
+There is a bad SKU,
+
+12
+00:00:29,589 --> 00:00:31,540
+a quantity written as text,
+
+13
+00:00:31,540 --> 00:00:34,457
+and a zero. And one row appears twice.
+
+14
+00:00:37,200 --> 00:00:39,752
+Run the job, then reconcile the counts.
+
+15
+00:00:39,972 --> 00:00:41,896
+Ten source rows. Six loaded,
+
+16
+00:00:41,896 --> 00:00:44,418
+three rejected, and one duplicate.
+
+17
+00:00:44,638 --> 00:00:46,594
+Six plus three plus one is ten.
+
+18
+00:00:46,594 --> 00:00:48,934
+Nothing vanished without a reason.
+
+19
+00:00:51,600 --> 00:00:53,186
+Then reconcile the amounts.
+
+20
+00:00:53,186 --> 00:00:55,225
+Quantity times price in the source,
+
+21
+00:00:55,225 --> 00:00:57,520
+against the amount in the warehouse.
+
+22
+00:00:57,740 --> 00:00:59,680
+645 on both sides.
+
+23
+00:01:02,400 --> 00:01:07,813
+Now test each transformation rule on the messiest row, S-1002.
+
+24
+00:01:08,033 --> 00:01:10,512
+02/07 became the second of July.
+
+25
+00:01:10,512 --> 00:01:13,491
+The email is trimmed and lower case.
+
+26
+00:01:16,200 --> 00:01:18,242
+Bad rows must not just disappear.
+
+27
+00:01:18,242 --> 00:01:19,943
+Each one needs a reason.
+
+28
+00:01:20,163 --> 00:01:22,642
+Unknown SKU. Quantity not numeric.
+
+29
+00:01:22,642 --> 00:01:24,754
+Quantity must be positive.
+
+30
+00:01:24,974 --> 00:01:26,573
+And run the job twice.
+
+31
+00:01:26,573 --> 00:01:30,179
+An idempotent job gives exactly the same result.
+
+32
+00:01:33,000 --> 00:01:34,643
+Run the spec for this lesson.
+
+33
+00:01:34,863 --> 00:01:38,064
+Completeness, accuracy, transformation, rejects,
+
+34
+00:01:38,064 --> 00:01:40,813
+integrity, uniqueness and idempotency.
+
+35
+00:01:41,033 --> 00:01:41,913
+All green.
+
+36
+00:01:44,400 --> 00:01:45,394
+Let's recap.
+
+37
+00:01:45,614 --> 00:01:48,577
+Reconcile the counts. Source equals loaded,
+
+38
+00:01:48,577 --> 00:01:50,932
+plus rejected, plus duplicates.
+
+39
+00:01:51,152 --> 00:01:55,040
+Reconcile the sums, then test every transformation rule.
+
+40
+00:01:55,260 --> 00:01:57,035
+And check rejects, orphans,
+
+41
+00:01:57,035 --> 00:02:00,024
+duplicates, and that the job can run twice.
+
+42
+00:02:00,244 --> 00:02:02,957
+Interview tip. How do you test an ETL
+
+43
+00:02:02,957 --> 00:02:05,242
+job? Reconcile counts and sums,
+
+44
+00:02:05,242 --> 00:02:07,741
+test each rule, and check rejects,
+
+45
+00:02:07,741 --> 00:02:09,869
+integrity and idempotency.
+
+46
+00:02:10,089 --> 00:02:13,566
+Next up: NoSQL testing with MongoDB.

@@ -1,0 +1,223 @@
+1
+00:00:00,400 --> 00:00:02,724
+Welcome back to the Playwright Automation series.
+
+2
+00:00:03,044 --> 00:00:05,274
+Fifteen features, one short video each.
+
+3
+00:00:05,594 --> 00:00:08,040
+So far, locators, assertions and hooks.
+
+4
+00:00:08,040 --> 00:00:10,574
+Today, the feature Playwright is built on.
+
+5
+00:00:10,894 --> 00:00:12,687
+This is video four. Fixtures.
+
+6
+00:00:13,957 --> 00:00:16,360
+Every test needs things ready before it starts.
+
+7
+00:00:16,680 --> 00:00:19,107
+A page, a logged in user, some test data.
+
+8
+00:00:19,427 --> 00:00:20,742
+Build them by hand in every
+
+9
+00:00:20,742 --> 00:00:22,753
+test, and setup takes over your code.
+
+10
+00:00:23,073 --> 00:00:25,828
+Fixtures hand you everything ready, and clean up after.
+
+11
+00:00:26,498 --> 00:00:27,707
+A fixture is setup that
+
+12
+00:00:27,707 --> 00:00:29,207
+a test asks for by name.
+
+13
+00:00:29,527 --> 00:00:31,787
+Playwright creates it before the test, hands it
+
+14
+00:00:31,787 --> 00:00:33,930
+over with use, and tears it down after.
+
+15
+00:00:34,250 --> 00:00:37,835
+page, context, browser and request are built-in fixtures.
+
+16
+00:00:38,155 --> 00:00:39,521
+You can add your own with
+
+17
+00:00:39,521 --> 00:00:42,167
+test.extend, like a logged in API client.
+
+18
+00:00:42,487 --> 00:00:44,600
+Each test gets a fresh browser context,
+
+19
+00:00:44,600 --> 00:00:46,714
+so tests never leak into each other.
+
+20
+00:00:47,034 --> 00:00:49,531
+And fixtures only run when a test asks for them.
+
+21
+00:00:50,201 --> 00:00:52,081
+Here is the syntax you will use most.
+
+22
+00:00:52,401 --> 00:00:55,037
+test.extend() defines your own fixtures.
+
+23
+00:00:55,357 --> 00:00:56,695
+use() hands the value to the
+
+24
+00:00:56,695 --> 00:00:58,886
+test. Code after it is the teardown.
+
+25
+00:00:59,206 --> 00:01:02,217
+scope: worker shares one fixture across a whole worker.
+
+26
+00:01:02,537 --> 00:01:04,424
+auto: true runs a fixture for every
+
+27
+00:01:04,424 --> 00:01:07,024
+test, and option: true makes it configurable.
+
+28
+00:01:07,344 --> 00:01:10,480
+And test.use() overrides an option, like the username.
+
+29
+00:01:11,150 --> 00:01:12,755
+Here is how we coded it,
+
+30
+00:01:12,755 --> 00:01:15,187
+in the fixtures folder, in index.ts.
+
+31
+00:01:15,507 --> 00:01:18,027
+The link to the GitHub repo is in the description.
+
+32
+00:01:21,197 --> 00:01:25,595
+Line 101 defines createdTodo, which asks for two other fixtures.
+
+33
+00:01:25,915 --> 00:01:27,755
+Line 102 is the setup. It
+
+34
+00:01:27,755 --> 00:01:29,993
+creates a todo through the API.
+
+35
+00:01:30,313 --> 00:01:31,907
+Line 104 hands the todo to
+
+36
+00:01:31,907 --> 00:01:34,227
+the test, and the test runs here.
+
+37
+00:01:34,547 --> 00:01:37,011
+Line 106 is the teardown. It deletes
+
+38
+00:01:37,011 --> 00:01:39,475
+the todo, even if the test failed.
+
+39
+00:01:40,145 --> 00:01:41,492
+To run the fixtures spec,
+
+40
+00:01:41,492 --> 00:01:43,246
+open a terminal in the project.
+
+41
+00:01:43,566 --> 00:01:49,103
+Type npx playwright test, then the spec path, then --project=chromium.
+
+42
+00:01:49,423 --> 00:01:52,184
+Eleven tests. All green. Under four seconds.
+
+43
+00:01:53,854 --> 00:01:56,014
+Now watch the fixtures work in the demo app.
+
+44
+00:01:56,334 --> 00:01:58,176
+The todoPage fixture opens the
+
+45
+00:01:58,176 --> 00:02:00,416
+page before the test even starts.
+
+46
+00:02:00,736 --> 00:02:03,222
+The test just adds two todos, and checks the count.
+
+47
+00:02:03,542 --> 00:02:06,522
+Then the context closes, so the next test starts clean.
+
+48
+00:02:06,842 --> 00:02:09,584
+Here, test.use() swaps the username, so the
+
+49
+00:02:09,584 --> 00:02:11,989
+same login fixture signs in as admin.
+
+50
+00:02:13,659 --> 00:02:14,450
+Quick recap.
+
+51
+00:02:14,770 --> 00:02:17,776
+Prefer fixtures over beforeEach for setup you reuse.
+
+52
+00:02:18,096 --> 00:02:20,874
+Setup goes before use, and teardown goes after it.
+
+53
+00:02:21,194 --> 00:02:23,802
+Every test gets a fresh, isolated context.
+
+54
+00:02:24,122 --> 00:02:26,072
+Use worker scope for expensive setup.
+
+55
+00:02:26,392 --> 00:02:28,588
+And override options with test.use().
+
+56
+00:02:28,908 --> 00:02:30,195
+That's how fixtures click.

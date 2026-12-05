@@ -1,0 +1,191 @@
+1
+00:00:00,400 --> 00:00:02,487
+Welcome to the Playwright Automation series.
+
+2
+00:00:02,807 --> 00:00:05,038
+Fifteen features, one short video each.
+
+3
+00:00:05,358 --> 00:00:08,577
+But before you begin, this bonus video covers the basics.
+
+4
+00:00:08,897 --> 00:00:10,857
+What Playwright is, and how it is built.
+
+5
+00:00:12,127 --> 00:00:14,819
+Interviews almost always start with one question.
+
+6
+00:00:15,139 --> 00:00:17,928
+What is Playwright, and why not Selenium or Cypress?
+
+7
+00:00:18,248 --> 00:00:20,668
+Memorising feature lists will not help you much.
+
+8
+00:00:20,987 --> 00:00:23,604
+Understand the building blocks, and the answers follow.
+
+9
+00:00:24,274 --> 00:00:27,609
+Playwright is an open source testing framework from Microsoft.
+
+10
+00:00:27,929 --> 00:00:30,936
+One API drives Chromium, Firefox and WebKit.
+
+11
+00:00:31,256 --> 00:00:34,448
+It talks to each browser directly, not through WebDriver.
+
+12
+00:00:34,768 --> 00:00:37,941
+Compared with Selenium, waiting and assertions are built in.
+
+13
+00:00:38,261 --> 00:00:40,075
+Compared with Cypress, it handles
+
+14
+00:00:40,075 --> 00:00:42,420
+many tabs, many origins, and WebKit.
+
+15
+00:00:42,740 --> 00:00:46,004
+And parallel runs, tracing and API testing come free.
+
+16
+00:00:46,674 --> 00:00:48,739
+Here are the building blocks you will use most.
+
+17
+00:00:49,060 --> 00:00:51,267
+A Browser is one running browser engine.
+
+18
+00:00:51,587 --> 00:00:55,772
+A BrowserContext is a fresh, isolated profile, like incognito.
+
+19
+00:00:56,092 --> 00:00:58,425
+A Page is one tab inside a context.
+
+20
+00:00:58,745 --> 00:01:00,186
+The test runner gives every
+
+21
+00:01:00,186 --> 00:01:02,020
+test its own context and page.
+
+22
+00:01:02,340 --> 00:01:05,165
+And the playwright library is for scripts without the runner.
+
+23
+00:01:05,834 --> 00:01:09,702
+Here it is in code, in 04-fixtures.spec.ts.
+
+24
+00:01:10,022 --> 00:01:12,542
+The link to the GitHub repo is in the description.
+
+25
+00:01:15,712 --> 00:01:18,094
+Line 45 asks for the browser fixture.
+
+26
+00:01:18,414 --> 00:01:20,605
+Line 47 opens two contexts, one
+
+27
+00:01:20,605 --> 00:01:22,686
+for Alice and one for Bob.
+
+28
+00:01:23,006 --> 00:01:26,561
+Line 49 opens a page, one tab, in each context.
+
+29
+00:01:26,881 --> 00:01:29,998
+Line 58 proves Bob cannot see Alice's to-do.
+
+30
+00:01:30,668 --> 00:01:31,998
+Run it like any other spec.
+
+31
+00:01:32,318 --> 00:01:35,005
+Type npx playwright test, the spec path,
+
+32
+00:01:35,005 --> 00:01:39,451
+a grep for the built-in tests, then --project=chromium.
+
+33
+00:01:39,771 --> 00:01:42,161
+Five tests, including setup. All green.
+
+34
+00:01:43,831 --> 00:01:45,982
+Here are two contexts from one browser.
+
+35
+00:01:45,982 --> 00:01:48,134
+Alice on the left, Bob on the right.
+
+36
+00:01:48,454 --> 00:01:50,382
+Alice adds a to-do in her context.
+
+37
+00:01:50,702 --> 00:01:53,252
+Bob's list is still empty. Nothing is shared.
+
+38
+00:01:53,572 --> 00:01:55,518
+Now Alice logs in. Her session
+
+39
+00:01:55,518 --> 00:01:57,604
+cookie lives only in her context.
+
+40
+00:01:57,924 --> 00:01:59,816
+Bob is still logged out. That is
+
+41
+00:01:59,816 --> 00:02:01,877
+why every test gets a fresh context.
+
+42
+00:02:03,547 --> 00:02:04,338
+Quick recap.
+
+43
+00:02:04,658 --> 00:02:08,252
+Playwright is one API for Chromium, Firefox and WebKit.
+
+44
+00:02:08,572 --> 00:02:11,449
+Auto-waiting and web-first assertions are built in.
+
+45
+00:02:11,769 --> 00:02:13,789
+Browser, then context, then page.
+
+46
+00:02:14,109 --> 00:02:16,636
+A new context per test gives you isolation.
+
+47
+00:02:16,956 --> 00:02:20,331
+playwright is the library. @playwright/test is the runner.
+
+48
+00:02:20,651 --> 00:02:23,416
+That's how Playwright clicks. Now, on to the features.

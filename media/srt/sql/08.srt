@@ -1,0 +1,223 @@
+1
+00:00:00,700 --> 00:00:03,543
+Welcome back to SQL and database testing.
+
+2
+00:00:03,763 --> 00:00:05,305
+One lesson at a time.
+
+3
+00:00:05,305 --> 00:00:06,636
+This is lesson 08:
+
+4
+00:00:06,636 --> 00:00:09,568
+stored procedures, triggers and views.
+
+5
+00:00:09,788 --> 00:00:12,966
+Business logic often lives inside the database.
+
+6
+00:00:12,966 --> 00:00:15,615
+It needs tests, like any other code.
+
+7
+00:00:18,000 --> 00:00:19,635
+A view is a saved query.
+
+8
+00:00:19,635 --> 00:00:21,667
+A function returns a value.
+
+9
+00:00:21,887 --> 00:00:25,156
+A stored procedure runs several steps and changes
+
+10
+00:00:25,156 --> 00:00:27,640
+data. And a trigger fires on its own,
+
+11
+00:00:27,640 --> 00:00:29,409
+whenever a row changes.
+
+12
+00:00:31,800 --> 00:00:34,220
+Test a view against the base tables it
+
+13
+00:00:34,220 --> 00:00:35,957
+reads from. Same row count,
+
+14
+00:00:35,957 --> 00:00:37,460
+and the same totals.
+
+15
+00:00:37,680 --> 00:00:39,147
+20 orders in both,
+
+16
+00:00:39,147 --> 00:00:40,845
+and 43 units in both.
+
+17
+00:00:40,845 --> 00:00:42,358
+The view agrees.
+
+18
+00:00:45,000 --> 00:00:46,455
+All the code is on GitHub.
+
+19
+00:00:46,455 --> 00:00:48,380
+The link is in the description.
+
+20
+00:00:48,600 --> 00:00:50,519
+This procedure places an order.
+
+21
+00:00:50,519 --> 00:00:52,559
+It checks the customer is active,
+
+22
+00:00:52,559 --> 00:00:54,478
+and that there is enough stock.
+
+23
+00:00:54,478 --> 00:00:56,878
+Then it creates the order and the line,
+
+24
+00:00:56,878 --> 00:00:58,458
+and reduces the stock.
+
+25
+00:00:58,678 --> 00:00:59,786
+The test calls it,
+
+26
+00:00:59,786 --> 00:01:01,654
+then asserts every side effect.
+
+27
+00:01:01,654 --> 00:01:02,938
+The order, its total,
+
+28
+00:01:02,938 --> 00:01:04,014
+and the stock.
+
+29
+00:01:06,600 --> 00:01:09,162
+For every rule, bad input must raise an
+
+30
+00:01:09,162 --> 00:01:10,892
+error, and change nothing.
+
+31
+00:01:10,892 --> 00:01:13,975
+Ask for nine hundred and ninety nine chairs.
+
+32
+00:01:14,195 --> 00:01:17,672
+Insufficient stock. Have 8, need 999.
+
+33
+00:01:17,892 --> 00:01:19,688
+And the stock is still eight.
+
+34
+00:01:19,688 --> 00:01:22,801
+Nothing changed. Buying exactly the last eight must
+
+35
+00:01:22,801 --> 00:01:24,956
+still work, and there is a test for
+
+36
+00:01:24,956 --> 00:01:26,294
+that boundary too.
+
+37
+00:01:28,800 --> 00:01:31,248
+Change a price, and the trigger writes the
+
+38
+00:01:31,248 --> 00:01:33,725
+old and the new value to the audit log.
+
+39
+00:01:33,945 --> 00:01:36,303
+35 became 40. Logged.
+
+40
+00:01:36,523 --> 00:01:38,001
+And the negative test.
+
+41
+00:01:38,001 --> 00:01:40,314
+Update the price to the same value,
+
+42
+00:01:40,314 --> 00:01:41,984
+and no audit row appears.
+
+43
+00:01:41,984 --> 00:01:44,947
+A trigger must also know when not to fire.
+
+44
+00:01:47,400 --> 00:01:49,043
+Run the spec for this lesson.
+
+45
+00:01:49,263 --> 00:01:50,447
+The view, the function,
+
+46
+00:01:50,447 --> 00:01:52,670
+the procedure's rules, and the triggers.
+
+47
+00:01:52,890 --> 00:01:53,771
+All green.
+
+48
+00:01:56,400 --> 00:01:57,394
+Let's recap.
+
+49
+00:01:57,614 --> 00:01:59,720
+Test a view against its base tables.
+
+50
+00:01:59,940 --> 00:02:02,356
+Assert every side effect of a procedure.
+
+51
+00:02:02,576 --> 00:02:04,759
+And test when a trigger should not fire.
+
+52
+00:02:04,979 --> 00:02:07,475
+Interview tip. How do you test a stored
+
+53
+00:02:07,475 --> 00:02:09,659
+procedure? Test every side effect,
+
+54
+00:02:09,659 --> 00:02:11,344
+every rule with bad input,
+
+55
+00:02:11,344 --> 00:02:12,792
+and the boundaries.
+
+56
+00:02:13,012 --> 00:02:15,875
+Next up: indexes and query performance.

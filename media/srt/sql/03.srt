@@ -1,0 +1,255 @@
+1
+00:00:00,700 --> 00:00:03,543
+Welcome back to SQL and database testing.
+
+2
+00:00:03,763 --> 00:00:05,627
+One lesson at a time.
+
+3
+00:00:05,627 --> 00:00:07,237
+This is lesson 03:
+
+4
+00:00:07,237 --> 00:00:09,216
+subqueries and CTEs.
+
+5
+00:00:09,436 --> 00:00:10,846
+A query inside a query.
+
+6
+00:00:10,846 --> 00:00:13,572
+These are the questions interviewers love.
+
+7
+00:00:16,200 --> 00:00:18,874
+A subquery is a select inside brackets,
+
+8
+00:00:18,874 --> 00:00:20,812
+used like a value or a list.
+
+9
+00:00:20,812 --> 00:00:22,817
+IN matches against that list.
+
+10
+00:00:22,817 --> 00:00:25,825
+EXISTS asks if there is at least one row.
+
+11
+00:00:26,045 --> 00:00:28,754
+A correlated subquery uses the outer row,
+
+12
+00:00:28,754 --> 00:00:30,567
+so it runs once per row.
+
+13
+00:00:30,787 --> 00:00:32,508
+WITH gives a step a name.
+
+14
+00:00:32,508 --> 00:00:33,501
+That is a CTE.
+
+15
+00:00:33,501 --> 00:00:36,016
+And WITH RECURSIVE walks a hierarchy,
+
+16
+00:00:36,016 --> 00:00:37,276
+level by level.
+
+17
+00:00:40,200 --> 00:00:43,238
+The interview classic: the second highest salary.
+
+18
+00:00:43,238 --> 00:00:45,991
+Take the max of everything below the max.
+
+19
+00:00:46,211 --> 00:00:48,198
+130,000.
+
+20
+00:00:48,418 --> 00:00:51,248
+You can also use DISTINCT with OFFSET one.
+
+21
+00:00:51,248 --> 00:00:54,605
+But without DISTINCT, tied salaries give the wrong
+
+22
+00:00:54,605 --> 00:00:57,304
+answer, and the test shows exactly that.
+
+23
+00:00:57,304 --> 00:00:58,687
+For the Nth highest,
+
+24
+00:00:58,687 --> 00:00:59,940
+use dense rank.
+
+25
+00:01:02,400 --> 00:01:05,554
+A correlated subquery. The inner query uses the
+
+26
+00:01:05,554 --> 00:01:08,843
+outer row, so it runs once for every employee.
+
+27
+00:01:09,063 --> 00:01:11,182
+Three people earn more than the average of
+
+28
+00:01:11,182 --> 00:01:12,467
+their own department.
+
+29
+00:01:15,000 --> 00:01:17,930
+Now the trap. Departments where no employee works,
+
+30
+00:01:17,930 --> 00:01:19,337
+written with NOT IN.
+
+31
+00:01:19,557 --> 00:01:22,572
+Zero rows. One employee has a null department,
+
+32
+00:01:22,572 --> 00:01:24,690
+and a null in the list makes NOT
+
+33
+00:01:24,690 --> 00:01:26,558
+IN return nothing at all.
+
+34
+00:01:26,778 --> 00:01:29,264
+NOT EXISTS gets it right. Marketing.
+
+35
+00:01:31,800 --> 00:01:33,281
+A CTE names a step,
+
+36
+00:01:33,281 --> 00:01:36,318
+so long queries read from top to bottom.
+
+37
+00:01:36,318 --> 00:01:38,741
+A recursive one calls itself.
+
+38
+00:01:38,961 --> 00:01:40,136
+Start at the top.
+
+39
+00:01:40,136 --> 00:01:42,488
+Amara, level one. Then her reports,
+
+40
+00:01:42,488 --> 00:01:44,252
+at level two. Then theirs,
+
+41
+00:01:44,252 --> 00:01:45,497
+level by level.
+
+42
+00:01:48,000 --> 00:01:49,455
+All the code is on GitHub.
+
+43
+00:01:49,455 --> 00:01:51,380
+The link is in the description.
+
+44
+00:01:51,600 --> 00:01:52,682
+In the SQL file,
+
+45
+00:01:52,682 --> 00:01:54,347
+the trap, and the fix.
+
+46
+00:01:54,567 --> 00:01:55,846
+The test pins both.
+
+47
+00:01:55,846 --> 00:01:57,509
+The trap returns nothing,
+
+48
+00:01:57,509 --> 00:01:59,692
+and the fix returns Marketing.
+
+49
+00:02:02,400 --> 00:02:04,043
+Run the spec for this lesson.
+
+50
+00:02:04,263 --> 00:02:05,655
+Second highest, the tie,
+
+51
+00:02:05,655 --> 00:02:07,471
+the trap, and the org chart.
+
+52
+00:02:07,691 --> 00:02:08,716
+All eight pass.
+
+53
+00:02:11,400 --> 00:02:12,394
+Let's recap.
+
+54
+00:02:12,614 --> 00:02:14,602
+A subquery is a query used as a
+
+55
+00:02:14,602 --> 00:02:15,920
+value, or a list.
+
+56
+00:02:16,140 --> 00:02:18,016
+Prefer NOT EXISTS over NOT IN,
+
+57
+00:02:18,016 --> 00:02:19,305
+because of nulls.
+
+58
+00:02:19,525 --> 00:02:20,624
+WITH names a step,
+
+59
+00:02:20,624 --> 00:02:22,732
+and recursive walks a hierarchy.
+
+60
+00:02:22,952 --> 00:02:25,734
+Interview tip. How do you find the Nth
+
+61
+00:02:25,734 --> 00:02:28,587
+highest salary? Dense rank over salary,
+
+62
+00:02:28,587 --> 00:02:30,726
+descending, then pick rank N.
+
+63
+00:02:30,726 --> 00:02:32,139
+It handles ties.
+
+64
+00:02:32,359 --> 00:02:34,323
+Next up: window functions.

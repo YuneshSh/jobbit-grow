@@ -1,0 +1,219 @@
+1
+00:00:00,400 --> 00:00:02,724
+Welcome back to the Playwright Automation series.
+
+2
+00:00:03,044 --> 00:00:05,274
+Fifteen features, one short video each.
+
+3
+00:00:05,594 --> 00:00:07,719
+Last time, fixtures. Today, how to
+
+4
+00:00:07,719 --> 00:00:09,801
+keep big test suites easy to change.
+
+5
+00:00:10,121 --> 00:00:12,647
+This is video five. The Page Object Model.
+
+6
+00:00:13,917 --> 00:00:15,969
+Imagine fifty tests that all log in.
+
+7
+00:00:16,289 --> 00:00:18,108
+Each one finds the username field,
+
+8
+00:00:18,108 --> 00:00:20,054
+the password field and the button.
+
+9
+00:00:20,374 --> 00:00:23,448
+Then the login button gets renamed, and fifty tests break.
+
+10
+00:00:23,768 --> 00:00:25,741
+A page object keeps those locators in
+
+11
+00:00:25,741 --> 00:00:27,713
+one place, so you fix it once.
+
+12
+00:00:28,383 --> 00:00:29,656
+A page object is a class
+
+13
+00:00:29,656 --> 00:00:31,175
+for one page of your app.
+
+14
+00:00:31,495 --> 00:00:33,118
+It holds the locators for that
+
+15
+00:00:33,118 --> 00:00:35,400
+page, defined once in the constructor.
+
+16
+00:00:35,720 --> 00:00:37,300
+And it has methods that describe
+
+17
+00:00:37,300 --> 00:00:39,042
+what a user does, like login.
+
+18
+00:00:39,362 --> 00:00:41,842
+Your test stops talking about buttons and fields.
+
+19
+00:00:42,162 --> 00:00:44,044
+It reads like a user story: go to
+
+20
+00:00:44,044 --> 00:00:46,696
+the login page, log in, check the dashboard.
+
+21
+00:00:47,016 --> 00:00:48,438
+When the UI changes, you
+
+22
+00:00:48,438 --> 00:00:50,420
+update one file, not every test.
+
+23
+00:00:51,090 --> 00:00:52,970
+Here is the syntax you will use most.
+
+24
+00:00:53,290 --> 00:00:55,605
+A class with a constructor that takes the page.
+
+25
+00:00:55,925 --> 00:00:58,963
+readonly locators, created once in the constructor.
+
+26
+00:00:59,283 --> 00:01:03,155
+Methods named after user intent, like login() or addToCart().
+
+27
+00:01:03,475 --> 00:01:06,565
+new LoginPage(page) creates it inside a test.
+
+28
+00:01:06,885 --> 00:01:09,450
+Or a fixture injects it for you, which is cleaner.
+
+29
+00:01:10,120 --> 00:01:11,886
+Here is how we coded it,
+
+30
+00:01:11,886 --> 00:01:14,617
+in the pages folder, in LoginPage.ts.
+
+31
+00:01:14,937 --> 00:01:17,457
+The link to the GitHub repo is in the description.
+
+32
+00:01:20,627 --> 00:01:24,803
+Line 26 defines the username locator once, in the constructor.
+
+33
+00:01:25,123 --> 00:01:26,555
+Line 29 adds the error
+
+34
+00:01:26,555 --> 00:01:28,806
+message, found by its test id.
+
+35
+00:01:29,126 --> 00:01:31,078
+Line 32 is the login method.
+
+36
+00:01:31,078 --> 00:01:33,275
+It describes what the user wants.
+
+37
+00:01:33,595 --> 00:01:37,264
+Line 35 clicks the button. Tests never touch it directly.
+
+38
+00:01:37,934 --> 00:01:39,526
+To run the page object spec,
+
+39
+00:01:39,526 --> 00:01:41,377
+open a terminal in the project.
+
+40
+00:01:41,697 --> 00:01:47,234
+Type npx playwright test, then the spec path, then --project=chromium.
+
+41
+00:01:47,554 --> 00:01:49,100
+Six tests. All green.
+
+42
+00:01:50,770 --> 00:01:53,326
+Now watch the page objects drive the demo app.
+
+43
+00:01:53,646 --> 00:01:55,873
+loginPage.login fills both fields and
+
+44
+00:01:55,873 --> 00:01:57,961
+clicks the button, in one line.
+
+45
+00:01:58,281 --> 00:02:00,946
+The dashboard page object checks the welcome heading.
+
+46
+00:02:01,266 --> 00:02:04,204
+The todoPage fixture is already on the todo page.
+
+47
+00:02:04,524 --> 00:02:06,482
+It adds three todos, completes one,
+
+48
+00:02:06,482 --> 00:02:08,312
+and filters to the active ones.
+
+49
+00:02:09,982 --> 00:02:10,773
+Quick recap.
+
+50
+00:02:11,093 --> 00:02:13,862
+One page object per page, or per component.
+
+51
+00:02:14,182 --> 00:02:17,070
+Define locators once, as readonly properties.
+
+52
+00:02:17,390 --> 00:02:19,462
+Name methods after what the user does.
+
+53
+00:02:19,782 --> 00:02:22,759
+Keep most assertions in the test, not the page object.
+
+54
+00:02:23,079 --> 00:02:25,160
+And inject page objects with fixtures.
+
+55
+00:02:25,480 --> 00:02:26,973
+That's how page objects click.

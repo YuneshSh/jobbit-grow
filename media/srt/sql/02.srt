@@ -1,0 +1,227 @@
+1
+00:00:00,700 --> 00:00:03,543
+Welcome back to SQL and database testing.
+
+2
+00:00:03,763 --> 00:00:05,345
+One lesson at a time.
+
+3
+00:00:05,345 --> 00:00:06,712
+This is lesson 02:
+
+4
+00:00:06,712 --> 00:00:08,710
+aggregates and GROUP BY.
+
+5
+00:00:08,930 --> 00:00:12,227
+Counting, summing and grouping is how testers check
+
+6
+00:00:12,227 --> 00:00:14,202
+reports, and find bad data.
+
+7
+00:00:16,800 --> 00:00:18,587
+COUNT star counts every row.
+
+8
+00:00:18,587 --> 00:00:20,621
+COUNT of a column counts values,
+
+9
+00:00:20,621 --> 00:00:21,869
+and skips nulls.
+
+10
+00:00:22,089 --> 00:00:25,179
+SUM, average, MIN and MAX give one value
+
+11
+00:00:25,179 --> 00:00:29,147
+per group. GROUP BY makes one row for each group.
+
+12
+00:00:29,367 --> 00:00:31,458
+WHERE filters rows before grouping.
+
+13
+00:00:31,458 --> 00:00:33,574
+HAVING filters the groups after.
+
+14
+00:00:36,000 --> 00:00:38,575
+Three ways to count the same customers table.
+
+15
+00:00:38,795 --> 00:00:40,301
+COUNT star gives twelve.
+
+16
+00:00:40,301 --> 00:00:41,807
+COUNT phone gives eight,
+
+17
+00:00:41,807 --> 00:00:43,613
+because four phones are null.
+
+18
+00:00:43,613 --> 00:00:46,162
+And COUNT DISTINCT country gives nine.
+
+19
+00:00:46,382 --> 00:00:50,311
+Aggregates ignore nulls. The only exception is COUNT star.
+
+20
+00:00:52,800 --> 00:00:54,193
+Group orders by customer,
+
+21
+00:00:54,193 --> 00:00:56,590
+then keep the groups with more than two.
+
+22
+00:00:56,810 --> 00:00:58,050
+WHERE can't do this,
+
+23
+00:00:58,050 --> 00:01:00,235
+because the count doesn't exist yet.
+
+24
+00:01:00,235 --> 00:01:02,066
+HAVING can. Alice and Chamari,
+
+25
+00:01:02,066 --> 00:01:03,388
+three orders each.
+
+26
+00:01:06,000 --> 00:01:07,910
+The most asked question of all:
+
+27
+00:01:07,910 --> 00:01:09,483
+find duplicate emails.
+
+28
+00:01:09,703 --> 00:01:12,208
+Normalise first, with lower and trim,
+
+29
+00:01:12,208 --> 00:01:14,978
+so capitals and spaces don't hide a copy.
+
+30
+00:01:14,978 --> 00:01:18,211
+Then GROUP BY, HAVING count greater than one.
+
+31
+00:01:18,431 --> 00:01:21,997
+Alice and Bob each appear twice in the legacy table.
+
+32
+00:01:24,600 --> 00:01:26,770
+A trap for anyone testing reports.
+
+33
+00:01:26,770 --> 00:01:28,135
+Sum the order totals,
+
+34
+00:01:28,135 --> 00:01:31,498
+then sum them again after joining the order lines.
+
+35
+00:01:31,718 --> 00:01:34,760
+2283 becomes 3515.
+
+36
+00:01:34,980 --> 00:01:37,543
+Each order is counted once for every line
+
+37
+00:01:37,543 --> 00:01:40,734
+it has. A report test should catch exactly this.
+
+38
+00:01:43,200 --> 00:01:44,655
+All the code is on GitHub.
+
+39
+00:01:44,655 --> 00:01:46,580
+The link is in the description.
+
+40
+00:01:46,800 --> 00:01:49,412
+Here is the duplicate check in the SQL
+
+41
+00:01:49,412 --> 00:01:51,891
+file. Group by the normalised email,
+
+42
+00:01:51,891 --> 00:01:53,565
+having more than one.
+
+43
+00:01:53,785 --> 00:01:56,026
+And the test pins the exact answer.
+
+44
+00:01:56,026 --> 00:01:59,401
+If a new duplicate sneaks into the data, it fails.
+
+45
+00:02:01,800 --> 00:02:03,443
+Run the spec for this lesson.
+
+46
+00:02:03,663 --> 00:02:07,542
+Counts, groups, duplicates and the fan out trap, all checked.
+
+47
+00:02:07,762 --> 00:02:08,857
+All nine pass.
+
+48
+00:02:11,400 --> 00:02:12,394
+Let's recap.
+
+49
+00:02:12,614 --> 00:02:14,894
+GROUP BY makes one row for each group.
+
+50
+00:02:15,114 --> 00:02:17,821
+WHERE filters rows. HAVING filters groups.
+
+51
+00:02:18,041 --> 00:02:20,351
+And a join can quietly inflate a sum,
+
+52
+00:02:20,351 --> 00:02:22,435
+so always check report totals.
+
+53
+00:02:22,655 --> 00:02:25,865
+Interview tip. What is the difference between WHERE
+
+54
+00:02:25,865 --> 00:02:27,840
+and HAVING? WHERE filters rows,
+
+55
+00:02:27,840 --> 00:02:30,989
+HAVING filters groups. And aggregates ignore null,
+
+56
+00:02:30,989 --> 00:02:32,362
+except COUNT star.
+
+57
+00:02:32,582 --> 00:02:35,210
+Next up: subqueries and CTEs.

@@ -1,0 +1,239 @@
+1
+00:00:00,700 --> 00:00:03,543
+Welcome back to SQL and database testing.
+
+2
+00:00:03,763 --> 00:00:07,312
+Lesson by lesson, we are building real database
+
+3
+00:00:07,312 --> 00:00:10,025
+skills. This is lesson 01: joins.
+
+4
+00:00:10,245 --> 00:00:13,801
+Joins combine tables. Knowing which join keeps which
+
+5
+00:00:13,801 --> 00:00:16,484
+rows is half of every SQL interview.
+
+6
+00:00:19,200 --> 00:00:21,910
+An inner join keeps only the rows that match.
+
+7
+00:00:22,130 --> 00:00:24,257
+A left join keeps every row on the
+
+8
+00:00:24,257 --> 00:00:26,993
+left, and fills nulls where nothing matches.
+
+9
+00:00:26,993 --> 00:00:28,895
+A right join is the mirror.
+
+10
+00:00:29,115 --> 00:00:31,041
+And a full join keeps everything,
+
+11
+00:00:31,041 --> 00:00:32,203
+from both sides.
+
+12
+00:00:34,800 --> 00:00:37,382
+JOIN, then ON, says how two rows match.
+
+13
+00:00:37,382 --> 00:00:38,550
+Usually a key.
+
+14
+00:00:38,770 --> 00:00:40,872
+LEFT JOIN keeps every left row.
+
+15
+00:00:40,872 --> 00:00:42,912
+FULL JOIN keeps both sides.
+
+16
+00:00:43,132 --> 00:00:45,722
+IS NULL after a left join finds rows
+
+17
+00:00:45,722 --> 00:00:48,451
+with no match, and NOT EXISTS asks the
+
+18
+00:00:48,451 --> 00:00:51,670
+same question directly. And a self join joins
+
+19
+00:00:51,670 --> 00:00:53,200
+a table to itself.
+
+20
+00:00:55,800 --> 00:00:58,179
+Every customer with their order count.
+
+21
+00:00:58,179 --> 00:01:00,697
+A left join from customers to orders.
+
+22
+00:01:00,917 --> 00:01:02,523
+Most customers have one,
+
+23
+00:01:02,523 --> 00:01:03,872
+two or three orders.
+
+24
+00:01:03,872 --> 00:01:05,542
+Kavya and Liam show zero,
+
+25
+00:01:05,542 --> 00:01:08,175
+because a left join keeps them even with
+
+26
+00:01:08,175 --> 00:01:09,531
+nothing to match.
+
+27
+00:01:09,751 --> 00:01:10,908
+With an inner join,
+
+28
+00:01:10,908 --> 00:01:12,585
+they would simply disappear.
+
+29
+00:01:12,585 --> 00:01:14,810
+That is a classic bug in a report.
+
+30
+00:01:17,400 --> 00:01:19,815
+A full join, keeping only the rows that
+
+31
+00:01:19,815 --> 00:01:21,767
+do not match on either side.
+
+32
+00:01:21,987 --> 00:01:23,975
+Two employees have no department.
+
+33
+00:01:23,975 --> 00:01:26,046
+And Marketing has nobody in it.
+
+34
+00:01:26,266 --> 00:01:28,097
+That is the shape of a good data
+
+35
+00:01:28,097 --> 00:01:30,150
+check. Look for what does not match,
+
+36
+00:01:30,150 --> 00:01:31,182
+on both sides.
+
+37
+00:01:33,600 --> 00:01:36,388
+A self join treats the employees table as
+
+38
+00:01:36,388 --> 00:01:38,248
+both staff and managers.
+
+39
+00:01:38,468 --> 00:01:44,040
+Lucas earns 72,000, more than his manager Ishara, at 70,000.
+
+40
+00:01:46,800 --> 00:01:48,255
+All the code is on GitHub.
+
+41
+00:01:48,255 --> 00:01:50,180
+The link is in the description.
+
+42
+00:01:50,400 --> 00:01:52,176
+Customers who never ordered.
+
+43
+00:01:52,176 --> 00:01:54,703
+A left join, where the order is null.
+
+44
+00:01:54,923 --> 00:01:56,864
+The test runs it next to the NOT
+
+45
+00:01:56,864 --> 00:02:00,241
+EXISTS version, and checks both give the same answer.
+
+46
+00:02:03,000 --> 00:02:04,643
+Run the spec for this lesson.
+
+47
+00:02:04,863 --> 00:02:06,353
+Every join from this video,
+
+48
+00:02:06,353 --> 00:02:08,202
+checked against the seed data.
+
+49
+00:02:08,422 --> 00:02:09,303
+All green.
+
+50
+00:02:12,000 --> 00:02:12,994
+Let's recap.
+
+51
+00:02:13,214 --> 00:02:14,663
+Inner keeps the matches.
+
+52
+00:02:14,663 --> 00:02:16,835
+Left keeps every row on the left.
+
+53
+00:02:17,055 --> 00:02:19,302
+Left join where the key is null finds
+
+54
+00:02:19,302 --> 00:02:20,922
+the rows with no match.
+
+55
+00:02:21,142 --> 00:02:24,261
+And a full join shows the mismatches on both sides.
+
+56
+00:02:24,481 --> 00:02:27,080
+Interview tip. Why did my left join lose
+
+57
+00:02:27,080 --> 00:02:30,059
+rows? Filtering the right table in WHERE turns
+
+58
+00:02:30,059 --> 00:02:32,087
+a left join into an inner join.
+
+59
+00:02:32,087 --> 00:02:33,745
+Put that filter in ON.
+
+60
+00:02:33,965 --> 00:02:36,429
+Next up: aggregates and group by.

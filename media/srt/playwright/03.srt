@@ -1,0 +1,215 @@
+1
+00:00:00,400 --> 00:00:02,724
+Welcome back to the Playwright Automation series.
+
+2
+00:00:03,044 --> 00:00:05,274
+Fifteen features, one short video each.
+
+3
+00:00:05,594 --> 00:00:07,733
+So far, locators and assertions.
+
+4
+00:00:07,733 --> 00:00:10,014
+Today, how to organise your tests.
+
+5
+00:00:10,334 --> 00:00:12,416
+This is video three. Hooks and grouping.
+
+6
+00:00:13,686 --> 00:00:15,138
+Most tests start the same way.
+
+7
+00:00:15,458 --> 00:00:17,648
+Open the page, log in, add some data.
+
+8
+00:00:17,968 --> 00:00:19,343
+Copy that into every test,
+
+9
+00:00:19,343 --> 00:00:21,083
+and one change breaks them all.
+
+10
+00:00:21,403 --> 00:00:22,492
+Hooks run that code for
+
+11
+00:00:22,492 --> 00:00:24,220
+you, before and after each test.
+
+12
+00:00:24,890 --> 00:00:27,500
+Hooks are functions Playwright runs around your tests.
+
+13
+00:00:27,820 --> 00:00:30,494
+beforeEach runs before every test, and afterEach
+
+14
+00:00:30,494 --> 00:00:32,678
+runs after it, even when it fails.
+
+15
+00:00:32,998 --> 00:00:35,334
+beforeAll and afterAll run once per worker.
+
+16
+00:00:35,654 --> 00:00:37,925
+test.describe groups tests, and a hook
+
+17
+00:00:37,925 --> 00:00:40,150
+inside it only applies to that group.
+
+18
+00:00:40,470 --> 00:00:42,024
+Groups can be nested, and inner
+
+19
+00:00:42,024 --> 00:00:43,694
+hooks run after the outer ones.
+
+20
+00:00:44,014 --> 00:00:45,814
+test.step splits a long test
+
+21
+00:00:45,814 --> 00:00:47,852
+into named steps in the report.
+
+22
+00:00:48,522 --> 00:00:50,402
+Here is the syntax you will use most.
+
+23
+00:00:50,722 --> 00:00:54,461
+test.beforeEach() and test.afterEach() wrap every test.
+
+24
+00:00:54,781 --> 00:00:58,438
+test.beforeAll() and test.afterAll() run once per worker.
+
+25
+00:00:58,758 --> 00:01:01,227
+test.describe() groups tests under one name.
+
+26
+00:01:01,547 --> 00:01:04,057
+test.step() names the steps inside a test.
+
+27
+00:01:04,377 --> 00:01:06,699
+And testInfo tells your hook how the test went.
+
+28
+00:01:07,369 --> 00:01:12,075
+Here is how we coded it, in 03-hooks-and-grouping.spec.ts.
+
+29
+00:01:12,395 --> 00:01:14,915
+The link to the GitHub repo is in the description.
+
+30
+00:01:18,085 --> 00:01:21,423
+Line 36 opens a describe block for the todo list.
+
+31
+00:01:21,743 --> 00:01:23,596
+Line 38 adds a beforeEach that
+
+32
+00:01:23,596 --> 00:01:25,889
+only runs for tests in this group.
+
+33
+00:01:26,209 --> 00:01:27,557
+Line 40 opens the todo
+
+34
+00:01:27,557 --> 00:01:29,821
+page, so every test starts fresh.
+
+35
+00:01:30,141 --> 00:01:32,425
+Line 43 adds an afterEach, and reads
+
+36
+00:01:32,425 --> 00:01:34,807
+testInfo to see if the test failed.
+
+37
+00:01:35,477 --> 00:01:36,687
+To run just this spec,
+
+38
+00:01:36,687 --> 00:01:38,421
+open a terminal in the project.
+
+39
+00:01:38,741 --> 00:01:44,278
+Type npx playwright test, then the spec path, then --project=chromium.
+
+40
+00:01:44,598 --> 00:01:46,265
+Six tests. All green. And
+
+41
+00:01:46,265 --> 00:01:48,136
+each worker prints its hook order.
+
+42
+00:01:49,806 --> 00:01:51,661
+Now watch the hooks run in the demo app.
+
+43
+00:01:51,981 --> 00:01:53,948
+beforeEach opens a fresh todo page.
+
+44
+00:01:54,268 --> 00:01:55,614
+Inside the test, two named
+
+45
+00:01:55,614 --> 00:01:57,276
+steps add and complete a todo.
+
+46
+00:01:57,596 --> 00:02:00,590
+Then afterEach runs, and the next test starts fresh again.
+
+47
+00:02:00,910 --> 00:02:04,282
+The nested beforeEach adds three items before the filter test.
+
+48
+00:02:05,952 --> 00:02:06,744
+Quick recap.
+
+49
+00:02:07,064 --> 00:02:09,763
+Use beforeEach for setup that every test needs.
+
+50
+00:02:10,083 --> 00:02:13,148
+Use afterEach for cleanup. It runs even on failure.
+
+51
+00:02:13,468 --> 00:02:16,312
+beforeAll runs once per worker, not once per suite.
+
+52
+00:02:16,632 --> 00:02:20,030
+Group with describe, and name long flows with test.step.
+
+53
+00:02:20,350 --> 00:02:23,280
+For setup shared across files, use a fixture instead.
+
+54
+00:02:23,600 --> 00:02:24,609
+That's how hooks click.

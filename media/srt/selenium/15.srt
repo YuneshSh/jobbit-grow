@@ -1,0 +1,143 @@
+1
+00:00:00,700 --> 00:00:03,340
+Lesson 15. WebDriver BiDi.
+
+2
+00:00:03,560 --> 00:00:06,624
+Selenium with Java has 18 short lessons for
+
+3
+00:00:06,624 --> 00:00:09,121
+testers. This is lesson fifteen.
+
+4
+00:00:09,341 --> 00:00:11,100
+What if the browser could talk back?
+
+5
+00:00:13,800 --> 00:00:16,910
+Classic WebDriver only answers questions.
+
+6
+00:00:16,910 --> 00:00:19,057
+BiDi keeps a WebSocket open,
+
+7
+00:00:19,057 --> 00:00:21,426
+so the browser can push events:
+
+8
+00:00:21,426 --> 00:00:24,536
+console logs, errors and network traffic.
+
+9
+00:00:24,536 --> 00:00:26,091
+It's a W3C standard,
+
+10
+00:00:26,091 --> 00:00:28,216
+and one line turns it on.
+
+11
+00:00:30,600 --> 00:00:33,250
+A LogInspector listens to the browser.
+
+12
+00:00:33,250 --> 00:00:35,969
+Register a handler for console entries,
+
+13
+00:00:35,969 --> 00:00:38,959
+click the button, and check the message the
+
+14
+00:00:38,959 --> 00:00:42,765
+page logged. It catches uncaught JavaScript errors too,
+
+15
+00:00:42,765 --> 00:00:44,868
+so a test can fail on them.
+
+16
+00:00:47,400 --> 00:00:50,642
+Intercept the products API before the request is
+
+17
+00:00:50,642 --> 00:00:52,760
+sent. Then answer it ourselves,
+
+18
+00:00:52,760 --> 00:00:54,017
+with our own JSON.
+
+19
+00:00:54,017 --> 00:00:55,737
+The server never sees it.
+
+20
+00:00:55,737 --> 00:00:58,121
+And the page shows a Mocked Hat.
+
+21
+00:00:58,341 --> 00:00:59,673
+Return a 500 instead,
+
+22
+00:00:59,673 --> 00:01:02,963
+and you can check the page shows a friendly error.
+
+23
+00:01:05,400 --> 00:01:07,687
+Logs, errors, and network mocks.
+
+24
+00:01:07,687 --> 00:01:09,482
+Six tests, six passes.
+
+25
+00:01:12,000 --> 00:01:14,318
+A modern interview question.
+
+26
+00:01:14,318 --> 00:01:17,276
+CDP is Chromium-only, and versioned.
+
+27
+00:01:17,276 --> 00:01:21,712
+BiDi is the W3C standard that works across browsers.
+
+28
+00:01:24,600 --> 00:01:26,503
+Turn on BiDi in the options.
+
+29
+00:01:26,503 --> 00:01:28,733
+Listen to the console and errors.
+
+30
+00:01:28,733 --> 00:01:30,373
+And control the network.
+
+31
+00:01:30,373 --> 00:01:31,882
+Listen to the browser,
+
+32
+00:01:31,882 --> 00:01:33,132
+and control it.
+
+33
+00:01:33,352 --> 00:01:35,625
+Try it yourself with this command.
+
+34
+00:01:35,625 --> 00:01:37,119
+The code is on GitHub,
+
+35
+00:01:37,119 --> 00:01:40,431
+and the interview questions are on grow.jobbit.me.
+
+36
+00:01:40,431 --> 00:01:42,579
+Links are in the description.

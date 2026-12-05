@@ -1,0 +1,159 @@
+1
+00:00:00,700 --> 00:00:02,383
+Lesson 03. Waits.
+
+2
+00:00:02,603 --> 00:00:05,556
+Selenium with Java has 18 short lessons for
+
+3
+00:00:05,556 --> 00:00:07,837
+testers. This is lesson three.
+
+4
+00:00:08,057 --> 00:00:09,829
+Why do Selenium tests flake?
+
+5
+00:00:12,600 --> 00:00:13,766
+We click a button,
+
+6
+00:00:13,766 --> 00:00:16,344
+and the result appears two seconds later.
+
+7
+00:00:16,344 --> 00:00:17,817
+Look for it right away,
+
+8
+00:00:17,817 --> 00:00:20,717
+and Selenium throws NoSuchElementException.
+
+9
+00:00:20,937 --> 00:00:23,765
+An explicit wait polls until the element is
+
+10
+00:00:23,765 --> 00:00:26,207
+visible, then carries on immediately.
+
+11
+00:00:26,207 --> 00:00:27,435
+No wasted time.
+
+12
+00:00:30,000 --> 00:00:32,942
+Expected conditions cover the common cases.
+
+13
+00:00:32,942 --> 00:00:35,416
+Wait until visible. Until clickable.
+
+14
+00:00:35,416 --> 00:00:37,422
+Until the spinner disappears.
+
+15
+00:00:37,422 --> 00:00:40,029
+Or until the text is exactly right.
+
+16
+00:00:40,249 --> 00:00:41,221
+And if none fits,
+
+17
+00:00:41,221 --> 00:00:43,474
+write your own condition as a lambda.
+
+18
+00:00:46,200 --> 00:00:48,640
+We keep a reference to the first item.
+
+19
+00:00:48,640 --> 00:00:50,266
+Then the list re-renders.
+
+20
+00:00:50,266 --> 00:00:52,768
+Our old element points at a node that's
+
+21
+00:00:52,768 --> 00:00:54,082
+gone, so it's stale.
+
+22
+00:00:54,082 --> 00:00:55,270
+The fix is simple:
+
+23
+00:00:55,270 --> 00:00:56,409
+find it again.
+
+24
+00:00:58,800 --> 00:01:01,389
+A fluent wait lets you choose everything.
+
+25
+00:01:01,389 --> 00:01:03,423
+The timeout, how often to check,
+
+26
+00:01:03,423 --> 00:01:06,259
+and which exceptions to ignore while waiting.
+
+27
+00:01:06,259 --> 00:01:09,357
+Then wait until your function returns a value.
+
+28
+00:01:12,000 --> 00:01:14,765
+Run the class. Every wait ends the moment
+
+29
+00:01:14,765 --> 00:01:16,279
+its condition is true.
+
+30
+00:01:16,279 --> 00:01:17,993
+Ten tests, ten passes.
+
+31
+00:01:20,400 --> 00:01:23,431
+The interview answer. Use explicit waits for a
+
+32
+00:01:23,431 --> 00:01:27,042
+specific condition. Don't mix them with implicit waits.
+
+33
+00:01:27,042 --> 00:01:29,047
+And never use Thread.sleep.
+
+34
+00:01:31,800 --> 00:01:33,160
+Wait for a condition,
+
+35
+00:01:33,160 --> 00:01:35,634
+not for time. If an element goes stale,
+
+36
+00:01:35,634 --> 00:01:37,812
+find it again. And never sleep.
+
+37
+00:01:38,032 --> 00:01:40,306
+Try it yourself with this command.
+
+38
+00:01:40,306 --> 00:01:41,799
+The code is on GitHub,
+
+39
+00:01:41,799 --> 00:01:45,111
+and the interview questions are on grow.jobbit.me.
+
+40
+00:01:45,111 --> 00:01:47,260
+Links are in the description.

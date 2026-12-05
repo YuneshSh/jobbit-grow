@@ -1,0 +1,127 @@
+1
+00:00:00,700 --> 00:00:02,959
+Lesson 14. Flaky tests.
+
+2
+00:00:03,179 --> 00:00:06,204
+Selenium with Java has 18 short lessons for
+
+3
+00:00:06,204 --> 00:00:08,741
+testers. This is lesson fourteen.
+
+4
+00:00:08,961 --> 00:00:11,193
+Green, red, green. Same code?
+
+5
+00:00:13,800 --> 00:00:16,447
+Green, red, green, with the same code.
+
+6
+00:00:16,447 --> 00:00:19,090
+A flaky test is worse than no test.
+
+7
+00:00:19,310 --> 00:00:22,129
+This message appears after a random delay.
+
+8
+00:00:22,129 --> 00:00:25,081
+Sleeping for one second passes about a third
+
+9
+00:00:25,081 --> 00:00:28,494
+of the time. An explicit wait passes every time.
+
+10
+00:00:31,200 --> 00:00:32,624
+This button slides in.
+
+11
+00:00:32,624 --> 00:00:35,781
+Clickable is already true while it's still moving,
+
+12
+00:00:35,781 --> 00:00:38,196
+so the click can land where the button
+
+13
+00:00:38,196 --> 00:00:40,177
+was. So we wait until it stops.
+
+14
+00:00:40,177 --> 00:00:42,592
+A custom condition reads its position,
+
+15
+00:00:42,592 --> 00:00:45,640
+and passes when it's the same twice in a row.
+
+16
+00:00:48,000 --> 00:00:50,817
+A retry analyzer re-runs a failed test,
+
+17
+00:00:50,817 --> 00:00:54,187
+up to twice. Returning true means try again.
+
+18
+00:00:57,000 --> 00:00:59,729
+The random delay passes three times in a
+
+19
+00:00:59,729 --> 00:01:02,591
+row. This test fails on its first attempt,
+
+20
+00:01:02,591 --> 00:01:04,056
+and the retry passes.
+
+21
+00:01:04,056 --> 00:01:05,587
+The report shows both:
+
+22
+00:01:05,587 --> 00:01:07,451
+one skipped, then green.
+
+23
+00:01:10,200 --> 00:01:13,025
+The honest answer. Fix the cause first.
+
+24
+00:01:13,025 --> 00:01:16,133
+Keep tests independent. And retry only as a
+
+25
+00:01:16,133 --> 00:01:19,794
+last resort, because retries hide real bugs too.
+
+26
+00:01:22,200 --> 00:01:24,943
+Never sleep. Wait for the right condition,
+
+27
+00:01:24,943 --> 00:01:27,877
+even for animations. And fix the cause before
+
+28
+00:01:27,877 --> 00:01:30,437
+you retry. Then you can trust green.
+
+29
+00:01:30,657 --> 00:01:32,930
+Try it yourself with this command.
+
+30
+00:01:32,930 --> 00:01:34,423
+The code is on GitHub,
+
+31
+00:01:34,423 --> 00:01:37,736
+and the interview questions are on grow.jobbit.me.
+
+32
+00:01:37,736 --> 00:01:39,884
+Links are in the description.

@@ -1,0 +1,199 @@
+1
+00:00:00,700 --> 00:00:03,543
+Welcome back to SQL and database testing.
+
+2
+00:00:03,763 --> 00:00:05,491
+One lesson at a time.
+
+3
+00:00:05,491 --> 00:00:07,454
+This is the last lesson,
+
+4
+00:00:07,454 --> 00:00:09,853
+14: database testing in CI.
+
+5
+00:00:10,073 --> 00:00:12,878
+Database tests are only useful if they run
+
+6
+00:00:12,878 --> 00:00:15,883
+on every change, against a clean database.
+
+7
+00:00:18,600 --> 00:00:20,055
+All the code is on GitHub.
+
+8
+00:00:20,055 --> 00:00:21,980
+The link is in the description.
+
+9
+00:00:22,200 --> 00:00:26,619
+GitHub Actions starts the databases as service containers,
+
+10
+00:00:26,619 --> 00:00:27,893
+next to the job.
+
+11
+00:00:27,893 --> 00:00:30,041
+Postgres 16, and Mongo 7.
+
+12
+00:00:30,261 --> 00:00:32,729
+Health checks make the job wait until each
+
+13
+00:00:32,729 --> 00:00:34,852
+one is ready. And when the job ends,
+
+14
+00:00:34,852 --> 00:00:36,315
+they are thrown away.
+
+15
+00:00:39,000 --> 00:00:40,684
+Then the steps. Install.
+
+16
+00:00:40,684 --> 00:00:43,447
+A type check. Build the schema and seed,
+
+17
+00:00:43,447 --> 00:00:46,342
+so every run starts from the same data.
+
+18
+00:00:46,562 --> 00:00:48,993
+Install Chromium for lesson 11,
+
+19
+00:00:48,993 --> 00:00:52,335
+run every test, and upload the HTML report,
+
+20
+00:00:52,335 --> 00:00:54,206
+even when tests fail.
+
+21
+00:00:57,000 --> 00:00:59,612
+Cheap smoke tests check the database is what
+
+22
+00:00:59,612 --> 00:01:01,321
+every other test assumes.
+
+23
+00:01:01,541 --> 00:01:04,686
+The orders table must have exactly these columns
+
+24
+00:01:04,686 --> 00:01:07,190
+and types. If a migration changes one,
+
+25
+00:01:07,190 --> 00:01:09,957
+this fails first, with a clear message.
+
+26
+00:01:10,177 --> 00:01:12,431
+They also check the Postgres version,
+
+27
+00:01:12,431 --> 00:01:13,915
+that every table exists,
+
+28
+00:01:13,915 --> 00:01:16,547
+and that every foreign key has an index.
+
+29
+00:01:19,200 --> 00:01:21,664
+Here is the real run for this repo.
+
+30
+00:01:21,664 --> 00:01:23,786
+Both databases report healthy.
+
+31
+00:01:23,786 --> 00:01:27,066
+Then install, type check and reset the data.
+
+32
+00:01:27,286 --> 00:01:30,898
+Then every test runs. 124 passed.
+
+33
+00:01:31,118 --> 00:01:33,518
+And the report is uploaded as an artifact.
+
+34
+00:01:33,518 --> 00:01:35,672
+The whole run took about a minute.
+
+35
+00:01:38,400 --> 00:01:40,283
+Locally, run the smoke spec.
+
+36
+00:01:40,503 --> 00:01:43,885
+Version, tables, columns and foreign key indexes.
+
+37
+00:01:44,105 --> 00:01:45,202
+All four pass.
+
+38
+00:01:48,000 --> 00:01:48,994
+Let's recap.
+
+39
+00:01:49,214 --> 00:01:51,631
+A disposable database for every run.
+
+40
+00:01:51,851 --> 00:01:53,372
+The same seed every time,
+
+41
+00:01:53,372 --> 00:01:54,918
+and smoke tests first.
+
+42
+00:01:55,138 --> 00:01:56,380
+And upload the report,
+
+43
+00:01:56,380 --> 00:01:57,768
+even when tests fail.
+
+44
+00:01:57,988 --> 00:02:01,116
+Interview tip. How do you run database tests
+
+45
+00:02:01,116 --> 00:02:04,105
+in CI? With a disposable database per run.
+
+46
+00:02:04,105 --> 00:02:06,746
+Service containers or Testcontainers,
+
+47
+00:02:06,746 --> 00:02:09,170
+seeded the same way every time.
+
+48
+00:02:09,390 --> 00:02:11,033
+That completes the series.
+
+49
+00:02:11,033 --> 00:02:13,589
+Next, we build a full database test suite
+
+50
+00:02:13,589 --> 00:02:15,676
+with Playwright, step by step.

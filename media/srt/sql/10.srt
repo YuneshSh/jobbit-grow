@@ -1,0 +1,223 @@
+1
+00:00:00,700 --> 00:00:03,543
+Welcome back to SQL and database testing.
+
+2
+00:00:03,763 --> 00:00:05,262
+One lesson at a time.
+
+3
+00:00:05,262 --> 00:00:06,556
+This is lesson 10:
+
+4
+00:00:06,556 --> 00:00:08,254
+test data management.
+
+5
+00:00:08,474 --> 00:00:10,985
+Flaky tests are often flaky data.
+
+6
+00:00:10,985 --> 00:00:12,831
+Good test data is known,
+
+7
+00:00:12,831 --> 00:00:15,320
+isolated, repeatable and safe.
+
+8
+00:00:18,000 --> 00:00:21,367
+Every test runs inside a transaction that rolls
+
+9
+00:00:21,367 --> 00:00:23,681
+back. Test A creates a customer,
+
+10
+00:00:23,681 --> 00:00:25,505
+and test B never sees it.
+
+11
+00:00:25,505 --> 00:00:28,872
+Factories create valid rows with unique values,
+
+12
+00:00:28,872 --> 00:00:29,984
+in one line.
+
+13
+00:00:30,204 --> 00:00:32,537
+A known seed gives every run the same
+
+14
+00:00:32,537 --> 00:00:35,422
+starting point. And masking hides real people,
+
+15
+00:00:35,422 --> 00:00:37,648
+but keeps the shape of the data.
+
+16
+00:00:40,200 --> 00:00:41,655
+All the code is on GitHub.
+
+17
+00:00:41,655 --> 00:00:43,580
+The link is in the description.
+
+18
+00:00:43,800 --> 00:00:46,590
+The db fixture opens a transaction for every
+
+19
+00:00:46,590 --> 00:00:50,200
+test, and rolls it back at the end, whatever happened.
+
+20
+00:00:50,420 --> 00:00:53,142
+A factory fills in sensible defaults.
+
+21
+00:00:53,142 --> 00:00:55,506
+A unique email, tagged with qa+.
+
+22
+00:00:55,506 --> 00:00:59,073
+And a test overrides only what it cares about.
+
+23
+00:01:01,800 --> 00:01:05,597
+Need volume? generate series inserts a thousand customers
+
+24
+00:01:05,597 --> 00:01:06,975
+in one statement.
+
+25
+00:01:07,195 --> 00:01:10,100
+250 per country. And it all rolls back
+
+26
+00:01:10,100 --> 00:01:11,492
+after the test.
+
+27
+00:01:14,400 --> 00:01:16,374
+To share data with a vendor or a
+
+28
+00:01:16,374 --> 00:01:18,249
+lower environment, mask it.
+
+29
+00:01:18,469 --> 00:01:21,816
+Alice becomes a***@example.com. A.
+
+30
+00:01:21,816 --> 00:01:26,511
+Johnson. The phone keeps only its last digits.
+
+31
+00:01:26,731 --> 00:01:28,987
+The tests check that no real email or
+
+32
+00:01:28,987 --> 00:01:32,215
+name survives, and that the row count is the same.
+
+33
+00:01:34,800 --> 00:01:36,806
+One test checks the seed itself.
+
+34
+00:01:36,806 --> 00:01:38,934
+Twelve customers, twelve products,
+
+35
+00:01:38,934 --> 00:01:41,201
+twenty orders, and a known total.
+
+36
+00:01:41,421 --> 00:01:43,098
+If someone edits the seed,
+
+37
+00:01:43,098 --> 00:01:44,526
+this test fails first,
+
+38
+00:01:44,526 --> 00:01:45,892
+with a clear message,
+
+39
+00:01:45,892 --> 00:01:49,258
+instead of fifty others failing in confusing ways.
+
+40
+00:01:49,478 --> 00:01:51,903
+And when data must really be committed,
+
+41
+00:01:51,903 --> 00:01:52,934
+tag it with qa+,
+
+42
+00:01:52,934 --> 00:01:55,135
+and sweep it in a finally block.
+
+43
+00:01:57,600 --> 00:01:59,243
+Run the spec for this lesson.
+
+44
+00:01:59,463 --> 00:02:02,073
+Isolation, factories, volume, masking,
+
+45
+00:02:02,073 --> 00:02:04,817
+tag and sweep, and the data contract.
+
+46
+00:02:05,037 --> 00:02:05,918
+All green.
+
+47
+00:02:08,400 --> 00:02:09,394
+Let's recap.
+
+48
+00:02:09,614 --> 00:02:12,037
+Roll back every test, for isolation.
+
+49
+00:02:12,257 --> 00:02:14,122
+Use factories for unique data,
+
+50
+00:02:14,122 --> 00:02:16,308
+and a seed for a known baseline.
+
+51
+00:02:16,528 --> 00:02:20,153
+Mask personal data, and tag and sweep anything you commit.
+
+52
+00:02:20,373 --> 00:02:23,269
+Interview tip. How do you manage test data?
+
+53
+00:02:23,269 --> 00:02:26,625
+Rollback for isolation, factories for unique data,
+
+54
+00:02:26,625 --> 00:02:28,534
+a seed for a known baseline,
+
+55
+00:02:28,534 --> 00:02:30,313
+and masking for safety.
+
+56
+00:02:30,533 --> 00:02:33,960
+Next up: database tests in your automation framework.

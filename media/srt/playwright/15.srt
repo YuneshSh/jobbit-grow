@@ -1,0 +1,207 @@
+1
+00:00:00,400 --> 00:00:02,724
+Welcome back to the Playwright Automation series.
+
+2
+00:00:03,044 --> 00:00:05,274
+Fifteen features, one short video each.
+
+3
+00:00:05,594 --> 00:00:07,276
+This is the last one. Today,
+
+4
+00:00:07,276 --> 00:00:09,278
+we control the world around the test.
+
+5
+00:00:09,598 --> 00:00:12,383
+This is video fifteen. Emulation and the clock.
+
+6
+00:00:13,653 --> 00:00:15,081
+Your users are on phones, in
+
+7
+00:00:15,081 --> 00:00:17,242
+other countries, and in other time zones.
+
+8
+00:00:17,562 --> 00:00:19,935
+And your app has timers, dates and countdowns.
+
+9
+00:00:20,255 --> 00:00:21,461
+Waiting for real time to
+
+10
+00:00:21,461 --> 00:00:23,350
+pass makes tests slow, and flaky.
+
+11
+00:00:23,670 --> 00:00:25,191
+Playwright can fake the device,
+
+12
+00:00:25,191 --> 00:00:26,868
+the place, and even the time.
+
+13
+00:00:27,538 --> 00:00:30,547
+Emulation sets what the browser reports about itself.
+
+14
+00:00:30,867 --> 00:00:34,120
+A device preset sets the viewport, touch, and user agent.
+
+15
+00:00:34,440 --> 00:00:36,072
+You can also set the locale,
+
+16
+00:00:36,072 --> 00:00:38,674
+the time zone, dark mode, and geolocation.
+
+17
+00:00:38,994 --> 00:00:42,516
+The clock API controls Date, setTimeout, and setInterval.
+
+18
+00:00:42,836 --> 00:00:44,285
+Freeze time at a fixed date,
+
+19
+00:00:44,285 --> 00:00:46,127
+so dates in the page never change.
+
+20
+00:00:46,447 --> 00:00:49,218
+Or fast-forward timers, instead of really waiting.
+
+21
+00:00:49,888 --> 00:00:51,768
+Here is the syntax you will use most.
+
+22
+00:00:52,088 --> 00:00:55,495
+test.use() with devices['Pixel 7'] emulates a phone.
+
+23
+00:00:55,815 --> 00:00:59,669
+locale, timezoneId and colorScheme set the region and the theme.
+
+24
+00:00:59,989 --> 00:01:02,937
+geolocation with permissions fakes the GPS.
+
+25
+00:01:03,257 --> 00:01:06,288
+page.clock.setFixedTime() freezes the clock.
+
+26
+00:01:06,608 --> 00:01:10,188
+clock.install() and clock.runFor() fast-forward timers.
+
+27
+00:01:10,858 --> 00:01:15,342
+Here is how we coded it, in 15-emulation-clock.spec.ts.
+
+28
+00:01:15,662 --> 00:01:18,182
+The link to the GitHub repo is in the description.
+
+29
+00:01:21,352 --> 00:01:23,120
+Line 85 freezes the clock at
+
+30
+00:01:23,120 --> 00:01:25,899
+nine A M, January first, 2030.
+
+31
+00:01:26,219 --> 00:01:29,561
+Line 87 checks the page shows exactly that time.
+
+32
+00:01:29,881 --> 00:01:32,860
+Line 91 installs a clock we can move forward.
+
+33
+00:01:33,180 --> 00:01:36,373
+Line 96 runs two seconds of timers, instantly.
+
+34
+00:01:37,043 --> 00:01:38,372
+Run it like any other spec.
+
+35
+00:01:38,692 --> 00:01:44,229
+Type npx playwright test, then the spec path, then --project=chromium.
+
+36
+00:01:44,549 --> 00:01:46,950
+Nine tests, including setup. All green.
+
+37
+00:01:48,620 --> 00:01:51,171
+Here is the page clock, changing every second.
+
+38
+00:01:51,491 --> 00:01:53,649
+setFixedTime() freezes it at 2030.
+
+39
+00:01:53,969 --> 00:01:55,260
+The message waits one and a
+
+40
+00:01:55,260 --> 00:01:57,309
+half seconds. runFor() skips the wait.
+
+41
+00:01:57,629 --> 00:01:59,878
+With devices['Pixel 7'], the same page
+
+42
+00:01:59,878 --> 00:02:01,941
+renders on a phone sized screen.
+
+43
+00:02:02,261 --> 00:02:04,744
+And the browser now reports Sri Lanka,
+
+44
+00:02:04,744 --> 00:02:07,848
+Colombo time, dark mode, and Colombo GPS.
+
+45
+00:02:09,518 --> 00:02:10,309
+Quick recap.
+
+46
+00:02:10,629 --> 00:02:13,567
+Device presets set viewport, touch and user agent.
+
+47
+00:02:13,887 --> 00:02:17,417
+Locale, timezone and geolocation are context options.
+
+48
+00:02:17,737 --> 00:02:19,406
+Freeze time with setFixedTime().
+
+49
+00:02:19,726 --> 00:02:22,680
+Fast-forward timers with runFor(), never real waits.
+
+50
+00:02:23,000 --> 00:02:24,628
+And emulation is not a real
+
+51
+00:02:24,628 --> 00:02:27,022
+device, so test on real phones too.
+
+52
+00:02:27,342 --> 00:02:29,749
+That's how emulation clicks. And that's the series.

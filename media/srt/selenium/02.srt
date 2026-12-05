@@ -1,0 +1,159 @@
+1
+00:00:00,700 --> 00:00:02,698
+Lesson 02. Interactions.
+
+2
+00:00:02,918 --> 00:00:05,933
+Selenium with Java has 18 short lessons for
+
+3
+00:00:05,933 --> 00:00:08,120
+testers. This is lesson two.
+
+4
+00:00:08,340 --> 00:00:09,242
+How do you type,
+
+5
+00:00:09,242 --> 00:00:10,874
+pick and tick in Selenium?
+
+6
+00:00:13,800 --> 00:00:16,377
+Typing, selecting and ticking boxes.
+
+7
+00:00:16,377 --> 00:00:19,364
+The everyday commands of every UI test.
+
+8
+00:00:19,584 --> 00:00:22,114
+This text box starts with some text.
+
+9
+00:00:22,114 --> 00:00:24,644
+sendKeys appends, so clear it first.
+
+10
+00:00:24,644 --> 00:00:29,562
+Then type. Read the value with getDomProperty("value"), not getText.
+
+11
+00:00:32,400 --> 00:00:35,558
+A real select element gets the Select class.
+
+12
+00:00:35,558 --> 00:00:37,242
+Choose by visible text,
+
+13
+00:00:37,242 --> 00:00:39,055
+by value, or by index.
+
+14
+00:00:39,275 --> 00:00:43,160
+Multi-select adds getAllSelectedOptions and deselect.
+
+15
+00:00:45,600 --> 00:00:47,689
+This dropdown is built from divs,
+
+16
+00:00:47,689 --> 00:00:49,656
+so the Select class can't help.
+
+17
+00:00:49,656 --> 00:00:50,762
+Click to open it.
+
+18
+00:00:50,762 --> 00:00:52,175
+Then click the option.
+
+19
+00:00:52,175 --> 00:00:53,911
+And check what it shows.
+
+20
+00:00:56,400 --> 00:00:57,690
+Click a radio button.
+
+21
+00:00:57,690 --> 00:00:59,625
+Click another in the same group,
+
+22
+00:00:59,625 --> 00:01:01,526
+and the first is unselected.
+
+23
+00:01:01,746 --> 00:01:03,410
+A click toggles a checkbox.
+
+24
+00:01:03,410 --> 00:01:05,134
+This one was already ticked,
+
+25
+00:01:05,134 --> 00:01:06,145
+so now it's off.
+
+26
+00:01:06,145 --> 00:01:08,425
+Check isSelected before you click.
+
+27
+00:01:10,800 --> 00:01:13,232
+Run the class. The last tests fill and
+
+28
+00:01:13,232 --> 00:01:14,666
+submit the whole form.
+
+29
+00:01:14,666 --> 00:01:16,550
+Eight tests, eight passes.
+
+30
+00:01:19,200 --> 00:01:20,612
+Here's a common trap.
+
+31
+00:01:20,612 --> 00:01:22,538
+getText returns visible text.
+
+32
+00:01:22,538 --> 00:01:26,461
+getDomProperty("value") is what's in the input right now.
+
+33
+00:01:29,400 --> 00:01:30,709
+Clear before you type.
+
+34
+00:01:30,709 --> 00:01:31,790
+For a real select,
+
+35
+00:01:31,790 --> 00:01:33,041
+use the Select class.
+
+36
+00:01:33,041 --> 00:01:35,403
+For anything else, click, then click.
+
+37
+00:01:35,623 --> 00:01:37,896
+Try it yourself with this command.
+
+38
+00:01:37,896 --> 00:01:39,390
+The code is on GitHub,
+
+39
+00:01:39,390 --> 00:01:42,702
+and the interview questions are on grow.jobbit.me.
+
+40
+00:01:42,702 --> 00:01:44,850
+Links are in the description.
