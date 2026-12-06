@@ -2,8 +2,9 @@
 
 Every lesson video plays inside the site, in a pop-up player.
 
-- **Before the YouTube publish time**, the site plays our own copy from Cloudflare R2 and shows a banner: *"Early access: this video premieres on YouTube on Mon, 14 Dec, 7:30 PM GMT+5:30."* (shown in each viewer's own time zone).
-- **After the publish time**, it plays the YouTube video. If YouTube can't play it (still private, removed, blocked in the viewer's network), it switches to the R2 copy and says so in a banner.
+- **YouTube first.** When a lesson has a YouTube link, the site always tries YouTube. Unlisted videos embed fine, so they play from YouTube even before their publish time, with a banner: *"Early access: this video premieres on YouTube on Mon, 14 Dec, 7:30 PM GMT+5:30."* (in each viewer's own time zone). The "Open on YouTube" link stays hidden until the publish time.
+- **R2 as the fallback.** If YouTube can't play it (a scheduled video is private until it publishes, or it was removed or is blocked on the viewer's network), the site switches to our own copy on Cloudflare R2, with the same early-access banner before the publish time.
+- **No YouTube link yet:** the R2 copy plays.
 - Under every video there is a **Subscribe** button for How It Clicks. It opens YouTube's own subscribe prompt; nothing is locked behind it.
 
 The videos themselves are never edited: every banner lives on the site.
