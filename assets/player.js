@@ -2,9 +2,12 @@
 //
 // Each lesson's video comes from topics/videos.json ({ file, youtube, live }) or, for older
 // topics, from the lesson's own `video` link (YouTube only). The rules:
-//   * Before the YouTube publish time (`live`), play the R2 copy and say when it premieres.
-//   * After it, embed YouTube. If YouTube errors (private, removed, blocked, or the API does
-//     not load), switch to the R2 copy and say so in a banner on the site.
+//   * If the lesson has a YouTube link, always try YouTube first. Unlisted videos embed fine,
+//     so they play from YouTube even before their publish time (`live`).
+//   * If YouTube errors (scheduled videos are private until they publish, or removed, blocked,
+//     or the API does not load), switch to the R2 copy. Before `live` the banner says when it
+//     premieres; after it, the banner says YouTube isn't available right now.
+//   * No YouTube link yet: play the R2 copy.
 //   * No R2 copy and no YouTube link yet: the lesson shows "Video coming soon".
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -233,8 +236,10 @@ function playR2(v, reason, id, start = 0) {
 function playYouTube(v, id, start = 0) {
   playing = { key: vkey(v), kind: 'yt' };
   stage.innerHTML = '<div class="player-yt"></div>';
-  setBanner('');
-  extra.innerHTML = `<a class="btn sm" href="${esc(v.ytUrl)}" target="_blank" rel="noopener">Open on YouTube ↗</a>`;
+  const early = v.live && Date.now() < v.live;
+  // Unlisted before its premiere: play it, but don't hand out the link yet.
+  setBanner(early ? `Early access: this video premieres on YouTube on ${when(v.live)}. You're watching it here first.` : '');
+  extra.innerHTML = early ? '' : `<a class="btn sm" href="${esc(v.ytUrl)}" target="_blank" rel="noopener">Open on YouTube ↗</a>`;
   const fail = () => {
     if (id !== session) return;
     if (v.r2) playR2(v, 'fallback', id, start);
@@ -274,8 +279,8 @@ export function openPlayer(lessonTitle, v, opts = {}) {
   title.textContent = lessonTitle;
   dlg.querySelector('.yt-sub').href = `${channel}?sub_confirmation=1`;
   if (!dlg.open) { mode === 'modal' ? dlg.showModal() : dlg.show(); layout(); maybeTip(); }
-  if (isEarly(v)) playR2(v, v.yt ? 'early' : 'no-youtube', id, start);
-  else playYouTube(v, id, start);
+  if (v.yt) playYouTube(v, id, start); // YouTube first; falls back to R2 on error
+  else playR2(v, 'no-youtube', id, start);
 }
 
 // True while the blurred pop-up is open (it owns the keyboard); side and mini leave the page usable.
