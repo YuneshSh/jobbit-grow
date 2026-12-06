@@ -1,0 +1,1932 @@
+{
+  "id": "cicd",
+  "title": "CI/CD for QEs",
+  "tagline": "What testers need from CI/CD: GitHub Actions pipelines from the first test run to quality gates, deploy-then-test and agentic CI with AI agents.",
+  "repo": "https://github.com/YuneshSh/cicd-for-qe-class",
+  "source": "https://github.com/YuneshSh/cicd-for-qe-class#interview-questions--answers",
+  "items": [
+    {
+      "id": "intro",
+      "section": "CI/CD for QEs",
+      "title": "Why CI/CD for QEs",
+      "summary": "Tests protect nothing until they run on every change. This track teaches what a tester needs from CI/CD with ready-made **GitHub Actions** pipelines: stages, matrix, sharding, flaky tests, quality gates, deploy-then-test, and **agentic CI** with AI agents. Fork the repo, open the Actions tab, and run any lesson with one click.",
+      "code": [
+        {
+          "label": "cicd-for-qe-class repo",
+          "url": "https://github.com/YuneshSh/cicd-for-qe-class"
+        }
+      ],
+      "video": null,
+      "qa": [
+        {
+          "q": "Why should a tester know CI/CD?",
+          "a": [
+            "Because that is where tests actually run.",
+            "Automated tests that only run on someone's laptop protect nothing.",
+            "Interviewers expect a QE to put tests in a pipeline, keep it fast and reliable, read a failed run, and decide what blocks a release."
+          ],
+          "id": "g-1"
+        },
+        {
+          "q": "What does \"the pipeline is the quality gate\" mean?",
+          "a": [
+            "Releases are no longer approved by a tester at the end; a change can only move forward when the automated checks in the pipeline pass.",
+            "The QE designs those checks: which tests, at which stage, with which thresholds."
+          ],
+          "id": "g-2"
+        },
+        {
+          "q": "What is the difference between a build, a pipeline and a release?",
+          "a": [
+            "A build turns source code into something runnable (a package or an image).",
+            "A pipeline is the automated sequence of build, test and deploy steps.",
+            "A release is making a version available to users, which may happen long after it was deployed (feature flags)."
+          ],
+          "id": "g-3"
+        },
+        {
+          "q": "What makes a good CI pipeline from a tester's point of view?",
+          "a": [
+            "Fast feedback (minutes on a PR), reliable results (no flaky failures), clear failure reports (which test, why, with traces), the right tests at the right stage, and gates that actually stop bad changes."
+          ],
+          "id": "g-4"
+        },
+        {
+          "q": "Which CI/CD tools have you used?",
+          "a": [
+            "Answer with one tool you know well and show that the concepts transfer: \"Mostly GitHub Actions: workflows on PRs, matrix and sharding, service containers, environments with approvals.",
+            "I have read and adapted Jenkins and GitLab pipelines; the concepts are the same.\" (lesson 16)"
+          ],
+          "id": "g-5"
+        },
+        {
+          "q": "What is DevOps, and how is it related to CI/CD?",
+          "a": [
+            "DevOps is the culture and practice of development and operations working as one team, owning software from code to production.",
+            "CI/CD is its main technical practice: automate the path to production so it is fast, safe and repeatable."
+          ],
+          "id": "g-6"
+        }
+      ]
+    },
+    {
+      "id": "00",
+      "section": "CI/CD for QEs",
+      "title": "What CI/CD is, and where QE fits",
+      "summary": "Concept lesson. **Continuous integration**, **continuous delivery** and **continuous deployment**, what a pipeline is, **shift left** and **shift right**, and what a tester owns when the tests are the release gate.",
+      "code": [
+        {
+          "label": "Lesson notes",
+          "url": "https://github.com/YuneshSh/cicd-for-qe-class/blob/main/lessons/00-what-is-cicd/README.md"
+        }
+      ],
+      "video": null,
+      "qa": [
+        {
+          "q": "What is Continuous Integration?",
+          "a": [
+            "Developers merge small changes into the main branch often, at least daily, and every change is automatically built and tested.",
+            "A broken build is the team's top priority.",
+            "It finds integration problems while they are small."
+          ],
+          "id": "00-1"
+        },
+        {
+          "q": "What is the difference between continuous delivery and continuous deployment?",
+          "a": [
+            "Continuous delivery: every change that passes the pipeline is ready to release, and a person decides when to push it to production.",
+            "Continuous deployment: every change that passes goes to production automatically, with no manual step."
+          ],
+          "id": "00-2"
+        },
+        {
+          "q": "What is shift-left testing?",
+          "a": [
+            "Testing earlier in the lifecycle: unit and API tests on every commit, static analysis, testable requirements, reviews.",
+            "Bugs found early are cheaper and faster to fix."
+          ],
+          "id": "00-3"
+        },
+        {
+          "q": "What is shift-right testing?",
+          "a": [
+            "Testing in and after production: smoke tests after deploy, synthetic monitoring, canary releases, feature flags, error tracking, real-user metrics.",
+            "Some problems only appear with real traffic and data."
+          ],
+          "id": "00-4"
+        },
+        {
+          "q": "What does a QE own in a CI/CD team?",
+          "a": [
+            "The test strategy per pipeline stage, test reliability (flaky tests), quality gates and thresholds, testing deployments and environments, failure triage, test data, and release readiness, plus coaching developers to write good tests."
+          ],
+          "id": "00-5"
+        }
+      ]
+    },
+    {
+      "id": "01",
+      "section": "CI/CD for QEs",
+      "title": "Anatomy of a pipeline",
+      "summary": "The five building blocks of every CI tool: **workflow**, **trigger**, **job**, **step** and **runner**. Jobs run in parallel unless one `needs` another; outputs pass data between them.",
+      "code": [
+        {
+          "label": "01-hello-pipeline.yml",
+          "url": "https://github.com/YuneshSh/cicd-for-qe-class/blob/main/.github/workflows/01-hello-pipeline.yml"
+        }
+      ],
+      "video": null,
+      "qa": [
+        {
+          "q": "What are the parts of a GitHub Actions workflow?",
+          "a": [
+            "Triggers (`on:`), jobs (each on its own runner), steps inside jobs (`run:` commands or `uses:` actions), and the runner that executes them.",
+            "Workflows are YAML files in `.github/workflows/`."
+          ],
+          "id": "01-1"
+        },
+        {
+          "q": "Do jobs run in parallel or in sequence?",
+          "a": [
+            "In parallel by default.",
+            "A job with `needs: other-job` waits for it, and is skipped if it failed (unless its `if:` says otherwise).",
+            "Steps inside a job always run in order."
+          ],
+          "id": "01-2"
+        },
+        {
+          "q": "What is a runner?",
+          "a": [
+            "The machine that runs a job: a GitHub-hosted VM (`ubuntu-latest`, `windows-latest`, `macos-latest`) that starts clean for every job, or a self-hosted machine you manage.",
+            "Because it starts empty, the first step is usually `actions/checkout`."
+          ],
+          "id": "01-3"
+        },
+        {
+          "q": "Which triggers do you use for tests?",
+          "a": [
+            "`pull_request` (gate before merge), `push` to main (full suite after merge), `schedule` (nightly regression), `workflow_dispatch` (manual runs with inputs), and `workflow_run` (react to another workflow, for example triage)."
+          ],
+          "id": "01-4"
+        },
+        {
+          "q": "How do you pass data between jobs?",
+          "a": [
+            "Job `outputs` (a step writes `name=value` to `$GITHUB_OUTPUT`, the job exports it, and a later job reads `needs.job.outputs.name`).",
+            "For files, upload and download artifacts."
+          ],
+          "id": "01-5"
+        },
+        {
+          "q": "Why set `timeout-minutes`?",
+          "a": [
+            "The default is 360 minutes.",
+            "A hung browser or a waiting prompt would burn hours of runner time and block the queue.",
+            "Set a timeout close to the normal run time with some margin."
+          ],
+          "id": "01-6"
+        }
+      ],
+      "snippets": [
+        {
+          "file": ".github/workflows/01-hello-pipeline.yml",
+          "lang": "yaml",
+          "code": "jobs:\n  hello:\n    runs-on: ubuntu-latest # a fresh Linux VM, thrown away after the job\n    timeout-minutes: 5 # never let a stuck job burn minutes for hours\n    outputs:\n      build-id: ${{ steps.id.outputs.build-id }}\n    steps:\n      - name: Say hello\n        run: echo \"Hello, ${{ inputs.name || 'tester' }}! Welcome to $COURSE.\"\n\n      - name: What started this run?\n        run: |\n          echo \"Event:   ${{ github.event_name }}\"\n          echo \"Branch:  ${{ github.ref_name }}\"\n          echo \"Commit:  ${{ github.sha }}\"\n          echo \"Actor:   ${{ github.actor }}\"\n          echo \"Runner:  ${{ runner.os }} ${{ runner.arch }}\"\n\n      - name: The machine starts empty, so check out the code\n        uses: actions/checkout@v7\n\n      - run: ls -la\n\n      - name: Pass a value to a later job\n        id: id\n        run: echo \"build-id=build-${{ github.run_number }}\" >> \"$GITHUB_OUTPUT\"\n\n      - name: Write to the run summary page\n        run: echo \"### Hello from job 1 :wave:\" >> \"$GITHUB_STEP_SUMMARY\""
+        }
+      ]
+    },
+    {
+      "id": "02",
+      "section": "CI/CD for QEs",
+      "title": "Your first test pipeline",
+      "summary": "Six steps run Playwright on every push and pull request: checkout, set up Node, `npm ci`, install browsers, run the tests, and always upload the report.",
+      "code": [
+        {
+          "label": "02-first-test-pipeline.yml",
+          "url": "https://github.com/YuneshSh/cicd-for-qe-class/blob/main/.github/workflows/02-first-test-pipeline.yml"
+        }
+      ],
+      "video": null,
+      "qa": [
+        {
+          "q": "What are the minimum steps to run Playwright tests in CI?",
+          "a": [
+            "Check out the code, set up Node, `npm ci`, `npx playwright install --with-deps`, run `npx playwright test`, and upload the HTML report as an artifact even when tests fail."
+          ],
+          "id": "02-1"
+        },
+        {
+          "q": "Why `npm ci` instead of `npm install` in CI?",
+          "a": [
+            "`npm ci` installs exactly what `package-lock.json` says, fails if it does not match `package.json`, and starts from a clean `node_modules`.",
+            "Reproducible builds; `npm install` may update the lock file."
+          ],
+          "id": "02-2"
+        },
+        {
+          "q": "What does `--with-deps` do?",
+          "a": [
+            "Installs the operating system libraries the browsers need (fonts, codecs, graphics libraries) on Linux runners, not just the browser binaries."
+          ],
+          "id": "02-3"
+        },
+        {
+          "q": "How does CI know the tests failed?",
+          "a": [
+            "By the exit code.",
+            "A test runner exits with a non-zero code when a test fails; the step fails, the job fails, and the commit or PR gets a red cross."
+          ],
+          "id": "02-4"
+        },
+        {
+          "q": "What changes in your Playwright config when `CI=true`?",
+          "a": [
+            "Retries (often 1 or 2), `forbidOnly` (a forgotten `test.only` fails the run), fewer workers on small runners, CI reporters (github annotations, JUnit, JSON, blob), and `reuseExistingServer: false`."
+          ],
+          "id": "02-5"
+        },
+        {
+          "q": "Why `if: ${{ !cancelled() }}` on the upload step?",
+          "a": [
+            "Steps are skipped after a failure by default.",
+            "The report is most useful when tests failed, so the upload must run on success and failure, but not when someone cancelled the run."
+          ],
+          "id": "02-6"
+        }
+      ],
+      "snippets": [
+        {
+          "file": ".github/workflows/02-first-test-pipeline.yml",
+          "lang": "yaml",
+          "code": "steps:\n  # 1. Get the code onto the runner.\n  - uses: actions/checkout@v7\n\n  # 2. Install Node.js (and cache npm downloads).\n  - uses: actions/setup-node@v7\n    with:\n      node-version: 22\n      cache: npm\n\n  # 3. Install the exact versions from package-lock.json. `npm ci`, never `npm install`, in CI.\n  - run: npm ci\n\n  # 4. Browsers + the Linux libraries they need.\n  - run: npx playwright install --with-deps chromium\n\n  # 5. Run the tests. playwright.config.ts starts the app itself (webServer).\n  #    A failing test = exit code 1 = a red step = a red job = a red ❌ on the commit.\n  - run: npx playwright test --project=api --project=chromium\n    env:\n      CI: true"
+        }
+      ]
+    },
+    {
+      "id": "03",
+      "section": "CI/CD for QEs",
+      "title": "Reading a failed run",
+      "summary": "Plant a real bug, then debug the red run in the right order: summary and annotations, the first error, the exit code, the report and the **trace**, and classify the failure.",
+      "code": [
+        {
+          "label": "03-reading-a-failed-run.yml",
+          "url": "https://github.com/YuneshSh/cicd-for-qe-class/blob/main/.github/workflows/03-reading-a-failed-run.yml"
+        }
+      ],
+      "video": null,
+      "qa": [
+        {
+          "q": "The pipeline is red. What do you do first?",
+          "a": [
+            "Read the run summary: which job and step failed, and the annotations.",
+            "Then the first error in that step's log.",
+            "Then the exit code, then the artifacts (report, trace, screenshots).",
+            "Then classify: real bug, broken test, flaky, or infrastructure."
+          ],
+          "id": "03-1"
+        },
+        {
+          "q": "What do these exit codes usually mean: 1, 99, 127, 137?",
+          "a": [
+            "1: tests or the command failed. 99: a k6 threshold was crossed. 127: command not found (missing install or typo). 137: the process was killed, usually out of memory."
+          ],
+          "id": "03-2"
+        },
+        {
+          "q": "What is a Playwright trace, and why upload it from CI?",
+          "a": [
+            "A recording of a test: every action, DOM snapshot, network request, console message and screenshot on a timeline.",
+            "You cannot watch a CI run live, so the trace lets you replay it.",
+            "Open it with `npx playwright show-trace` or trace.playwright.dev."
+          ],
+          "id": "03-3"
+        },
+        {
+          "q": "How do you tell a real bug from a broken test?",
+          "a": [
+            "Check what changed: app code or test code?",
+            "Reproduce locally against the same commit.",
+            "A real bug fails consistently with a wrong value from the app; a broken test fails because of a changed locator, wrong expectation or test data.",
+            "Compare with the last green run."
+          ],
+          "id": "03-4"
+        },
+        {
+          "q": "How do you check if a failure is flaky?",
+          "a": [
+            "Re-run the failed job.",
+            "If it passes with no code change, it is flaky (or the environment is).",
+            "Confirm by repeating the test many times without retries, then fix or quarantine it."
+          ],
+          "id": "03-5"
+        },
+        {
+          "q": "How do you get more detail from a GitHub Actions run?",
+          "a": [
+            "Re-run with \"Enable debug logging\", or set the secrets `ACTIONS_STEP_DEBUG` and `ACTIONS_RUNNER_DEBUG` to `true`.",
+            "Add your own diagnostic steps with `if: failure()`, such as printing app logs."
+          ],
+          "id": "03-6"
+        }
+      ],
+      "snippets": [
+        {
+          "file": ".github/workflows/03-reading-a-failed-run.yml",
+          "lang": "yaml",
+          "code": "workflow_dispatch:\n  inputs:\n    bug:\n      description: Which bug should the app have?\n      type: choice\n      options: [checkout-total, login, slow, none]\n      default: checkout-total"
+        },
+        {
+          "file": ".github/workflows/03-reading-a-failed-run.yml",
+          "lang": "yaml",
+          "code": "- name: Triage (what kind of failure is it?)\n  if: failure()\n  run: node scripts/triage.mjs reports/results.json"
+        }
+      ]
+    },
+    {
+      "id": "04",
+      "section": "CI/CD for QEs",
+      "title": "Pipeline stages and test strategy",
+      "summary": "Cheapest checks first: static, unit, API, then UI and performance in parallel. `needs` makes the pipeline **fail fast**, and the test pyramid decides what runs on PRs, on main and at night.",
+      "code": [
+        {
+          "label": "ci.yml",
+          "url": "https://github.com/YuneshSh/cicd-for-qe-class/blob/main/.github/workflows/ci.yml"
+        }
+      ],
+      "video": null,
+      "qa": [
+        {
+          "q": "In which order should tests run in a pipeline?",
+          "a": [
+            "Cheapest and fastest first: static checks, unit tests, API/integration tests, then UI end-to-end tests, then performance and long suites.",
+            "A failure in an early stage stops the expensive stages."
+          ],
+          "id": "04-1"
+        },
+        {
+          "q": "What does \"fail fast\" mean in CI?",
+          "a": [
+            "Stop as soon as a problem is found, so feedback arrives in minutes and runner time is not wasted.",
+            "With `needs:`, later jobs are skipped when an earlier one fails."
+          ],
+          "id": "04-2"
+        },
+        {
+          "q": "What is the test pyramid, and how does it show in a pipeline?",
+          "a": [
+            "Many fast unit tests at the bottom, fewer API tests, a small number of UI end-to-end tests at the top.",
+            "In a pipeline it shows as stage order and as stage size: most tests run in seconds, few run in a browser."
+          ],
+          "id": "04-3"
+        },
+        {
+          "q": "Which tests run on a PR, and which run nightly?",
+          "a": [
+            "PR: fast and reliable checks (static, unit, API, a smoke set of UI tests), ideally under 10 minutes.",
+            "Main branch: the full suite.",
+            "Nightly: full regression across all browsers, long data tests, performance and security scans."
+          ],
+          "id": "04-4"
+        },
+        {
+          "q": "What is `concurrency` used for?",
+          "a": [
+            "To group runs and cancel the older one when a newer commit arrives on the same branch (`cancel-in-progress: true`), or to make sure only one deployment to an environment runs at a time."
+          ],
+          "id": "04-5"
+        },
+        {
+          "q": "How long should a PR pipeline take?",
+          "a": [
+            "As short as possible; most teams aim for under 10 minutes.",
+            "Longer pipelines make people batch changes, context-switch or skip waiting, which is exactly what CI tries to prevent."
+          ],
+          "id": "04-6"
+        }
+      ],
+      "snippets": [
+        {
+          "file": ".github/workflows/ci.yml",
+          "lang": "yaml",
+          "code": "api:\n  name: 3. API tests\n  needs: unit\n  runs-on: ubuntu-latest\n  timeout-minutes: 10\n  steps:\n    - uses: actions/checkout@v7\n    - uses: ./.github/actions/setup-tests\n      with: { browsers: none }\n    - run: npx playwright test --project=api"
+        }
+      ]
+    },
+    {
+      "id": "05",
+      "section": "CI/CD for QEs",
+      "title": "Matrix builds: browsers, OS and versions",
+      "summary": "One job, many combinations: 3 operating systems x 3 browsers, with `exclude`, `fail-fast: false` and `max-parallel`, plus unit tests on three Node versions.",
+      "code": [
+        {
+          "label": "05-matrix.yml",
+          "url": "https://github.com/YuneshSh/cicd-for-qe-class/blob/main/.github/workflows/05-matrix.yml"
+        }
+      ],
+      "video": null,
+      "qa": [
+        {
+          "q": "What is a matrix build?",
+          "a": [
+            "One job definition that runs for every combination of values, such as operating systems and browsers.",
+            "GitHub creates the jobs and runs them in parallel."
+          ],
+          "id": "05-1"
+        },
+        {
+          "q": "What does `fail-fast: false` do?",
+          "a": [
+            "By default, one failing matrix job cancels the others.",
+            "With `fail-fast: false` all combinations finish, so you see every broken browser or OS, not just the first."
+          ],
+          "id": "05-2"
+        },
+        {
+          "q": "How do you skip or add specific combinations?",
+          "a": [
+            "`exclude` removes combinations (for example WebKit on Windows); `include` adds a single extra combination or adds a variable to matching ones."
+          ],
+          "id": "05-3"
+        },
+        {
+          "q": "How do you keep a big matrix affordable?",
+          "a": [
+            "Run a small matrix on PRs (one OS, one browser) and the full matrix nightly or before release; limit with `max-parallel`; remember macOS and Windows minutes cost more on private repos."
+          ],
+          "id": "05-4"
+        },
+        {
+          "q": "Why must artifact names be unique in a matrix?",
+          "a": [
+            "Every matrix job uploads with the same step.",
+            "Without the matrix values in the name, the uploads collide.",
+            "Use names like `report-${{ matrix.os }}-${{ matrix.browser }}`."
+          ],
+          "id": "05-5"
+        }
+      ],
+      "snippets": [
+        {
+          "file": ".github/workflows/05-matrix.yml",
+          "lang": "yaml",
+          "code": "strategy:\n  fail-fast: false\n  max-parallel: 6\n  matrix:\n    os: [ubuntu-latest, windows-latest, macos-latest]\n    browser: [chromium, firefox, webkit]\n    exclude:\n      - os: windows-latest # Safari's engine on Windows is not what real users run\n        browser: webkit"
+        }
+      ]
+    },
+    {
+      "id": "06",
+      "section": "CI/CD for QEs",
+      "title": "Speed: caching, sharding and parallel jobs",
+      "summary": "Cache npm and browsers, split the suite over **4 shards** on 4 machines, and merge the blob reports into one HTML report. Workers vs shards, explained.",
+      "code": [
+        {
+          "label": "06-speed.yml",
+          "url": "https://github.com/YuneshSh/cicd-for-qe-class/blob/main/.github/workflows/06-speed.yml"
+        },
+        {
+          "label": "action.yml",
+          "url": "https://github.com/YuneshSh/cicd-for-qe-class/blob/main/.github/actions/setup-tests/action.yml"
+        }
+      ],
+      "video": null,
+      "qa": [
+        {
+          "q": "What is the difference between Playwright workers and shards?",
+          "a": [
+            "Workers run tests in parallel processes on ONE machine (limited by its CPU and memory).",
+            "Shards split the suite across SEVERAL machines (`--shard=2/4`).",
+            "Use both: shards across machines, workers inside each."
+          ],
+          "id": "06-1"
+        },
+        {
+          "q": "What do you cache in a test pipeline?",
+          "a": [
+            "Package downloads (`~/.npm`, via `setup-node` with `cache: npm`) and Playwright browsers (`~/.cache/ms-playwright`), keyed on the lock file or the Playwright version so the cache updates when they change."
+          ],
+          "id": "06-2"
+        },
+        {
+          "q": "How do you get one report from several shards?",
+          "a": [
+            "Each shard writes a blob report and uploads it; a final job (with `if: !cancelled()`) downloads all of them and runs `npx playwright merge-reports --reporter html`."
+          ],
+          "id": "06-3"
+        },
+        {
+          "q": "Your test pipeline takes 40 minutes. How do you make it faster?",
+          "a": [
+            "Measure first: where does the time go?",
+            "Then cache installs, run tests in parallel (workers, `fullyParallel`), shard across machines, move slow UI checks down to API level, split PR and nightly suites, remove duplicate and dead tests, and fix slow waits."
+          ],
+          "id": "06-4"
+        },
+        {
+          "q": "What is a cache key?",
+          "a": [
+            "The identifier for a saved cache.",
+            "If the key matches, the cache is restored; if not, a fresh one is saved after the job.",
+            "Include whatever invalidates it, such as a hash of `package-lock.json` or the tool version."
+          ],
+          "id": "06-5"
+        }
+      ],
+      "snippets": [
+        {
+          "file": ".github/workflows/06-speed.yml",
+          "lang": "yaml",
+          "code": "#  - Sharding: --shard=1/4 runs a quarter of the tests. 4 machines in parallel."
+        },
+        {
+          "file": ".github/workflows/06-speed.yml",
+          "lang": "yaml",
+          "code": "merge-reports:\n  if: ${{ !cancelled() }}\n  needs: test\n  runs-on: ubuntu-latest\n  timeout-minutes: 10\n  steps:\n    - uses: actions/checkout@v7\n    - uses: ./.github/actions/setup-tests\n      with: { browsers: none }\n    - uses: actions/download-artifact@v8\n      with:\n        path: all-blob-reports\n        pattern: blob-report-*\n        merge-multiple: true\n    - run: npx playwright merge-reports --reporter html ./all-blob-reports"
+        }
+      ]
+    },
+    {
+      "id": "07",
+      "section": "CI/CD for QEs",
+      "title": "Databases and services in CI",
+      "summary": "A **Postgres service container** next to the job, a health check, schema and seed data loaded with `psql`, and data tests against a fresh database on every run.",
+      "code": [
+        {
+          "label": "07-database.yml",
+          "url": "https://github.com/YuneshSh/cicd-for-qe-class/blob/main/.github/workflows/07-database.yml"
+        }
+      ],
+      "video": null,
+      "qa": [
+        {
+          "q": "How do you run tests that need a database in GitHub Actions?",
+          "a": [
+            "Declare a `services:` container (for example `postgres:17`), add a health check so the job waits until it is ready, load schema and seed data in a step, and point the tests at `localhost` with the mapped port."
+          ],
+          "id": "07-1"
+        },
+        {
+          "q": "Why use a fresh database for each run?",
+          "a": [
+            "Tests start from a known state, runs do not affect each other, and nobody's leftover data causes failures.",
+            "The container is thrown away when the job ends."
+          ],
+          "id": "07-2"
+        },
+        {
+          "q": "What is a health check, and why does it matter here?",
+          "a": [
+            "A command Docker runs to check the container is ready (`pg_isready`).",
+            "Without it, the tests may start before the database accepts connections and fail randomly."
+          ],
+          "id": "07-3"
+        },
+        {
+          "q": "How do you load test data in CI?",
+          "a": [
+            "SQL scripts (`schema.sql`, `seed.sql`) run with `psql` before the tests, migrations from the app, factories in test code, or API calls.",
+            "Keep it versioned in the repo so every run uses the same data."
+          ],
+          "id": "07-4"
+        },
+        {
+          "q": "What is the difference between services and Docker Compose in CI?",
+          "a": [
+            "Services are a GitHub Actions feature: containers next to the job, Linux runners only.",
+            "Docker Compose is portable: the same file works locally, in any CI and on self-hosted runners (lesson 13)."
+          ],
+          "id": "07-5"
+        }
+      ],
+      "snippets": [
+        {
+          "file": ".github/workflows/07-database.yml",
+          "lang": "yaml",
+          "code": "services:\n  postgres:\n    image: postgres:17-alpine\n    env:\n      POSTGRES_USER: qa\n      POSTGRES_PASSWORD: qa # a throwaway CI database: no real secret needed\n      POSTGRES_DB: shop\n    ports: ['5432:5432']\n    options: >-\n      --health-cmd \"pg_isready -U qa -d shop\"\n      --health-interval 2s\n      --health-timeout 3s\n      --health-retries 30"
+        },
+        {
+          "file": ".github/workflows/07-database.yml",
+          "lang": "yaml",
+          "code": "- name: Create the schema and load seed data\n  run: psql -h localhost -U qa -d shop -v ON_ERROR_STOP=1 -f db/schema.sql -f db/seed.sql"
+        }
+      ]
+    },
+    {
+      "id": "08",
+      "section": "CI/CD for QEs",
+      "title": "Secrets, variables and environments",
+      "summary": "Encrypted **secrets**, plain **variables** and **environments** with their own settings. Secrets reach tests through env, are masked in logs, and tests skip cleanly when a secret is missing.",
+      "code": [
+        {
+          "label": "08-secrets-and-environments.yml",
+          "url": "https://github.com/YuneshSh/cicd-for-qe-class/blob/main/.github/workflows/08-secrets-and-environments.yml"
+        },
+        {
+          "label": "admin-secret.spec.ts",
+          "url": "https://github.com/YuneshSh/cicd-for-qe-class/blob/main/tests/api/admin-secret.spec.ts"
+        }
+      ],
+      "video": null,
+      "qa": [
+        {
+          "q": "How do you handle passwords and tokens in a pipeline?",
+          "a": [
+            "Store them as encrypted secrets in the CI settings (repo, organisation or environment level), pass them to tests through environment variables, never echo or commit them, and rotate them if they leak."
+          ],
+          "id": "08-1"
+        },
+        {
+          "q": "What is the difference between a secret and a variable?",
+          "a": [
+            "Secrets are encrypted and masked in logs (tokens, passwords).",
+            "Variables are plain-text configuration (URLs, feature switches) that can be shown in logs."
+          ],
+          "id": "08-2"
+        },
+        {
+          "q": "What is a GitHub environment?",
+          "a": [
+            "A named target like `staging` or `production` with its own secrets, variables and protection rules (required reviewers, wait timers, allowed branches).",
+            "A job opts in with `environment: name`."
+          ],
+          "id": "08-3"
+        },
+        {
+          "q": "Why do tests fail on pull requests from forks?",
+          "a": [
+            "Workflows triggered by PRs from forks do not get the repository's secrets, so a test that needs one has empty credentials.",
+            "Make such tests skip with a clear message, or run them only after merge."
+          ],
+          "id": "08-4"
+        },
+        {
+          "q": "A secret was printed in a log. What now?",
+          "a": [
+            "Rotate the secret immediately (it must be treated as leaked), delete the log, find how it was printed (a debug `echo`, a verbose tool) and fix that.",
+            "Masking is a safety net, not a guarantee: transformed values are not masked."
+          ],
+          "id": "08-5"
+        },
+        {
+          "q": "What is OIDC, and why is it better than long-lived cloud keys?",
+          "a": [
+            "OpenID Connect lets the workflow get a short-lived cloud token by proving its identity (repo, branch, environment).",
+            "No long-lived access key is stored in secrets, so there is nothing to leak or rotate."
+          ],
+          "id": "08-6"
+        }
+      ],
+      "snippets": [
+        {
+          "file": ".github/workflows/08-secrets-and-environments.yml",
+          "lang": "yaml",
+          "code": "environment: ${{ inputs.target }} # environment secrets and variables now apply\nenv:\n  CI: true\n  APP_ENV: ${{ inputs.target }}\n  # Secrets come in through env. If the secret does not exist this is an empty string.\n  ADMIN_TOKEN: ${{ secrets.ADMIN_TOKEN }}"
+        },
+        {
+          "file": "tests/api/admin-secret.spec.ts",
+          "lang": "ts",
+          "code": "test.skip(!ADMIN_TOKEN, 'ADMIN_TOKEN is not set. Add it as a repository secret to run this test.');"
+        }
+      ]
+    },
+    {
+      "id": "09",
+      "section": "CI/CD for QEs",
+      "title": "Flaky tests in CI",
+      "summary": "A real flaky test, on purpose. **Detect** it with repeated runs, see what **retries** hide, **quarantine** it with a tag, and fix the root cause: a hard wait.",
+      "code": [
+        {
+          "label": "flaky-checkout.spec.ts",
+          "url": "https://github.com/YuneshSh/cicd-for-qe-class/blob/main/tests/ui/flaky-checkout.spec.ts"
+        },
+        {
+          "label": "playwright.config.ts",
+          "url": "https://github.com/YuneshSh/cicd-for-qe-class/blob/main/playwright.config.ts"
+        },
+        {
+          "label": "09-flaky-tests.yml",
+          "url": "https://github.com/YuneshSh/cicd-for-qe-class/blob/main/.github/workflows/09-flaky-tests.yml"
+        }
+      ],
+      "video": null,
+      "qa": [
+        {
+          "q": "What is a flaky test?",
+          "a": [
+            "A test that passes and fails on the same code without any change.",
+            "It erodes trust: people start ignoring red builds and re-running until green."
+          ],
+          "id": "09-1"
+        },
+        {
+          "q": "How do you detect flaky tests?",
+          "a": [
+            "Repeat suspicious tests many times without retries (`--repeat-each=20 --retries=0`), track tests that passed only on retry (Playwright marks them \"flaky\"), and watch flaky rates per test over time in reports."
+          ],
+          "id": "09-2"
+        },
+        {
+          "q": "Are retries a good idea?",
+          "a": [
+            "As a safety net, yes (1 or 2 retries in CI), but they hide the problem.",
+            "Track every test that needed a retry and fix it.",
+            "Never raise retries to make a pipeline green."
+          ],
+          "id": "09-3"
+        },
+        {
+          "q": "What does quarantining a test mean?",
+          "a": [
+            "Moving a known flaky test out of the blocking pipeline (a tag like `@flaky` and `grepInvert`, or a separate non-blocking job) so it stops failing everyone's PRs, while an owner fixes it within a deadline."
+          ],
+          "id": "09-4"
+        },
+        {
+          "q": "What are common causes of flaky UI tests?",
+          "a": [
+            "Hard waits, reading values once instead of web-first assertions, shared or leftover test data, tests depending on order, animations, time zones and dates, slow or overloaded environments, and real third-party services."
+          ],
+          "id": "09-5"
+        },
+        {
+          "q": "How did you fix a flaky test?",
+          "a": [
+            "Structure: how it showed (fails 1 in 5 in CI), how you proved it (repeat runs, trace showed the text was not there yet), the root cause (a fixed 800 ms wait for an async confirmation), the fix (a web-first assertion), and the proof (50 of 50 passes)."
+          ],
+          "id": "09-6"
+        }
+      ],
+      "snippets": [
+        {
+          "file": "tests/ui/flaky-checkout.spec.ts",
+          "lang": "ts",
+          "code": "await page.waitForTimeout(800); // a hard wait: the root cause of the flakiness\nconst text = await page.getByRole('status').textContent();\nexpect(text).toContain('confirmed');"
+        },
+        {
+          "file": "playwright.config.ts",
+          "lang": "ts",
+          "code": "grepInvert: process.env.INCLUDE_FLAKY || process.argv.some((a) => a.includes('@flaky')) ? undefined : /@flaky/,"
+        },
+        {
+          "file": ".github/workflows/09-flaky-tests.yml",
+          "lang": "yaml",
+          "code": "run: npx playwright test --grep @flaky --project=chromium --repeat-each=${{ inputs.runs || 20 }} --retries=0"
+        }
+      ]
+    },
+    {
+      "id": "10",
+      "section": "CI/CD for QEs",
+      "title": "Quality gates",
+      "summary": "Tests, a coverage floor and **k6 performance thresholds** as gates, one aggregate required check, and branch rules so a red PR cannot merge. A slow release only the performance gate catches.",
+      "code": [
+        {
+          "label": "smoke.ts",
+          "url": "https://github.com/YuneshSh/cicd-for-qe-class/blob/main/perf/smoke.ts"
+        },
+        {
+          "label": "ci.yml",
+          "url": "https://github.com/YuneshSh/cicd-for-qe-class/blob/main/.github/workflows/ci.yml"
+        }
+      ],
+      "video": null,
+      "qa": [
+        {
+          "q": "What is a quality gate?",
+          "a": [
+            "An automated pass/fail rule that a change must satisfy to move on: tests pass, coverage stays above a threshold, performance SLOs hold, no critical security issues, required reviews done."
+          ],
+          "id": "10-1"
+        },
+        {
+          "q": "How do you stop a PR from merging when tests fail?",
+          "a": [
+            "Branch protection or a ruleset on main: require a pull request, require status checks to pass (a required check such as `All checks passed`), require reviews, and block force pushes."
+          ],
+          "id": "10-2"
+        },
+        {
+          "q": "Why use one aggregate \"all green\" job as the required check?",
+          "a": [
+            "So you can add, rename or remove jobs without changing repository settings.",
+            "It must run with `if: always()` and fail when any needed job failed, was cancelled or was skipped."
+          ],
+          "id": "10-3"
+        },
+        {
+          "q": "What is a performance gate?",
+          "a": [
+            "A short load test in the pipeline with thresholds (for example p95 under 300 ms, error rate under 1%).",
+            "If a threshold is crossed, the tool exits non-zero and the pipeline fails, so a slow release is blocked like a broken one."
+          ],
+          "id": "10-4"
+        },
+        {
+          "q": "Is a coverage threshold a good quality gate?",
+          "a": [
+            "Useful as a floor that prevents untested code from piling up, but coverage measures executed lines, not good assertions.",
+            "Combine it with reviews of test quality; 100% coverage can still miss bugs."
+          ],
+          "id": "10-5"
+        },
+        {
+          "q": "What happens when a gate is flaky?",
+          "a": [
+            "People bypass it, admins merge around it, and soon it protects nothing.",
+            "A gate must be fast and reliable; fix or remove unreliable gates quickly."
+          ],
+          "id": "10-6"
+        }
+      ],
+      "snippets": [
+        {
+          "file": "perf/smoke.ts",
+          "lang": "ts",
+          "code": "thresholds: {\n  http_req_failed: ['rate<0.01'], // fewer than 1% errors\n  http_req_duration: ['p(95)<300'], // 95% of requests faster than 300 ms\n  checks: ['rate>0.99'],\n},"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "lang": "yaml",
+          "code": "all-green:\n  name: All checks passed\n  if: always() # run even when a job above failed, so the gate can report it\n  needs: [static, unit, api, ui, perf]\n  runs-on: ubuntu-latest\n  steps:\n    - name: Fail unless every stage passed\n      if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped')\n      run: |\n        echo \"::error title=Quality gate::At least one stage did not pass. Do not merge.\"\n        exit 1\n    - name: Every stage passed\n      run: echo \"Every stage passed. Safe to merge.\""
+        }
+      ]
+    },
+    {
+      "id": "11",
+      "section": "CI/CD for QEs",
+      "title": "Reports and notifications",
+      "summary": "Results where people look: the **job summary**, the HTML report as an artifact and on **GitHub Pages**, a PR comment, JUnit XML and chat alerts on failure only.",
+      "code": [
+        {
+          "label": "11-reports-and-notifications.yml",
+          "url": "https://github.com/YuneshSh/cicd-for-qe-class/blob/main/.github/workflows/11-reports-and-notifications.yml"
+        },
+        {
+          "label": "triage.mjs",
+          "url": "https://github.com/YuneshSh/cicd-for-qe-class/blob/main/scripts/triage.mjs"
+        }
+      ],
+      "video": null,
+      "qa": [
+        {
+          "q": "How do you share test results from CI?",
+          "a": [
+            "A summary on the run page (`$GITHUB_STEP_SUMMARY`), the HTML report as an artifact or on GitHub Pages, a short PR comment, JUnit XML for the CI tool's test tab or test management, and chat alerts on failure."
+          ],
+          "id": "11-1"
+        },
+        {
+          "q": "What is JUnit XML, and why produce it?",
+          "a": [
+            "A standard XML format for test results that almost every CI tool and test management tool can read.",
+            "It powers test tabs, trend charts and flaky detection in Jenkins, GitLab and Azure DevOps."
+          ],
+          "id": "11-2"
+        },
+        {
+          "q": "What is `$GITHUB_STEP_SUMMARY`?",
+          "a": [
+            "A file path in every step; Markdown written to it appears on the run's summary page.",
+            "Ideal for a results table or a triage report."
+          ],
+          "id": "11-3"
+        },
+        {
+          "q": "How do you avoid alert fatigue?",
+          "a": [
+            "Alert only on failures that need action (main branch, nightly, production), send them to the owning team's channel, include the cause and a link, and fix flaky tests so alerts stay meaningful."
+          ],
+          "id": "11-4"
+        },
+        {
+          "q": "How long should artifacts be kept?",
+          "a": [
+            "Long enough to debug (7 to 14 days for test reports), shorter for large or temporary ones (blob reports: 1 day).",
+            "Storage costs money and old reports rarely matter; keep trends in a reporting tool instead."
+          ],
+          "id": "11-5"
+        }
+      ],
+      "snippets": [
+        {
+          "file": ".github/workflows/11-reports-and-notifications.yml",
+          "lang": "yaml",
+          "code": "- name: 4. Comment on the pull request\n  if: github.event_name == 'pull_request'\n  uses: actions/github-script@v9\n  env:\n    SUMMARY: ${{ needs.test.outputs.summary }}\n    RESULT: ${{ needs.test.result }}\n  with:\n    script: |\n      const icon = process.env.RESULT === 'success' ? '✅' : '❌';\n      const url = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;\n      await github.rest.issues.createComment({\n        ...context.repo,\n        issue_number: context.issue.number,\n        body: `${icon} **Tests:** ${process.env.SUMMARY}\\n\\n[Report and traces](${url})`,\n      });"
+        }
+      ]
+    },
+    {
+      "id": "12",
+      "section": "CI/CD for QEs",
+      "title": "Scheduled, on-demand and reusable workflows",
+      "summary": "Nightly runs with **cron**, a Run button with inputs, a **reusable workflow** for the test job, a **composite action** for setup, and running another repo's tests.",
+      "code": [
+        {
+          "label": "12-scheduled-and-on-demand.yml",
+          "url": "https://github.com/YuneshSh/cicd-for-qe-class/blob/main/.github/workflows/12-scheduled-and-on-demand.yml"
+        },
+        {
+          "label": "reusable-tests.yml",
+          "url": "https://github.com/YuneshSh/cicd-for-qe-class/blob/main/.github/workflows/reusable-tests.yml"
+        }
+      ],
+      "video": null,
+      "qa": [
+        {
+          "q": "How do you schedule a nightly regression?",
+          "a": [
+            "`on: schedule: - cron: '0 1 * * *'` (times are UTC).",
+            "Scheduled runs use the default branch; provide defaults for inputs because a schedule has none."
+          ],
+          "id": "12-1"
+        },
+        {
+          "q": "What is `workflow_dispatch`?",
+          "a": [
+            "A trigger that adds a \"Run workflow\" button with an input form (choices, booleans, strings).",
+            "Testers use it to run a chosen suite, browser or environment on demand."
+          ],
+          "id": "12-2"
+        },
+        {
+          "q": "What is the difference between a reusable workflow and a composite action?",
+          "a": [
+            "A reusable workflow (`on: workflow_call`) is a whole set of jobs called from other workflows.",
+            "A composite action bundles steps that run inside a job.",
+            "Use composite actions for setup, reusable workflows for full test jobs."
+          ],
+          "id": "12-3"
+        },
+        {
+          "q": "How do you run tests from another repository?",
+          "a": [
+            "`actions/checkout` with `repository: owner/name` (and a token if it is private), then install and run them in that folder.",
+            "Common for a separate test repo that runs against an app repo's deployment."
+          ],
+          "id": "12-4"
+        },
+        {
+          "q": "What is `workflow_run`?",
+          "a": [
+            "A trigger that starts a workflow when another one completes.",
+            "Used for follow-up work like triage, notifications or deployments after tests pass."
+          ],
+          "id": "12-5"
+        }
+      ],
+      "snippets": [
+        {
+          "file": ".github/workflows/12-scheduled-and-on-demand.yml",
+          "lang": "yaml",
+          "code": "on:\n  schedule:\n    - cron: '30 1 * * 1' # 01:30 UTC every Monday (07:00 in Sri Lanka)\n  workflow_dispatch:\n    inputs:\n      suite:\n        type: choice\n        options: [smoke, regression]\n        default: smoke\n      browser:\n        type: choice\n        options: [chromium, firefox, webkit]\n        default: chromium\n      other-course:\n        description: Also run the tests of the Playwright course repo\n        type: boolean\n        default: false"
+        },
+        {
+          "file": ".github/workflows/12-scheduled-and-on-demand.yml",
+          "lang": "yaml",
+          "code": "tests:\n  uses: ./.github/workflows/reusable-tests.yml\n  with:\n    # A scheduled run has no inputs, so fall back to a full regression.\n    suite: ${{ inputs.suite || 'regression' }}\n    browser: ${{ inputs.browser || 'chromium' }}"
+        }
+      ]
+    },
+    {
+      "id": "13",
+      "section": "CI/CD for QEs",
+      "title": "Docker for QEs",
+      "summary": "The app as an **image**, app + database + tests with **Docker Compose**, and the official Playwright image so tests run the same on a laptop and in CI.",
+      "code": [
+        {
+          "label": "docker-compose.yml",
+          "url": "https://github.com/YuneshSh/cicd-for-qe-class/blob/main/docker-compose.yml"
+        },
+        {
+          "label": "Dockerfile",
+          "url": "https://github.com/YuneshSh/cicd-for-qe-class/blob/main/Dockerfile"
+        }
+      ],
+      "video": null,
+      "qa": [
+        {
+          "q": "Why should testers know Docker?",
+          "a": [
+            "It gives everyone the same environment (laptop, CI, test servers), starts dependencies like databases in seconds, and is how most apps are deployed. \"Works on my machine\" problems mostly disappear."
+          ],
+          "id": "13-1"
+        },
+        {
+          "q": "What is the difference between an image and a container?",
+          "a": [
+            "An image is a read-only package of the app and its environment, built from a Dockerfile.",
+            "A container is a running instance of an image.",
+            "One image, many containers."
+          ],
+          "id": "13-2"
+        },
+        {
+          "q": "What is Docker Compose?",
+          "a": [
+            "A YAML file that defines several containers (app, database, tests), their settings and how they connect.",
+            "`docker compose up` starts them together; services reach each other by name."
+          ],
+          "id": "13-3"
+        },
+        {
+          "q": "Why run Playwright in the official Docker image?",
+          "a": [
+            "Browsers and all OS dependencies are preinstalled and pinned to a Playwright version, so there is no install step and results are identical locally and in CI.",
+            "Match the image tag to your `@playwright/test` version."
+          ],
+          "id": "13-4"
+        },
+        {
+          "q": "How do you wait for a container to be ready?",
+          "a": [
+            "A `HEALTHCHECK` in the Dockerfile or compose file, then `docker compose up --wait` or `depends_on` with `condition: service_healthy`, or poll a health URL in a loop."
+          ],
+          "id": "13-5"
+        }
+      ],
+      "snippets": [
+        {
+          "file": "docker-compose.yml",
+          "lang": "yaml",
+          "code": "tests:\n  # Same Playwright version as package.json, browsers already inside: no install step.\n  image: mcr.microsoft.com/playwright:v1.65.2-noble\n  working_dir: /work\n  volumes:\n    - .:/work\n    - /work/node_modules # the container gets its own node_modules\n  environment:\n    CI: 'true'\n    BASE_URL: http://app:3000 # containers find each other by service name\n    DATABASE_URL: postgres://qa:qa@db:5432/shop\n  depends_on:\n    app: { condition: service_healthy }\n    db: { condition: service_healthy }\n  command: bash -c \"npm ci && npx playwright test --project=api --project=chromium --project=db\""
+        },
+        {
+          "file": "Dockerfile",
+          "lang": "yaml",
+          "code": "FROM node:22-alpine\n\nWORKDIR /app\n# The app has no npm dependencies, so only its own files are copied.\nCOPY app ./app\nCOPY src ./src\nCOPY package.json ./\n\nENV PORT=3000 APP_ENV=docker\nEXPOSE 3000\nHEALTHCHECK --interval=5s --timeout=3s --retries=10 CMD wget -qO- http://localhost:3000/health || exit 1\nUSER node\nCMD [\"node\", \"app/server.js\"]"
+        }
+      ]
+    },
+    {
+      "id": "14",
+      "section": "CI/CD for QEs",
+      "title": "Deploy then test: CD for testers",
+      "summary": "Build once, deploy to staging, test the **deployed** app (version, smoke, performance), wait for an approval, deploy to production, smoke-test it and **roll back** automatically.",
+      "code": [
+        {
+          "label": "14-deploy-then-test.yml",
+          "url": "https://github.com/YuneshSh/cicd-for-qe-class/blob/main/.github/workflows/14-deploy-then-test.yml"
+        }
+      ],
+      "video": null,
+      "qa": [
+        {
+          "q": "What do you test after a deployment?",
+          "a": [
+            "That the deployed app is up (health), that the right version is live, smoke tests of the critical journeys against the real URL, configuration and feature flags, and a quick performance check.",
+            "Then monitoring takes over."
+          ],
+          "id": "14-1"
+        },
+        {
+          "q": "What does \"build once, deploy many\" mean?",
+          "a": [
+            "Build one artifact (an image) and promote the same one through every environment.",
+            "What you tested in staging is byte-for-byte what goes to production."
+          ],
+          "id": "14-2"
+        },
+        {
+          "q": "What is a preview environment?",
+          "a": [
+            "A temporary deployment for each pull request, with its own URL.",
+            "The full test suite (and humans) test the change before merge; it is deleted when the PR closes."
+          ],
+          "id": "14-3"
+        },
+        {
+          "q": "How do you add a manual approval before production?",
+          "a": [
+            "Put the deploy job in `environment: production` and add required reviewers to that environment.",
+            "The run pauses until a reviewer approves."
+          ],
+          "id": "14-4"
+        },
+        {
+          "q": "What is a smoke test, and why after a deploy?",
+          "a": [
+            "A small, fast set of tests for the most critical functions (the app loads, login works, checkout works).",
+            "After a deploy it confirms the release is basically healthy in that environment within minutes."
+          ],
+          "id": "14-5"
+        },
+        {
+          "q": "What should happen if the post-deploy smoke fails in production?",
+          "a": [
+            "Roll back automatically to the last good version (or switch traffic back), verify the rollback, alert the team, and keep the pipeline red until someone finds the cause."
+          ],
+          "id": "14-6"
+        }
+      ],
+      "snippets": [
+        {
+          "file": ".github/workflows/14-deploy-then-test.yml",
+          "lang": "yaml",
+          "code": "- name: Post-deploy smoke test\n  id: smoke\n  run: npx playwright test --project=api --project=chromium --grep @smoke\n\n- name: Roll back to the last good version\n  if: failure() && steps.smoke.conclusion == 'failure'\n  run: |\n    echo \"::warning title=Rollback::Smoke failed in production, rolling back.\"\n    docker rm -f app\n    # A real rollback redeploys the previous image tag. Here: the same image without the bug.\n    docker run -d --name app -p 8080:3000 -e APP_ENV=production -e APP_VERSION=rollback \"$IMAGE\""
+        }
+      ]
+    },
+    {
+      "id": "15",
+      "section": "CI/CD for QEs",
+      "title": "Release strategies",
+      "summary": "Concept lesson. Rolling, **blue/green**, **canary**, **feature flags** and dark launches, rollback vs roll forward, and testing in production with synthetic monitoring.",
+      "code": [
+        {
+          "label": "feature-flag.spec.ts",
+          "url": "https://github.com/YuneshSh/cicd-for-qe-class/blob/main/tests/ui/feature-flag.spec.ts"
+        },
+        {
+          "label": "Lesson notes",
+          "url": "https://github.com/YuneshSh/cicd-for-qe-class/blob/main/lessons/15-release-strategies/README.md"
+        }
+      ],
+      "video": null,
+      "qa": [
+        {
+          "q": "What is blue/green deployment?",
+          "a": [
+            "Two identical production environments.",
+            "The new version is deployed to the idle one and tested there; then traffic is switched.",
+            "Rollback is switching traffic back."
+          ],
+          "id": "15-1"
+        },
+        {
+          "q": "What is a canary release?",
+          "a": [
+            "The new version gets a small share of real traffic first (1%, then 10%, then 50%) while error rates and latency are compared with the old version.",
+            "If metrics stay healthy it grows to 100%; if not, it is rolled back."
+          ],
+          "id": "15-2"
+        },
+        {
+          "q": "What is a feature flag, and how do you test it?",
+          "a": [
+            "A switch that turns a feature on or off at runtime without deploying.",
+            "Test both states, test the transition, make sure the default is safe, and remove old flags so the combinations do not explode."
+          ],
+          "id": "15-3"
+        },
+        {
+          "q": "What is the difference between deploying and releasing?",
+          "a": [
+            "Deploying puts new code into an environment.",
+            "Releasing makes a feature available to users.",
+            "With feature flags and dark launches, code can be deployed weeks before it is released."
+          ],
+          "id": "15-4"
+        },
+        {
+          "q": "What is a rolling deployment?",
+          "a": [
+            "Instances are replaced a few at a time, so there is no downtime, but old and new versions serve traffic together for a while.",
+            "APIs and database changes must stay backward compatible."
+          ],
+          "id": "15-5"
+        },
+        {
+          "q": "What is synthetic monitoring?",
+          "a": [
+            "Automated scripts (often smoke tests) that run on a schedule against production and alert when a critical journey breaks or slows down, before users report it."
+          ],
+          "id": "15-6"
+        }
+      ],
+      "snippets": [
+        {
+          "file": "tests/ui/feature-flag.spec.ts",
+          "lang": "ts",
+          "code": "test('checkout button matches the NEW_CHECKOUT flag @flag', async ({ page, request }) => {\n  const { features } = await (await request.get('/api/version')).json();\n  await page.goto('/');\n  await expect(page.locator('#checkout')).toHaveText(features.newCheckout ? 'Pay now' : 'Place order');\n});"
+        }
+      ]
+    },
+    {
+      "id": "16",
+      "section": "CI/CD for QEs",
+      "title": "The same pipeline in Jenkins, GitLab CI and Azure DevOps",
+      "summary": "Concept lesson. The course pipeline written for **Jenkins**, **GitLab CI** and **Azure DevOps**, and a name map so you can read any CI tool in an interview.",
+      "code": [
+        {
+          "label": "Jenkinsfile",
+          "url": "https://github.com/YuneshSh/cicd-for-qe-class/blob/main/other-ci/Jenkinsfile"
+        },
+        {
+          "label": "gitlab-ci.yml",
+          "url": "https://github.com/YuneshSh/cicd-for-qe-class/blob/main/other-ci/gitlab-ci.yml"
+        },
+        {
+          "label": "azure-pipelines.yml",
+          "url": "https://github.com/YuneshSh/cicd-for-qe-class/blob/main/other-ci/azure-pipelines.yml"
+        }
+      ],
+      "video": null,
+      "qa": [
+        {
+          "q": "How does a Jenkins pipeline compare to GitHub Actions?",
+          "a": [
+            "A `Jenkinsfile` with `pipeline > stages > stage > steps` is like a workflow with jobs and steps.",
+            "Jenkins agents are runners, plugins are actions, `parallel` runs stages at once, `input` asks for approval, and `post { always { junit } }` publishes results."
+          ],
+          "id": "16-1"
+        },
+        {
+          "q": "How does GitLab CI organise jobs?",
+          "a": [
+            "`.gitlab-ci.yml` defines `stages:` that run in order; all jobs in a stage run in parallel.",
+            "`rules:` decide when a job runs, `when: manual` waits for a click, and `artifacts:reports:junit` shows test results in the merge request."
+          ],
+          "id": "16-2"
+        },
+        {
+          "q": "What is a self-hosted runner or agent, and when would you use one?",
+          "a": [
+            "A machine you manage that runs CI jobs.",
+            "Use it for access to internal networks, special hardware (devices, GPUs), large caches, or cost control.",
+            "You own its security and cleanliness."
+          ],
+          "id": "16-3"
+        },
+        {
+          "q": "What concepts transfer between all CI tools?",
+          "a": [
+            "Triggers, stages and jobs, parallelism, runners/agents, caching, artifacts, JUnit reports, secrets, environments and approvals, and the test strategy itself."
+          ],
+          "id": "16-4"
+        },
+        {
+          "q": "What is pipeline as code?",
+          "a": [
+            "The pipeline is defined in a file in the repository (YAML or a Jenkinsfile), versioned and reviewed like any code, instead of being configured by clicking in a UI."
+          ],
+          "id": "16-5"
+        }
+      ],
+      "snippets": [
+        {
+          "file": "other-ci/Jenkinsfile",
+          "lang": "ts",
+          "code": "stages {\n  stage('Install')    { steps { sh 'npm ci' } }\n  stage('Static')     { steps { sh 'npm run typecheck' } }\n  stage('Unit')       { steps { sh 'npm run test:coverage' } }\n  stage('API and UI') {\n    parallel {                                        // like two jobs without `needs`\n      stage('API') { steps { sh 'npx playwright test --project=api' } }\n      stage('UI')  { steps { sh 'npx playwright test --project=chromium' } }\n    }\n  }"
+        },
+        {
+          "file": "other-ci/gitlab-ci.yml",
+          "lang": "yaml",
+          "code": "ui:\n  stage: test\n  parallel: 2                                    # like sharding\n  script: npx playwright test --project=api --project=chromium --shard=$CI_NODE_INDEX/$CI_NODE_TOTAL\n  artifacts:\n    when: always\n    paths: [playwright-report/]\n    reports: { junit: reports/junit.xml }       # failed tests show in the merge request"
+        }
+      ]
+    },
+    {
+      "id": "17",
+      "section": "CI/CD for QEs",
+      "title": "Agentic CI: AI triage of failed runs",
+      "summary": "After a red run, rule-based triage plus a **Claude Code** agent that reads the logs, report and code with read-only tools, and posts the likely root cause on the PR.",
+      "code": [
+        {
+          "label": "17-ai-triage.yml",
+          "url": "https://github.com/YuneshSh/cicd-for-qe-class/blob/main/.github/workflows/17-ai-triage.yml"
+        }
+      ],
+      "video": null,
+      "qa": [
+        {
+          "q": "What is agentic CI/CD?",
+          "a": [
+            "Pipelines where AI agents do tasks that used to need a person: triaging failures, suggesting or making fixes, reviewing PRs, generating tests.",
+            "The agent works with tools (read files, run commands) inside guardrails, and people make the final decisions."
+          ],
+          "id": "17-1"
+        },
+        {
+          "q": "How would you use AI to triage failed test runs?",
+          "a": [
+            "Trigger an agent after a failed run, give it the failed logs, the test report and the code with read-only tools, ask it to classify each failure (real bug, broken test, flaky, infrastructure) with evidence and a suggested fix, and post the result on the PR for a person to confirm."
+          ],
+          "id": "17-2"
+        },
+        {
+          "q": "Why keep a rule-based triage next to the AI?",
+          "a": [
+            "It is free, instant and deterministic, works without an API key, and gives the agent a structured starting point.",
+            "The AI adds reasoning across logs and code that rules cannot."
+          ],
+          "id": "17-3"
+        },
+        {
+          "q": "What are the risks of AI in a pipeline?",
+          "a": [
+            "Wrong but confident answers, prompt injection through logs or PR text, leaked secrets if the agent has too much access, cost, and people trusting it blindly.",
+            "Mitigate with least privilege, allowed tools, turn limits, and human review."
+          ],
+          "id": "17-4"
+        },
+        {
+          "q": "How do you keep an AI triage agent from changing things?",
+          "a": [
+            "Give it only read tools (and one file to write its answer), let the workflow itself post the comment, and set minimal workflow `permissions`.",
+            "The agent never needs write access to the repo for triage."
+          ],
+          "id": "17-5"
+        }
+      ],
+      "snippets": [
+        {
+          "file": ".github/workflows/17-ai-triage.yml",
+          "lang": "yaml",
+          "code": "- name: 2. AI triage with Claude Code\n  if: steps.key.outputs.present == 'true'\n  uses: anthropics/claude-code-action@v1\n  with:\n    anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}\n    github_token: ${{ github.token }}\n    prompt: |\n      You are a senior QA engineer triaging a failed CI run of this repository.\n      Failed run: ${{ github.event.workflow_run.html_url }} (run id ${{ github.event.workflow_run.id }})\n\n      Evidence you can use:\n      - triage.md: a rule-based summary of the failed tests\n      - failed-log.txt and `gh run view ${{ github.event.workflow_run.id }} --log-failed`\n      - failed-run/**/results.json: the Playwright JSON reports\n      - the tests in tests/ and the app in app/ and src/\n\n      For each failure decide: REAL BUG in the app, BROKEN TEST, FLAKY TEST, or INFRASTRUCTURE.\n      Explain the root cause in two or three sentences with file:line evidence,\n      and suggest the smallest fix. If several tests fail for one cause, group them.\n      Do NOT change any file except ai-triage.md. Write your whole answer as Markdown\n      to ai-triage.md, starting with a one-line verdict.\n    claude_args: |\n      --allowedTools \"Read,Glob,Grep,Write,Bash(gh run view:*)\"\n      --max-turns 20"
+        }
+      ]
+    },
+    {
+      "id": "18",
+      "section": "CI/CD for QEs",
+      "title": "Agentic CI: AI fixes a flaky test",
+      "summary": "Measure the pass rate, let an agent fix the **test** (not the app), prove it with 30 runs, and open a PR for a person to review. Measure, scope, prove, propose.",
+      "code": [
+        {
+          "label": "18-ai-flaky-fix.yml",
+          "url": "https://github.com/YuneshSh/cicd-for-qe-class/blob/main/.github/workflows/18-ai-flaky-fix.yml"
+        }
+      ],
+      "video": null,
+      "qa": [
+        {
+          "q": "Would you let an AI agent fix tests automatically?",
+          "a": [
+            "Yes, with a pipeline around it: measure the problem first, give a narrow task (one file, fix the test not the app), require the agent to verify its fix, verify it again in the pipeline (many repeated runs), and only open a PR.",
+            "A person reviews and merges."
+          ],
+          "id": "18-1"
+        },
+        {
+          "q": "How do you prove a flaky test is fixed?",
+          "a": [
+            "Run it many times with no retries (for example 30 to 100 times), ideally in CI, and compare the pass rate before and after.",
+            "One green run proves nothing for a flaky test."
+          ],
+          "id": "18-2"
+        },
+        {
+          "q": "Why should an AI-made change go through a PR instead of a direct push?",
+          "a": [
+            "Review, CI checks and an audit trail.",
+            "The agent may fix the symptom (a longer timeout) instead of the cause, or change things you did not expect.",
+            "Branch protection applies to bots too."
+          ],
+          "id": "18-3"
+        },
+        {
+          "q": "Why do commits pushed with `GITHUB_TOKEN` not trigger CI?",
+          "a": [
+            "GitHub blocks workflows from triggering other workflows with the default token to prevent infinite loops.",
+            "Use a GitHub App token, or re-run CI on the PR by hand."
+          ],
+          "id": "18-4"
+        },
+        {
+          "q": "How do you write a good prompt for a coding agent in CI?",
+          "a": [
+            "State the goal and evidence (which test, pass rate), the constraints (which files, what not to change, which practices), how to verify (exact command), and what to output.",
+            "Treat it like a ticket for a new teammate."
+          ],
+          "id": "18-5"
+        }
+      ],
+      "snippets": [
+        {
+          "file": ".github/workflows/18-ai-flaky-fix.yml",
+          "lang": "yaml",
+          "code": "prompt: |\n  The Playwright test ${{ inputs.test-file }} is flaky: it passed ${{ steps.before.outputs.rate }}% of 20 runs with the same code.\n  1. Read the test and the app code it exercises (app/public/app.js, app/server.js) and find the root cause.\n  2. Fix the TEST, not the app. Use Playwright best practices: web-first assertions\n     (await expect(locator).toHaveText(...)), no waitForTimeout, no one-time reads of text.\n  3. Remove the @flaky tag from the test title once it is fixed, and update the comment at the top of the file.\n  4. Verify: INCLUDE_FLAKY=1 npx playwright test ${{ inputs.test-file }} --project=chromium --repeat-each=10 --retries=0\n     It must pass 10 out of 10. If not, try again.\n  Only edit ${{ inputs.test-file }}. Finish with a short explanation of the root cause and the fix in fix-notes.md."
+        },
+        {
+          "file": ".github/workflows/18-ai-flaky-fix.yml",
+          "lang": "yaml",
+          "code": "- name: 3. Prove the fix (30 runs, no retries)\n  if: steps.key.outputs.present == 'true'"
+        }
+      ]
+    },
+    {
+      "id": "19",
+      "section": "CI/CD for QEs",
+      "title": "Agentic CI: AI PR review and guardrails",
+      "summary": "An AI reviewer with a tester's eye on every PR: missing tests, hard waits, edge cases, risky pipeline changes. And the **guardrails**: least privilege, allowed tools, untrusted input, human approval.",
+      "code": [
+        {
+          "label": "19-ai-pr-review.yml",
+          "url": "https://github.com/YuneshSh/cicd-for-qe-class/blob/main/.github/workflows/19-ai-pr-review.yml"
+        }
+      ],
+      "video": null,
+      "qa": [
+        {
+          "q": "What should an AI reviewer check on a pull request from a QE point of view?",
+          "a": [
+            "Changed behaviour without tests, test smells (hard waits, fragile locators, order dependence), missing edge cases, and pipeline risks: secrets in logs, missing timeouts, overly wide permissions, failures hidden by `continue-on-error`."
+          ],
+          "id": "19-1"
+        },
+        {
+          "q": "What guardrails do you put around AI in CI/CD?",
+          "a": [
+            "Least-privilege permissions, an explicit allowed-tools list, turn and time limits, no secrets for untrusted (fork) code, treating PR and log content as untrusted input, cost limits, and human approval for anything that merges or deploys."
+          ],
+          "id": "19-2"
+        },
+        {
+          "q": "What is prompt injection, and why does it matter in a pipeline?",
+          "a": [
+            "Text crafted to make the AI follow new instructions, hidden in a PR description, code comment or log.",
+            "In a pipeline the agent may have tokens and tools, so injected instructions could leak secrets or change code.",
+            "Limit what the agent can do, not just what it is told."
+          ],
+          "id": "19-3"
+        },
+        {
+          "q": "Can AI review replace human review?",
+          "a": [
+            "No.",
+            "It is a fast, consistent second pair of eyes that catches common issues.",
+            "Accountability, product context and the merge decision stay with people; branch rules should still require a human approval."
+          ],
+          "id": "19-4"
+        },
+        {
+          "q": "How do you control the cost of AI in pipelines?",
+          "a": [
+            "Run it only where it adds value (failed runs, non-draft PRs, relevant paths), limit turns, use smaller models for simple tasks, cache context, and measure usage per workflow."
+          ],
+          "id": "19-5"
+        }
+      ],
+      "snippets": [
+        {
+          "file": ".github/workflows/19-ai-pr-review.yml",
+          "lang": "yaml",
+          "code": "permissions:\n  contents: read\n  pull-requests: write"
+        },
+        {
+          "file": ".github/workflows/19-ai-pr-review.yml",
+          "lang": "yaml",
+          "code": "claude_args: |\n  --allowedTools \"mcp__github_inline_comment__create_inline_comment,Bash(gh pr comment:*),Bash(gh pr diff:*),Bash(gh pr view:*)\"\n  --max-turns 15"
+        }
+      ]
+    },
+    {
+      "id": "b1",
+      "section": "Build it: a CI/CD pipeline from scratch",
+      "kind": "build",
+      "step": 1,
+      "title": "Plan the pipeline",
+      "summary": "Before any YAML, decide **what runs when**: which stages, in which order, on which triggers, and what blocks a merge. A plan on one page saves a pipeline nobody trusts.",
+      "steps": [
+        "List the checks you have: type-check, unit, API, UI, data, performance. Order them by how long they take.",
+        "Decide the triggers: `pull_request` for the fast gate, `push` to main for the full suite, `schedule` for nightly, `workflow_dispatch` for manual runs.",
+        "Pick the gate: which result blocks a merge, and which only reports.",
+        "Set a time budget: the PR pipeline should finish in about 10 minutes."
+      ],
+      "code": [
+        {
+          "label": "ci.yml",
+          "url": "https://github.com/YuneshSh/cicd-for-qe-class/blob/main/.github/workflows/ci.yml"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": ".github/workflows/ci.yml",
+          "lang": "yaml",
+          "code": "on:\n  push:\n    branches: [main]\n  pull_request:\n  workflow_dispatch:\n    inputs:\n      bug:\n        description: Plant a bug to see the pipeline go red\n        type: choice\n        options: [none, checkout-total, login, slow]\n        default: none"
+        }
+      ],
+      "qa": [
+        {
+          "id": "b1-1",
+          "q": "How do you design a CI pipeline for an existing test suite?",
+          "a": [
+            "Start from the feedback people need: what must pass before merge, and how fast.",
+            "Group the tests into stages by cost, run cheap ones first, keep the PR gate short and reliable, and move long suites to main or nightly runs."
+          ]
+        },
+        {
+          "id": "b1-2",
+          "q": "Which tests block a merge?",
+          "a": [
+            "Fast, reliable tests that cover critical behaviour: static checks, unit, API and a smoke set of UI tests.",
+            "Slow or less stable suites report on main or nightly, and only become blocking once they are fast and reliable."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b2",
+      "section": "Build it: a CI/CD pipeline from scratch",
+      "kind": "build",
+      "step": 2,
+      "title": "Make the project CI-ready",
+      "summary": "A pipeline runs commands, so the project needs **commands that work on a clean machine**: a lock file, npm scripts, and a test config that changes behaviour when `CI=true`.",
+      "steps": [
+        "Commit `package-lock.json` so `npm ci` installs the exact same versions everywhere.",
+        "Add npm scripts for every stage: `typecheck`, `test:unit`, `test:api`, `test:ui`.",
+        "In `playwright.config.ts`, read `CI`: retries, `forbidOnly`, fewer workers, CI reporters (github, junit, json, html).",
+        "Let the config start the app itself with `webServer`, or test a running one when `BASE_URL` is set."
+      ],
+      "code": [
+        {
+          "label": "playwright.config.ts",
+          "url": "https://github.com/YuneshSh/cicd-for-qe-class/blob/main/playwright.config.ts"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "playwright.config.ts",
+          "lang": "ts",
+          "code": "const CI = !!process.env.CI;\nconst PORT = Number(process.env.PORT || 3000);\nconst BASE_URL = process.env.BASE_URL || `http://localhost:${PORT}`;\n\nexport default defineConfig({\n  testDir: './tests',\n  // Quarantine (lesson 09): tests tagged @flaky only run when you ask for them with --grep @flaky.\n  grepInvert: process.env.INCLUDE_FLAKY || process.argv.some((a) => a.includes('@flaky')) ? undefined : /@flaky/,\n  fullyParallel: true,\n  forbidOnly: CI,\n  retries: Number(process.env.RETRIES ?? (CI ? 1 : 0)),"
+        }
+      ],
+      "qa": [
+        {
+          "id": "b2-1",
+          "q": "What makes a test suite easy to run in CI?",
+          "a": [
+            "One command per suite, no manual setup, pinned dependencies, the app started by the test config or the pipeline, settings from environment variables, and machine-readable reports.",
+            "If a new teammate can run it with two commands, CI can too."
+          ]
+        },
+        {
+          "id": "b2-2",
+          "q": "Why should test config change when CI=true?",
+          "a": [
+            "CI needs different trade-offs than a laptop: retries for infrastructure noise, forbidOnly so a forgotten test.only cannot pass silently, fewer workers on small runners, and reporters that annotate the run and write files."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b3",
+      "section": "Build it: a CI/CD pipeline from scratch",
+      "kind": "build",
+      "step": 3,
+      "title": "The first workflow",
+      "summary": "One job, six steps: check out, set up Node, `npm ci`, install browsers, run the tests, upload the report. Push it and watch the first green tick.",
+      "steps": [
+        "Create `.github/workflows/tests.yml` with `on: [push, pull_request]`.",
+        "Add the steps in order, with `timeout-minutes` on the job.",
+        "Upload `playwright-report/` with `if: ${{ !cancelled() }}` so it survives failures.",
+        "Break a test on a branch, open a PR, and check that the PR shows a red cross."
+      ],
+      "code": [
+        {
+          "label": "02-first-test-pipeline.yml",
+          "url": "https://github.com/YuneshSh/cicd-for-qe-class/blob/main/.github/workflows/02-first-test-pipeline.yml"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": ".github/workflows/02-first-test-pipeline.yml",
+          "lang": "yaml",
+          "code": "steps:\n  # 1. Get the code onto the runner.\n  - uses: actions/checkout@v7\n\n  # 2. Install Node.js (and cache npm downloads).\n  - uses: actions/setup-node@v7\n    with:\n      node-version: 22\n      cache: npm\n\n  # 3. Install the exact versions from package-lock.json. `npm ci`, never `npm install`, in CI.\n  - run: npm ci\n\n  # 4. Browsers + the Linux libraries they need.\n  - run: npx playwright install --with-deps chromium\n\n  # 5. Run the tests. playwright.config.ts starts the app itself (webServer).\n  #    A failing test = exit code 1 = a red step = a red job = a red ❌ on the commit.\n  - run: npx playwright test --project=api --project=chromium\n    env:\n      CI: true"
+        }
+      ],
+      "qa": [
+        {
+          "id": "b3-1",
+          "q": "Why upload the test report even when tests fail?",
+          "a": [
+            "Because that is when you need it: the report, traces and screenshots explain the failure.",
+            "Steps are skipped after a failure by default, so the upload step needs if: !cancelled() or if: always()."
+          ]
+        },
+        {
+          "id": "b3-2",
+          "q": "How does a failing test turn a PR red?",
+          "a": [
+            "The test command exits with a non-zero code, the step fails, the job fails, and GitHub reports a failed status check on the commit, which the PR shows.",
+            "With branch rules, that check blocks the merge."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b4",
+      "section": "Build it: a CI/CD pipeline from scratch",
+      "kind": "build",
+      "step": 4,
+      "title": "Split it into stages",
+      "summary": "Turn one long job into **stages** with `needs`: static, unit, API, then UI and performance in parallel. A broken pricing function now fails in seconds instead of after the UI tests.",
+      "steps": [
+        "One job per stage, each with its own `timeout-minutes`.",
+        "Chain them with `needs:`: unit needs static, API needs unit, UI and performance both need API.",
+        "Add `concurrency` with `cancel-in-progress` so a new push cancels the old run.",
+        "Run it with a planted bug and check that the expensive stages are skipped."
+      ],
+      "code": [
+        {
+          "label": "ci.yml",
+          "url": "https://github.com/YuneshSh/cicd-for-qe-class/blob/main/.github/workflows/ci.yml"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": ".github/workflows/ci.yml",
+          "lang": "yaml",
+          "code": "static:\n  name: 1. Static checks (type-check)\n  runs-on: ubuntu-latest\n  timeout-minutes: 5\n  steps:\n    - uses: actions/checkout@v7\n    - uses: ./.github/actions/setup-tests\n      with: { browsers: none }\n    - run: npm run typecheck\n\nunit:\n  name: 2. Unit tests + coverage gate\n  needs: static\n  runs-on: ubuntu-latest\n  timeout-minutes: 5\n  steps:\n    - uses: actions/checkout@v7\n    - uses: ./.github/actions/setup-tests\n      with: { browsers: none }\n    # --test-coverage-lines=90 fails the job if line coverage drops under 90%.\n    - run: npm run test:coverage"
+        }
+      ],
+      "qa": [
+        {
+          "id": "b4-1",
+          "q": "What is the trade-off of splitting a pipeline into many jobs?",
+          "a": [
+            "Faster feedback and parallelism, but every job starts a fresh machine and repeats checkout and install.",
+            "Cache installs and group cheap checks so the overhead does not eat the gain."
+          ]
+        },
+        {
+          "id": "b4-2",
+          "q": "What happens to jobs that need a failed job?",
+          "a": [
+            "They are skipped, unless their if: condition says otherwise (for example always() or failure()).",
+            "That is what makes needs a fail-fast tool, and why a gate job must treat skipped as not passed."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b5",
+      "section": "Build it: a CI/CD pipeline from scratch",
+      "kind": "build",
+      "step": 5,
+      "title": "Reuse the setup",
+      "summary": "Every job repeats Node, `npm ci` and browsers. Put those steps in a **composite action** with a browser input and a **browser cache**, and every job shrinks to two lines of setup.",
+      "steps": [
+        "Create `.github/actions/setup-tests/action.yml` with `runs: using: composite`.",
+        "Inputs: `browsers` (or `none`) and `node-version`.",
+        "Cache `~/.cache/ms-playwright` keyed on the Playwright version; on a cache hit install only the OS libraries.",
+        "Use it with `uses: ./.github/actions/setup-tests` after the checkout step."
+      ],
+      "code": [
+        {
+          "label": "action.yml",
+          "url": "https://github.com/YuneshSh/cicd-for-qe-class/blob/main/.github/actions/setup-tests/action.yml"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": ".github/actions/setup-tests/action.yml",
+          "lang": "yaml",
+          "code": "- name: Cache Playwright browsers\n  id: cache\n  if: inputs.browsers != 'none' && runner.os == 'Linux'\n  uses: actions/cache@v6\n  with:\n    path: ~/.cache/ms-playwright\n    key: pw-${{ runner.os }}-${{ steps.pw.outputs.version }}-${{ inputs.browsers }}"
+        }
+      ],
+      "qa": [
+        {
+          "id": "b5-1",
+          "q": "When do you use a composite action instead of a reusable workflow?",
+          "a": [
+            "A composite action bundles steps that run inside a job (setup, install, reporting).",
+            "A reusable workflow is whole jobs called from other workflows.",
+            "Setup that every job repeats belongs in a composite action."
+          ]
+        },
+        {
+          "id": "b5-2",
+          "q": "Why key the browser cache on the Playwright version?",
+          "a": [
+            "Each Playwright version needs specific browser builds.",
+            "With the version in the key, an upgrade misses the old cache and downloads the right browsers, instead of restoring ones that no longer match."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b6",
+      "section": "Build it: a CI/CD pipeline from scratch",
+      "kind": "build",
+      "step": 6,
+      "title": "Reports and triage",
+      "summary": "Make failures easy to read: a **JSON report** from Playwright, a small **triage script** that groups failures by likely cause into the job summary, and artifacts with traces.",
+      "steps": [
+        "Add the `json` and `junit` reporters in CI.",
+        "Write `scripts/triage.mjs`: read the JSON, apply rules on the error text (server error, timeout, wrong value, flaky), write a Markdown table.",
+        "Append it to `$GITHUB_STEP_SUMMARY` in a step with `if: failure()`.",
+        "Upload `playwright-report/` and `reports/` as artifacts."
+      ],
+      "code": [
+        {
+          "label": "triage.mjs",
+          "url": "https://github.com/YuneshSh/cicd-for-qe-class/blob/main/scripts/triage.mjs"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "scripts/triage.mjs",
+          "lang": "ts",
+          "code": "const RULES = [\n  { cause: 'Server error (5xx)', hint: 'The app answered 500. Check the server log, a recent backend change, or a missing env variable.', test: /\\b5\\d\\d\\b.*(received|status)|Received: 5\\d\\d|Internal error/i },\n  { cause: 'App not reachable', hint: 'The app never started or crashed. Check the \"start app\" step and the port.', test: /ECONNREFUSED|net::ERR_CONNECTION|webServer/i },\n  { cause: 'Timeout', hint: 'Something did not appear in time. A slow environment, a wrong locator, or a real hang.', test: { test: (m) => /Timeout|timed out|exceeded/i.test(m) && !/Received (string|value|array)|Received: /.test(m) } },\n  { cause: 'Wrong value (assertion)', hint: 'The app returned a different value than expected. Most often a real bug: compare with the last green run.', test: /expect\\(|toEqual|toBe|toHaveText|Expected/i },\n];"
+        }
+      ],
+      "qa": [
+        {
+          "id": "b6-1",
+          "q": "How do you make CI failures faster to understand?",
+          "a": [
+            "Put the answer where people look: annotations on the failing lines, a summary table grouped by cause, links to the trace, and the first error in the log.",
+            "Nobody should have to scroll 3,000 log lines."
+          ]
+        },
+        {
+          "id": "b6-2",
+          "q": "What is a rule-based triage good and bad at?",
+          "a": [
+            "Good: instant, free, deterministic, consistent groupings like server errors vs timeouts.",
+            "Bad: it only knows the patterns you wrote, and cannot read code or reason about a new kind of failure.",
+            "That is where an AI agent helps."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b7",
+      "section": "Build it: a CI/CD pipeline from scratch",
+      "kind": "build",
+      "step": 7,
+      "title": "Quality gates and branch rules",
+      "summary": "Add the **gates**: a coverage floor, k6 thresholds, and one `all-green` job that checks every stage. Then make it a **required status check** so nobody can merge a red PR.",
+      "steps": [
+        "Add `--test-coverage-lines=90` to the unit stage.",
+        "Add a performance job: start the app, `grafana/setup-k6-action`, `k6 run perf/smoke.ts`.",
+        "Add `all-green` with `if: always()` that fails when any needed job failed, was cancelled or skipped.",
+        "Settings > Rules > Rulesets: require a PR and the `All checks passed` check on main."
+      ],
+      "code": [
+        {
+          "label": "ci.yml",
+          "url": "https://github.com/YuneshSh/cicd-for-qe-class/blob/main/.github/workflows/ci.yml"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": ".github/workflows/ci.yml",
+          "lang": "yaml",
+          "code": "all-green:\n  name: All checks passed\n  if: always() # run even when a job above failed, so the gate can report it\n  needs: [static, unit, api, ui, perf]\n  runs-on: ubuntu-latest\n  steps:\n    - name: Fail unless every stage passed\n      if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped')\n      run: |\n        echo \"::error title=Quality gate::At least one stage did not pass. Do not merge.\"\n        exit 1\n    - name: Every stage passed\n      run: echo \"Every stage passed. Safe to merge.\""
+        }
+      ],
+      "qa": [
+        {
+          "id": "b7-1",
+          "q": "Why must the gate job run with if: always()?",
+          "a": [
+            "Without it, the gate is skipped when a stage fails, and a skipped required check can count as passing in some setups.",
+            "With always(), the gate runs every time and fails explicitly."
+          ]
+        },
+        {
+          "id": "b7-2",
+          "q": "Which gates would you add beyond tests?",
+          "a": [
+            "Coverage floors, performance thresholds, static analysis and linting, dependency and security scans, accessibility checks and visual diffs, chosen by risk, and only if they are fast and reliable enough to block."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b8",
+      "section": "Build it: a CI/CD pipeline from scratch",
+      "kind": "build",
+      "step": 8,
+      "title": "Services, secrets and environments",
+      "summary": "Data tests need a database and some tests need credentials. Add a **Postgres service** with a health check, load seed data, and pass **secrets** through env, with tests that skip when a secret is missing.",
+      "steps": [
+        "Add `services: postgres` with `pg_isready` as the health check.",
+        "Load `db/schema.sql` and `db/seed.sql` with `psql -v ON_ERROR_STOP=1`.",
+        "Create the secret `ADMIN_TOKEN` and pass it with `env: ADMIN_TOKEN: ${{ secrets.ADMIN_TOKEN }}`.",
+        "Create `staging` and `production` environments for environment-specific settings."
+      ],
+      "code": [
+        {
+          "label": "07-database.yml",
+          "url": "https://github.com/YuneshSh/cicd-for-qe-class/blob/main/.github/workflows/07-database.yml"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": ".github/workflows/07-database.yml",
+          "lang": "yaml",
+          "code": "services:\n  postgres:\n    image: postgres:17-alpine\n    env:\n      POSTGRES_USER: qa\n      POSTGRES_PASSWORD: qa # a throwaway CI database: no real secret needed\n      POSTGRES_DB: shop\n    ports: ['5432:5432']\n    options: >-\n      --health-cmd \"pg_isready -U qa -d shop\"\n      --health-interval 2s\n      --health-timeout 3s\n      --health-retries 30"
+        }
+      ],
+      "qa": [
+        {
+          "id": "b8-1",
+          "q": "How do you give CI tests a database?",
+          "a": [
+            "Start one as a service or with Docker Compose for every run, wait for its health check, load a versioned schema and seed data, and point the tests at it through an environment variable.",
+            "Never share one long-lived test database between runs."
+          ]
+        },
+        {
+          "id": "b8-2",
+          "q": "How do tests get secrets in CI without leaking them?",
+          "a": [
+            "Secrets are stored encrypted in the CI settings and injected as environment variables at runtime.",
+            "They are masked in logs, never committed, scoped to the environments that need them, and rotated if they leak."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b9",
+      "section": "Build it: a CI/CD pipeline from scratch",
+      "kind": "build",
+      "step": 9,
+      "title": "Deploy, then test the deployment",
+      "summary": "Add CD: **build the image once**, deploy it to staging, check the version, run smoke and performance tests against the deployed URL, then production behind an approval, with an automatic rollback.",
+      "steps": [
+        "Build a Docker image in a `build` job and pass it on (a registry in real life, an artifact here).",
+        "Staging job: deploy, wait for `/health`, check `/api/version`, run `@smoke` tests with `BASE_URL`.",
+        "Production job with `environment: production` and required reviewers.",
+        "Post-deploy smoke; on failure, roll back to the last good version and keep the run red."
+      ],
+      "code": [
+        {
+          "label": "14-deploy-then-test.yml",
+          "url": "https://github.com/YuneshSh/cicd-for-qe-class/blob/main/.github/workflows/14-deploy-then-test.yml"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": ".github/workflows/14-deploy-then-test.yml",
+          "lang": "yaml",
+          "code": "- name: Deploy to staging\n  run: |\n    gunzip -c image.tar.gz | docker load\n    docker run -d --name app -p 8080:3000 \\\n      -e APP_ENV=staging -e APP_VERSION=${{ needs.build.outputs.version }} \\\n      -e NEW_CHECKOUT=${{ inputs.new-checkout && 'on' || 'off' }} \"$IMAGE\"\n    for i in $(seq 30); do curl -sf \"$BASE_URL/health\" && break; sleep 1; done\n- name: Is the right version live?\n  run: |\n    curl -s \"$BASE_URL/api/version\"\n    curl -s \"$BASE_URL/api/version\" | grep -q '\"version\":\"${{ needs.build.outputs.version }}\"'"
+        }
+      ],
+      "qa": [
+        {
+          "id": "b9-1",
+          "q": "Why check the version after a deploy?",
+          "a": [
+            "A deploy can succeed while the old version keeps serving traffic (a failed rollout, a cache, the wrong target).",
+            "Checking a version endpoint proves the tests are about to run against what you just shipped."
+          ]
+        },
+        {
+          "id": "b9-2",
+          "q": "What is in your post-deploy smoke suite?",
+          "a": [
+            "A handful of fast, read-mostly checks of the critical paths: the app loads, health is ok, login works, the key business flow works, with test accounts that are safe in production.",
+            "It must run in a couple of minutes."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b10",
+      "section": "Build it: a CI/CD pipeline from scratch",
+      "kind": "build",
+      "step": 10,
+      "title": "Add an AI agent, safely",
+      "summary": "Last step: an **agent** that triages failed runs. Trigger it with `workflow_run`, give it the evidence, **read-only tools** and a turn limit, and let the workflow (not the agent) post its answer.",
+      "steps": [
+        "Create the secret `ANTHROPIC_API_KEY`, and a step that skips the AI when it is missing.",
+        "Trigger on `workflow_run` of CI with `if: conclusion == 'failure'`.",
+        "Download the failed run's reports, run the rule-based triage, then `anthropics/claude-code-action@v1` with a clear prompt.",
+        "Allow only `Read`, `Grep`, `Glob`, one `Write` and `gh run view`; post the result with your own step."
+      ],
+      "code": [
+        {
+          "label": "17-ai-triage.yml",
+          "url": "https://github.com/YuneshSh/cicd-for-qe-class/blob/main/.github/workflows/17-ai-triage.yml"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": ".github/workflows/17-ai-triage.yml",
+          "lang": "yaml",
+          "code": "- name: 2. AI triage with Claude Code\n  if: steps.key.outputs.present == 'true'\n  uses: anthropics/claude-code-action@v1\n  with:\n    anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}\n    github_token: ${{ github.token }}\n    prompt: |\n      You are a senior QA engineer triaging a failed CI run of this repository.\n      Failed run: ${{ github.event.workflow_run.html_url }} (run id ${{ github.event.workflow_run.id }})\n\n      Evidence you can use:\n      - triage.md: a rule-based summary of the failed tests\n      - failed-log.txt and `gh run view ${{ github.event.workflow_run.id }} --log-failed`\n      - failed-run/**/results.json: the Playwright JSON reports\n      - the tests in tests/ and the app in app/ and src/\n\n      For each failure decide: REAL BUG in the app, BROKEN TEST, FLAKY TEST, or INFRASTRUCTURE.\n      Explain the root cause in two or three sentences with file:line evidence,\n      and suggest the smallest fix. If several tests fail for one cause, group them.\n      Do NOT change any file except ai-triage.md. Write your whole answer as Markdown\n      to ai-triage.md, starting with a one-line verdict.\n    claude_args: |\n      --allowedTools \"Read,Glob,Grep,Write,Bash(gh run view:*)\"\n      --max-turns 20"
+        }
+      ],
+      "qa": [
+        {
+          "id": "b10-1",
+          "q": "What would you check before adding an AI agent to a pipeline?",
+          "a": [
+            "What it can read and write (permissions, tools), which secrets it can reach, whether untrusted input (fork PRs, logs) can steer it, how much it costs per run, and who reviews its output before anything merges or deploys."
+          ]
+        },
+        {
+          "id": "b10-2",
+          "q": "Why let the workflow post the agent's result instead of the agent?",
+          "a": [
+            "The agent then needs no write access to GitHub at all.",
+            "Fewer permissions mean less damage from a wrong answer or a prompt injection, and the posting logic stays predictable."
+          ]
+        }
+      ]
+    }
+  ]
+}
