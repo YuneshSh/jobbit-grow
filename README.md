@@ -110,6 +110,14 @@ python3 scripts/build-java-topic.py ../java-for-qe-class/README.md
 python3 scripts/build-k6-topic.py ../k6-performance-class/README.md
 ```
 
+### CI/CD for QEs topic
+
+`topics/cicd.json` is generated from [cicd-for-qe-class](https://github.com/YuneshSh/cicd-for-qe-class): lessons 00-19 with the README Q&A (00, 15 and 16 are concept lessons), plus the "Build it: a CI/CD pipeline from scratch" section (b1-b10, text in `BUILD` in the script, code cut from the real repo files):
+
+```bash
+python3 scripts/build-cicd-topic.py ../cicd-for-qe-class/README.md
+```
+
 ## Study features
 
 - Light, sepia and dark themes plus calm reading palettes (soft sage, morning mist, muted lavender, dusk blue), all WCAG AA for text, and A−/A+ text size (remembered per browser)

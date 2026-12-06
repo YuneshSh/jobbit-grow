@@ -49,6 +49,16 @@
       "icon": "k6",
       "short": "Load and performance testing with k6 and TypeScript, Grafana dashboards, and a build-along test suite.",
       "logo": "k6"
+    },
+    {
+      "id": "cicd",
+      "title": "CI/CD for QEs",
+      "tagline": "What testers need from CI/CD: ready-made GitHub Actions pipelines from the first test run to stages, matrix, sharding, flaky tests, quality gates and deploy-then-test, up to agentic CI with AI agents, plus a build-along: create the whole pipeline yourself.",
+      "level": "Beginner to interview-ready",
+      "status": "live",
+      "icon": "CI",
+      "short": "CI/CD for testers with GitHub Actions, from the first pipeline to agentic CI, and a build-along pipeline.",
+      "logo": "githubactions"
     }
   ]
 }
