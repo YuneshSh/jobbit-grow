@@ -59,6 +59,16 @@
       "icon": "CI",
       "short": "CI/CD for testers with GitHub Actions, from the first pipeline to agentic CI, and a build-along pipeline.",
       "logo": "githubactions"
+    },
+    {
+      "id": "python",
+      "title": "Python for QEs",
+      "tagline": "Python for testers and quality engineers: the basics, pytest in depth (fixtures, parametrize, mocks, plugins), API testing with requests, Playwright for Python, database checks, reports and CI, up to testing AI features and AI test-writing agents, plus a build-along: create a pytest framework yourself.",
+      "level": "Beginner to interview-ready",
+      "status": "live",
+      "icon": "Py",
+      "short": "Python and pytest for testers: API, UI and AI testing, and a build-along pytest framework.",
+      "logo": "python"
     }
   ]
 }
