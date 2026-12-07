@@ -1,0 +1,2126 @@
+{
+  "id": "python",
+  "title": "Python for QEs",
+  "tagline": "Python for testers: the basics, pytest in depth, API and UI automation, and testing AI.",
+  "repo": "https://github.com/YuneshSh/python-for-qe-class",
+  "source": "https://github.com/YuneshSh/python-for-qe-class#interview-questions--answers",
+  "items": [
+    {
+      "id": "intro",
+      "section": "Python for QEs",
+      "title": "Why Python for QEs",
+      "summary": "Why testers use Python, what pytest adds, and how this track fits with the others. Clone the repo, make a virtual environment, `pip install -r requirements.txt` and run `pytest`: about 200 tests against a demo shop the tests start themselves, in a few seconds.",
+      "code": [
+        {
+          "label": "python-for-qe-class repo",
+          "url": "https://github.com/YuneshSh/python-for-qe-class"
+        }
+      ],
+      "video": null,
+      "qa": [
+        {
+          "q": "Why do QEs use Python?",
+          "a": [
+            "It is quick to write and read, it has pytest (the most popular test runner in any language), first-class libraries for APIs (requests), browsers (Playwright, Selenium), data (pandas) and AI, and it is the glue language for scripts, data generators and CI helpers."
+          ],
+          "id": "g-1"
+        },
+        {
+          "q": "Python or Java for test automation?",
+          "a": [
+            "Both are fine; the ideas (page objects, fixtures, API clients) are the same.",
+            "Python needs less code and is the default for AI and data work.",
+            "Java is common in large enterprise teams with existing Java apps.",
+            "Learn one well, then the other is mostly syntax."
+          ],
+          "id": "g-2"
+        },
+        {
+          "q": "What is the difference between a script and a test?",
+          "a": [
+            "A script does something and you read the output.",
+            "A test checks something: it has an expected result and fails on its own when the actual result differs, so it can run unattended in CI."
+          ],
+          "id": "g-3"
+        }
+      ]
+    },
+    {
+      "id": "00",
+      "section": "Python for QEs",
+      "title": "Setup and your first script",
+      "summary": "Python 3.12+, a virtual environment with venv or uv, `pip install -r requirements.txt`, and a first script: a health check for the demo shop that prints PASS or FAIL and sets the exit code.",
+      "code": [
+        {
+          "label": "test_00_setup.py",
+          "url": "https://github.com/YuneshSh/python-for-qe-class/blob/main/lessons/test_00_setup.py"
+        },
+        {
+          "label": "hello_qa.py",
+          "url": "https://github.com/YuneshSh/python-for-qe-class/blob/main/basics/hello_qa.py"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "lessons/test_00_setup.py",
+          "lang": "python",
+          "code": "def test_the_script_runs_from_the_command_line(shop):\n    # The same script, started the way you would start it in a terminal.\n    result = subprocess.run(\n        [sys.executable, \"basics/hello_qa.py\", shop.base_url], capture_output=True, text=True, timeout=30\n    )\n    assert result.returncode == 0\n    assert result.stdout.startswith(\"PASS\")"
+        },
+        {
+          "file": "basics/hello_qa.py",
+          "lang": "python",
+          "code": "def check_health(base_url: str) -> bool:\n    \"\"\"Return True if GET /health answers 200 with \"ok\" in the body.\"\"\"\n    try:\n        with urllib.request.urlopen(base_url + \"/health\", timeout=5) as response:\n            return response.status == 200 and b\"ok\" in response.read()\n    except OSError:\n        return False"
+        },
+        {
+          "file": "basics/hello_qa.py",
+          "lang": "python",
+          "code": "if __name__ == \"__main__\":  # only runs when you start this file, not when a test imports it\n    url = sys.argv[1] if len(sys.argv) > 1 else \"http://127.0.0.1:3400\"\n    ok = check_health(url)\n    print(\"PASS\" if ok else \"FAIL\", url)\n    sys.exit(0 if ok else 1)"
+        }
+      ],
+      "qa": [
+        {
+          "q": "What is a virtual environment and why use one?",
+          "a": [
+            "A folder with its own Python and packages, per project.",
+            "It stops projects from fighting over package versions and makes `requirements.txt` reproducible.",
+            "Create it with `python -m venv .venv` (or `uv venv`) and activate it before installing."
+          ],
+          "id": "00-1"
+        },
+        {
+          "q": "What is the difference between pip and uv?",
+          "a": [
+            "pip is Python's standard installer. uv is a much faster drop-in tool (written in Rust) that also creates venvs and manages Python versions.",
+            "`uv pip install -r requirements.txt` does what pip does, in a fraction of the time."
+          ],
+          "id": "00-2"
+        },
+        {
+          "q": "What does `if __name__ == \"__main__\":` do?",
+          "a": [
+            "The code under it runs only when the file is started directly (`python hello_qa.py`), not when another file imports it.",
+            "That lets a test import `check_health` without running the script."
+          ],
+          "id": "00-3"
+        },
+        {
+          "q": "How do you pin dependencies?",
+          "a": [
+            "List exact versions in `requirements.txt` (`pytest==9.2.0`) or use a lock file (uv, Poetry).",
+            "Pinned versions mean CI and every laptop test with the same code."
+          ],
+          "id": "00-4"
+        },
+        {
+          "q": "How do you set the exit code of a script, and why does it matter?",
+          "a": [
+            "`sys.exit(0)` for success, any other number for failure.",
+            "CI tools only look at the exit code to decide red or green."
+          ],
+          "id": "00-5"
+        }
+      ]
+    },
+    {
+      "id": "01",
+      "section": "Python for QEs",
+      "title": "Types, variables and operators",
+      "summary": "int, float, str, bool and None, why `0.1 + 0.2 != 0.3` matters for price checks, Decimal for money, converting text from a page, truthiness, and f-strings for readable messages.",
+      "code": [
+        {
+          "label": "test_01_types_operators.py",
+          "url": "https://github.com/YuneshSh/python-for-qe-class/blob/main/lessons/test_01_types_operators.py"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "lessons/test_01_types_operators.py",
+          "lang": "python",
+          "code": "def test_floats_are_not_exact():\n    # The classic: binary floats cannot store 0.1 exactly.\n    assert 0.1 + 0.2 != 0.3\n    assert 0.1 + 0.2 == pytest.approx(0.3)  # fine for measurements\n    assert Decimal(\"0.1\") + Decimal(\"0.2\") == Decimal(\"0.3\")  # exact: use Decimal for money"
+        },
+        {
+          "file": "lessons/test_01_types_operators.py",
+          "lang": "python",
+          "code": "def test_truthiness():\n    # Empty things are falsy: \"\", 0, [], {}, None. Handy, but be precise in assertions.\n    assert not \"\"\n    assert not []\n    assert not 0\n    assert bool(\"False\") is True  # any non-empty string is truthy!\n    count = 0\n    assert count == 0             # say what you mean: `assert not count` would also pass for None"
+        }
+      ],
+      "qa": [
+        {
+          "q": "Why should you not use float for money?",
+          "a": [
+            "Floats are binary, so 0.1 + 0.2 is 0.30000000000000004.",
+            "Use `Decimal(\"0.1\")` (created from a string) for prices and totals, or compare floats with `pytest.approx`."
+          ],
+          "id": "01-1"
+        },
+        {
+          "q": "What is the difference between `==` and `is`?",
+          "a": [
+            "`==` compares values, `is` checks that two names point to the same object.",
+            "Use `is` only for `None`, `True` and `False`."
+          ],
+          "id": "01-2"
+        },
+        {
+          "q": "What is truthiness?",
+          "a": [
+            "In an `if` or `bool()`, empty values (`\"\"`, `0`, `[]`, `{}`, `None`) count as False and everything else as True.",
+            "`bool(\"False\")` is True.",
+            "In assertions, compare to the exact value you expect."
+          ],
+          "id": "01-3"
+        },
+        {
+          "q": "What is the difference between `/` and `//`?",
+          "a": [
+            "`/` always returns a float (7 / 2 = 3.5).",
+            "`//` is floor division (7 // 2 = 3).",
+            "`%` is the remainder."
+          ],
+          "id": "01-4"
+        },
+        {
+          "q": "Is Python statically typed?",
+          "a": [
+            "No, it is dynamically typed: a variable can hold any type.",
+            "Type hints (`def f(x: int) -> str`) are optional and checked by tools like mypy or your IDE, not at run time."
+          ],
+          "id": "01-5"
+        }
+      ]
+    },
+    {
+      "id": "02",
+      "section": "Python for QEs",
+      "title": "Control flow and functions",
+      "summary": "if/elif/else, for and while loops, default and keyword-only arguments, the mutable default trap, `*args` and `**kwargs`, and a retry helper that takes a function as an argument.",
+      "code": [
+        {
+          "label": "test_02_control_flow_functions.py",
+          "url": "https://github.com/YuneshSh/python-for-qe-class/blob/main/lessons/test_02_control_flow_functions.py"
+        },
+        {
+          "label": "retry.py",
+          "url": "https://github.com/YuneshSh/python-for-qe-class/blob/main/framework/retry.py"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "lessons/test_02_control_flow_functions.py",
+          "lang": "python",
+          "code": "def test_mutable_default_argument_trap():\n    def add_tag(tag, tags=[]):  # BUG: the same list is shared by every call\n        tags.append(tag)\n        return tags\n\n    add_tag(\"smoke\")\n    assert add_tag(\"ui\") == [\"smoke\", \"ui\"]  # surprise! the first call leaked in\n\n    def add_tag_fixed(tag, tags=None):\n        tags = [] if tags is None else tags\n        tags.append(tag)\n        return tags\n\n    add_tag_fixed(\"smoke\")\n    assert add_tag_fixed(\"ui\") == [\"ui\"]"
+        },
+        {
+          "file": "framework/retry.py",
+          "lang": "python",
+          "code": "def retry(action: Callable[[], T], attempts: int = 3, delay: float = 0.1,\n          exceptions: tuple[type[BaseException], ...] = (Exception,)) -> T:\n    \"\"\"Call action() until it does not raise, at most `attempts` times. Re-raises the last error.\"\"\"\n    if attempts < 1:\n        raise ValueError(\"attempts must be 1 or more\")\n    for attempt in range(1, attempts + 1):\n        try:\n            return action()\n        except exceptions:\n            if attempt == attempts:\n                raise\n            time.sleep(delay)\n    raise AssertionError(\"unreachable\")"
+        }
+      ],
+      "qa": [
+        {
+          "q": "What is the mutable default argument trap?",
+          "a": [
+            "A default like `def f(tags=[])` is created once and shared by every call, so values leak between calls (and between tests).",
+            "Use `tags=None` and create the list inside."
+          ],
+          "id": "02-1"
+        },
+        {
+          "q": "What are `*args` and `",
+          "a": [
+            "kwargs`?** `*args` collects extra positional arguments into a tuple, `**kwargs` collects extra keyword arguments into a dict.",
+            "Wrappers and decorators use them to pass everything through."
+          ],
+          "id": "02-2"
+        },
+        {
+          "q": "What is a keyword-only argument?",
+          "a": [
+            "An argument after a bare `*` in the signature must be passed by name: `build_user(\"ana\", role=\"admin\")`.",
+            "It makes calls readable and safe against argument order mistakes."
+          ],
+          "id": "02-3"
+        },
+        {
+          "q": "What is a lambda?",
+          "a": [
+            "A tiny anonymous function in one expression: `lambda p: p[\"price\"]`.",
+            "Handy for `sort(key=...)` and for passing a condition to a wait helper."
+          ],
+          "id": "02-4"
+        },
+        {
+          "q": "What is a decorator?",
+          "a": [
+            "A function that wraps another function to add behaviour, applied with `@`.",
+            "`@retrying(attempts=3)` and `@pytest.mark.smoke` are decorators."
+          ],
+          "id": "02-5"
+        },
+        {
+          "q": "Why is retrying a test step dangerous?",
+          "a": [
+            "It can hide real bugs and flaky behaviour.",
+            "Retry only things that are known to be eventually consistent (a service starting, an email arriving), with a limit, and log every retry."
+          ],
+          "id": "02-6"
+        }
+      ]
+    },
+    {
+      "id": "03",
+      "section": "Python for QEs",
+      "title": "Collections and comprehensions",
+      "summary": "list, dict, set and tuple for test data: finding duplicate users with Counter, diffing two API responses, comprehensions, sorting with a key, unpacking and the copy trap.",
+      "code": [
+        {
+          "label": "test_03_collections.py",
+          "url": "https://github.com/YuneshSh/python-for-qe-class/blob/main/lessons/test_03_collections.py"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "lessons/test_03_collections.py",
+          "lang": "python",
+          "code": "def test_diff_two_api_responses():\n    before = {\"id\": 7, \"status\": \"placed\", \"total\": 36.48}\n    after = {\"id\": 7, \"status\": \"cancelled\", \"total\": 36.48, \"refund\": True}\n    assert diff(before, after) == {\"refund\": (None, True), \"status\": (\"placed\", \"cancelled\")}"
+        },
+        {
+          "file": "lessons/test_03_collections.py",
+          "lang": "python",
+          "code": "def diff(expected: dict, actual: dict) -> dict:\n    \"\"\"Which keys differ between two API responses? Uses set operations on the keys.\"\"\"\n    keys = expected.keys() | actual.keys()\n    return {k: (expected.get(k), actual.get(k)) for k in sorted(keys) if expected.get(k) != actual.get(k)}"
+        }
+      ],
+      "qa": [
+        {
+          "q": "List, tuple, set or dict: when do you use each?",
+          "a": [
+            "List: ordered, changeable items (test steps).",
+            "Tuple: fixed record that should not change (username, password).",
+            "Set: unique items, fast membership checks (unique ids).",
+            "Dict: key to value lookups (a JSON object)."
+          ],
+          "id": "03-1"
+        },
+        {
+          "q": "How do you find duplicates in a list?",
+          "a": [
+            "`collections.Counter(items)` counts each item; keep those with a count above 1.",
+            "`len(set(items)) != len(items)` tells you quickly whether there are any."
+          ],
+          "id": "03-2"
+        },
+        {
+          "q": "What is a list comprehension?",
+          "a": [
+            "A short way to build a list from another: `[p for p in prices if p > 20]`.",
+            "There are dict and set comprehensions too, and generator expressions (`sum(x for x in ...)`) that do not build a list."
+          ],
+          "id": "03-3"
+        },
+        {
+          "q": "What is the difference between `d[\"key\"]` and `d.get(\"key\")`?",
+          "a": [
+            "`d[\"key\"]` raises KeyError when the key is missing; `d.get(\"key\", default)` returns None or the default.",
+            "In tests, `d[\"key\"]` is often better: a missing field should fail loudly."
+          ],
+          "id": "03-4"
+        },
+        {
+          "q": "What is the difference between a shallow and a deep copy?",
+          "a": [
+            "Assignment copies nothing (two names, one object).",
+            "`copy.copy` copies the outer object but shares nested ones.",
+            "`copy.deepcopy` copies everything.",
+            "Deep copies matter when tests modify shared test data."
+          ],
+          "id": "03-5"
+        },
+        {
+          "q": "How do you compare two API responses?",
+          "a": [
+            "`assert actual == expected` on dicts shows a diff in pytest.",
+            "For a custom diff, use set operations on the keys (`a.keys() | b.keys()`) and compare values per key."
+          ],
+          "id": "03-6"
+        }
+      ]
+    },
+    {
+      "id": "04",
+      "section": "Python for QEs",
+      "title": "Strings, regex and files",
+      "summary": "Everyday string methods, regular expressions to pull an order number out of a message or errors out of a log, pathlib, and reading CSV and JSON test data.",
+      "code": [
+        {
+          "label": "test_04_strings_regex_files.py",
+          "url": "https://github.com/YuneshSh/python-for-qe-class/blob/main/lessons/test_04_strings_regex_files.py"
+        },
+        {
+          "label": "data.py",
+          "url": "https://github.com/YuneshSh/python-for-qe-class/blob/main/framework/data.py"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "lessons/test_04_strings_regex_files.py",
+          "lang": "python",
+          "code": "def test_regex_find_every_error_in_a_log_file():\n    log = (DATA_DIR / \"app.log\").read_text()\n    errors = re.findall(r\"ERROR (.+)\", log)\n    assert len(errors) == 2\n    order_ids = re.findall(r\"ORD-\\d{4}\", log)\n    assert order_ids == [\"ORD-1001\", \"ORD-1002\", \"ORD-1003\", \"ORD-1004\"]"
+        },
+        {
+          "file": "framework/data.py",
+          "lang": "python",
+          "code": "def load_csv(name: str) -> list[dict]:\n    with data_file(name).open(newline=\"\", encoding=\"utf-8\") as f:\n        return list(csv.DictReader(f))"
+        }
+      ],
+      "qa": [
+        {
+          "q": "Why use raw strings (`r\"...\"`) for regex?",
+          "a": [
+            "In a normal string, `\\d` or `\\b` may be treated as escape sequences.",
+            "A raw string passes backslashes to the regex engine unchanged."
+          ],
+          "id": "04-1"
+        },
+        {
+          "q": "What is the difference between `re.match`, `re.search` and `re.findall`?",
+          "a": [
+            "`match` only matches at the start of the string, `search` finds the first match anywhere, `findall` returns every match (or every captured group)."
+          ],
+          "id": "04-2"
+        },
+        {
+          "q": "Why use `with open(...)`?",
+          "a": [
+            "The `with` block closes the file even when an exception happens, so files are not left open or half written."
+          ],
+          "id": "04-3"
+        },
+        {
+          "q": "Why pathlib instead of string paths?",
+          "a": [
+            "`Path` objects join with `/`, work on Windows and Linux, and have handy methods: `read_text()`, `exists()`, `mkdir(parents=True)`, `suffix`, `name`."
+          ],
+          "id": "04-4"
+        },
+        {
+          "q": "How do you read a CSV file into dicts?",
+          "a": [
+            "`csv.DictReader(f)` gives one dict per row, keyed by the header line.",
+            "All values are strings, so convert numbers and booleans yourself."
+          ],
+          "id": "04-5"
+        },
+        {
+          "q": "How do you read and write JSON?",
+          "a": [
+            "`json.loads(text)` and `json.dumps(obj)` for strings, `json.load(f)` and `json.dump(obj, f)` for files.",
+            "JSON objects become dicts, arrays become lists."
+          ],
+          "id": "04-6"
+        }
+      ]
+    },
+    {
+      "id": "05",
+      "section": "Python for QEs",
+      "title": "Errors, modules and packages",
+      "summary": "try/except/else/finally, `pytest.raises`, custom exceptions with one base class, `raise ... from e`, modules and packages, and the `__main__` guard.",
+      "code": [
+        {
+          "label": "test_05_errors_modules.py",
+          "url": "https://github.com/YuneshSh/python-for-qe-class/blob/main/lessons/test_05_errors_modules.py"
+        },
+        {
+          "label": "errors.py",
+          "url": "https://github.com/YuneshSh/python-for-qe-class/blob/main/framework/errors.py"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "lessons/test_05_errors_modules.py",
+          "lang": "python",
+          "code": "def test_exception_chaining_keeps_the_cause():\n    with pytest.raises(TestDataError) as info:\n        parse_price(\"abc\")\n    assert isinstance(info.value.__cause__, ValueError)"
+        },
+        {
+          "file": "framework/errors.py",
+          "lang": "python",
+          "code": "class ApiError(FrameworkError):\n    \"\"\"An API call returned a status we did not expect.\"\"\"\n\n    def __init__(self, method: str, url: str, status: int, body: str):\n        self.method, self.url, self.status, self.body = method, url, status, body\n        super().__init__(f\"{method} {url} returned {status}: {body[:200]}\")"
+        }
+      ],
+      "qa": [
+        {
+          "q": "What do `else` and `finally` do in try/except?",
+          "a": [
+            "`else` runs only if no exception happened.",
+            "`finally` always runs, so it is where you close browsers, files and connections."
+          ],
+          "id": "05-1"
+        },
+        {
+          "q": "Why create custom exceptions?",
+          "a": [
+            "A name like `ApiError` or `TestDataError` in a failure tells you immediately what went wrong, and callers can catch your errors without catching unrelated ones.",
+            "Give them a common base class."
+          ],
+          "id": "05-2"
+        },
+        {
+          "q": "What does `raise X from e` do?",
+          "a": [
+            "It chains the new exception to the original one, so the traceback shows both: the friendly message and the real cause."
+          ],
+          "id": "05-3"
+        },
+        {
+          "q": "What is the difference between a module and a package?",
+          "a": [
+            "A module is one `.py` file.",
+            "A package is a folder of modules (traditionally with `__init__.py`).",
+            "`from framework.retry import retry` imports from the `retry` module of the `framework` package."
+          ],
+          "id": "05-4"
+        },
+        {
+          "q": "Why is catching every exception (`except Exception: pass`) a bad idea in tests?",
+          "a": [
+            "It hides failures: the test passes while something broke.",
+            "Catch only what you expect, and re-raise or fail with a clear message."
+          ],
+          "id": "05-5"
+        },
+        {
+          "q": "How does `pytest.raises` work?",
+          "a": [
+            "It is a context manager that passes only if the block raises that exception type.",
+            "`match=` checks the message with a regex, and `as info` gives you the exception to inspect."
+          ],
+          "id": "05-6"
+        }
+      ]
+    },
+    {
+      "id": "06",
+      "section": "Python for QEs",
+      "title": "Classes for test code",
+      "summary": "Just enough OOP to read and build a framework: classes and `self`, properties, dunder methods, dataclasses for test data, a frozen User, and inheritance. For OOP in depth, see Java for QEs.",
+      "code": [
+        {
+          "label": "test_06_classes.py",
+          "url": "https://github.com/YuneshSh/python-for-qe-class/blob/main/lessons/test_06_classes.py"
+        },
+        {
+          "label": "data.py",
+          "url": "https://github.com/YuneshSh/python-for-qe-class/blob/main/framework/data.py"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "lessons/test_06_classes.py",
+          "lang": "python",
+          "code": "def test_frozen_dataclass_user_from_the_framework():\n    assert STANDARD_USER.can_log_in\n    assert \"secret123\" not in repr(STANDARD_USER)       # password hidden with repr=False\n    with pytest.raises(FrozenInstanceError):\n        STANDARD_USER.username = \"hacker\""
+        },
+        {
+          "file": "framework/data.py",
+          "lang": "python",
+          "code": "@dataclass(frozen=True)\nclass User:\n    \"\"\"A test user (lesson 06). frozen=True: tests cannot change it by accident.\"\"\"\n    username: str\n    password: str = field(repr=False)  # never print passwords in reports\n    locked: bool = False\n\n    @property\n    def can_log_in(self) -> bool:\n        return not self.locked\n\n    @classmethod\n    def from_row(cls, row: dict) -> \"User\":\n        return cls(row[\"username\"], row[\"password\"], row.get(\"locked\", \"\").lower() == \"true\")\n\n\nSTANDARD_USER = User(\"standard_user\", \"secret123\")"
+        }
+      ],
+      "qa": [
+        {
+          "q": "What is `self`?",
+          "a": [
+            "The object the method is called on.",
+            "Python passes it automatically: `cart.add(\"Mug\")` calls `Cart.add(cart, \"Mug\")`."
+          ],
+          "id": "06-1"
+        },
+        {
+          "q": "What is a dataclass?",
+          "a": [
+            "A class decorator that writes `__init__`, `__repr__` and `__eq__` from the field list.",
+            "Perfect for test data like users and products.",
+            "`frozen=True` makes instances read-only."
+          ],
+          "id": "06-2"
+        },
+        {
+          "q": "What are dunder methods?",
+          "a": [
+            "\"Double underscore\" methods like `__init__`, `__repr__`, `__eq__`, `__len__` that Python calls for built-in behaviour.",
+            "A good `__repr__` makes pytest failure messages readable."
+          ],
+          "id": "06-3"
+        },
+        {
+          "q": "What is a property?",
+          "a": [
+            "A method you read like an attribute (`cart.count`), marked with `@property`.",
+            "It lets you compute a value or hide internal data behind a clean name."
+          ],
+          "id": "06-4"
+        },
+        {
+          "q": "What is the difference between a classmethod and a staticmethod?",
+          "a": [
+            "A classmethod gets the class (`cls`) and is often an alternative constructor (`User.from_row(row)`).",
+            "A staticmethod gets nothing; it is a plain function kept inside the class for organisation."
+          ],
+          "id": "06-5"
+        },
+        {
+          "q": "Does Python have private attributes?",
+          "a": [
+            "Not enforced.",
+            "A leading underscore (`_items`) means \"internal, don't touch\" by convention.",
+            "Double underscore triggers name mangling but is rarely needed."
+          ],
+          "id": "06-6"
+        }
+      ]
+    },
+    {
+      "id": "07",
+      "section": "Python for QEs",
+      "title": "pytest basics",
+      "summary": "How pytest finds tests, plain asserts with readable diffs, `pytest.raises` and `approx`, skip and strict xfail, and selecting tests with `-k`, `-x` and `--lf`. Unit tests for the shop's cart rules.",
+      "code": [
+        {
+          "label": "test_07_pytest_basics.py",
+          "url": "https://github.com/YuneshSh/python-for-qe-class/blob/main/lessons/test_07_pytest_basics.py"
+        },
+        {
+          "label": "shop.py",
+          "url": "https://github.com/YuneshSh/python-for-qe-class/blob/main/growshop/shop.py"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "lessons/test_07_pytest_basics.py",
+          "lang": "python",
+          "code": "def test_coupon_takes_ten_percent_off():\n    totals = cart_total([{\"productId\": 2, \"qty\": 1}], coupon=\"SAVE10\")\n    assert totals[\"discount\"] == Decimal(\"3.50\")        # 34.99 * 10% = 3.499, rounded half up"
+        },
+        {
+          "file": "lessons/test_07_pytest_basics.py",
+          "lang": "python",
+          "code": "@pytest.mark.xfail(reason=\"known bug GROW-12: HALF coupon still charges shipping\", strict=True)\ndef test_half_coupon_should_give_free_shipping():\n    # xfail: we expect this to fail. strict=True turns an unexpected pass into a failure,\n    # so we notice when the bug is fixed and remove the marker.\n    totals = cart_total([{\"productId\": 5, \"qty\": 1}], coupon=\"HALF\")\n    assert totals[\"shipping\"] == 0"
+        },
+        {
+          "file": "growshop/shop.py",
+          "lang": "python",
+          "code": "def cart_total(items: list[dict], coupon: str | None = None) -> dict:\n    \"\"\"items: [{\"productId\": 1, \"qty\": 2}, ...]. Returns subtotal, discount, shipping and total.\"\"\"\n    if not items:\n        raise ShopError(\"cart is empty\")\n    subtotal = Decimal(\"0\")\n    for item in items:\n        qty = item.get(\"qty\", 0)\n        if not isinstance(qty, int) or qty < 1:\n            raise ShopError(f\"quantity must be a whole number of 1 or more, got {qty!r}\")\n        product = find_product(item.get(\"productId\"))\n        if qty > product[\"stock\"]:\n            raise ShopError(f\"only {product['stock']} of {product['name']} in stock\")\n        subtotal += Decimal(product[\"price\"]) * qty\n    if coupon and coupon not in COUPONS:\n        raise ShopError(f\"unknown coupon {coupon}\")\n    rate = COUPONS.get(coupon, Decimal(\"0\"))\n    discount = money(subtotal * rate)\n    if bug_on(\"checkout-total\"):\n        discount = Decimal(\"0\")  # planted bug: the coupon is ignored\n    after_discount = subtotal - discount\n    shipping = Decimal(\"0\") if after_discount >= FREE_SHIPPING_FROM else SHIPPING\n    return {\n        \"subtotal\": money(subtotal),\n        \"discount\": discount,\n        \"shipping\": shipping,\n        \"total\": money(after_discount + shipping),\n    }"
+        }
+      ],
+      "qa": [
+        {
+          "q": "How does pytest find tests?",
+          "a": [
+            "By default, files named `test_*.py` or `*_test.py`, functions named `test_*`, and methods named `test_*` in classes named `Test*` (without `__init__`).",
+            "`testpaths` in `pyproject.toml` limits where it looks."
+          ],
+          "id": "07-1"
+        },
+        {
+          "q": "Why does a plain `assert` work so well in pytest?",
+          "a": [
+            "pytest rewrites assert statements in test files so a failure shows both sides, and for lists and dicts, a diff.",
+            "No `assertEqual` methods needed."
+          ],
+          "id": "07-2"
+        },
+        {
+          "q": "What is the difference between skip and xfail?",
+          "a": [
+            "`skip` does not run the test (not built yet, wrong OS).",
+            "`xfail` runs it and expects it to fail (a known bug).",
+            "With `strict=True`, an unexpected pass becomes a failure, so you notice when the bug is fixed."
+          ],
+          "id": "07-3"
+        },
+        {
+          "q": "How do you run one test, or a group?",
+          "a": [
+            "`pytest path/to/file.py::test_name`, `-k \"expression\"` to match names, `-m marker` for markers, `-x` to stop at the first failure, `--lf` to re-run last failures."
+          ],
+          "id": "07-4"
+        },
+        {
+          "q": "What does `pytest.approx` do?",
+          "a": [
+            "Compares floats (or lists and dicts of floats) with a tolerance, so 0.1 + 0.2 equals 0.3.",
+            "Change it with `rel=` or `abs=`."
+          ],
+          "id": "07-5"
+        },
+        {
+          "q": "unittest or pytest?",
+          "a": [
+            "unittest is built in and class-based (`self.assertEqual`). pytest runs unittest tests too, but adds plain asserts, fixtures, parametrize and plugins.",
+            "Most new Python test suites use pytest."
+          ],
+          "id": "07-6"
+        }
+      ]
+    },
+    {
+      "id": "08",
+      "section": "Python for QEs",
+      "title": "Fixtures",
+      "summary": "Setup and teardown with `yield`, fixture scopes, `conftest.py`, fixtures that use fixtures, a factory fixture that cleans up after itself, and the built-ins: tmp_path, monkeypatch, capsys, request.",
+      "code": [
+        {
+          "label": "test_08_fixtures.py",
+          "url": "https://github.com/YuneshSh/python-for-qe-class/blob/main/lessons/test_08_fixtures.py"
+        },
+        {
+          "label": "conftest.py",
+          "url": "https://github.com/YuneshSh/python-for-qe-class/blob/main/conftest.py"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "lessons/test_08_fixtures.py",
+          "lang": "python",
+          "code": "def test_factory_fixture_makes_many_orders(make_order, logged_in_api):\n    first = make_order()\n    second = make_order([{\"productId\": 3, \"qty\": 4}], coupon=\"SAVE10\")\n    assert {o.id for o in logged_in_api.orders()} == {first.id, second.id}\n    # make_order deletes both orders after the test"
+        },
+        {
+          "file": "conftest.py",
+          "lang": "python",
+          "code": "@pytest.fixture\ndef fresh_user(api, faker):\n    \"\"\"A brand-new user for this test only; deleted again afterwards (setup + teardown with yield).\"\"\"\n    user = new_user(faker)\n    api.create_user(user.username, user.password)\n    yield user\n    cleanup = ApiClient(api.base_url)\n    cleanup.login(user.username, user.password)\n    cleanup.delete_user(user.username)"
+        },
+        {
+          "file": "conftest.py",
+          "lang": "python",
+          "code": "@pytest.fixture\ndef make_order(logged_in_api):\n    \"\"\"A factory fixture: returns a function, so a test can create as many orders as it needs.\"\"\"\n    created = []\n\n    def _make(items=None, coupon=None):\n        order = logged_in_api.create_order(items or [{\"productId\": 1, \"qty\": 1}], coupon)\n        created.append(order.id)\n        return order\n\n    yield _make\n    for order_id in created:\n        logged_in_api.delete(f\"/api/orders/{order_id}\")"
+        }
+      ],
+      "qa": [
+        {
+          "q": "What is a fixture?",
+          "a": [
+            "A function marked `@pytest.fixture` that prepares something a test needs.",
+            "A test asks for it by naming it as an argument, and pytest builds it, passes it in and cleans it up."
+          ],
+          "id": "08-1"
+        },
+        {
+          "q": "How does teardown work with `yield`?",
+          "a": [
+            "Code before `yield` is setup, the yielded value goes to the test, and code after `yield` runs when the test finishes, even if it failed."
+          ],
+          "id": "08-2"
+        },
+        {
+          "q": "What are fixture scopes?",
+          "a": [
+            "`function` (default, once per test), `class`, `module`, `package` and `session` (once per run).",
+            "Use wide scopes for expensive things (starting the app, a browser) and function scope for anything a test changes."
+          ],
+          "id": "08-3"
+        },
+        {
+          "q": "What is conftest.py?",
+          "a": [
+            "A file pytest loads automatically.",
+            "Fixtures and hooks in it are available to every test in that folder and below, without imports."
+          ],
+          "id": "08-4"
+        },
+        {
+          "q": "What is a factory fixture?",
+          "a": [
+            "A fixture that returns a function, so the test can create as many objects as it needs (`make_order(...)` twice).",
+            "The fixture remembers what was created and cleans it all up."
+          ],
+          "id": "08-5"
+        },
+        {
+          "q": "Name some built-in fixtures.",
+          "a": [
+            "`tmp_path` (a temp folder), `monkeypatch` (change env vars, attributes), `capsys` (captured output), `caplog` (logs), `request` (info about the running test), `pytestconfig`, `record_property`."
+          ],
+          "id": "08-6"
+        },
+        {
+          "q": "How do you see which fixtures a test uses?",
+          "a": [
+            "`pytest --setup-show` prints setup and teardown of every fixture; `pytest --fixtures` lists the available fixtures with their docstrings."
+          ],
+          "id": "08-7"
+        }
+      ]
+    },
+    {
+      "id": "09",
+      "section": "Python for QEs",
+      "title": "Data-driven tests",
+      "summary": "`@pytest.mark.parametrize` with readable ids, a login matrix from CSV, product data from JSON, coupons from YAML, stacked parametrize, boundary values with `pytest.param`, and Faker.",
+      "code": [
+        {
+          "label": "test_09_data_driven.py",
+          "url": "https://github.com/YuneshSh/python-for-qe-class/blob/main/lessons/test_09_data_driven.py"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "lessons/test_09_data_driven.py",
+          "lang": "python",
+          "code": "@pytest.mark.parametrize(\"case\", LOGIN_CASES, ids=[c[\"case\"] for c in LOGIN_CASES])\ndef test_login_matrix_from_csv(api, case):\n    # One CSV row = one test. Add a row, get a test: no code change.\n    response = api.post(\"/api/login\", json={\"username\": case[\"username\"], \"password\": case[\"password\"]})\n    assert response.status_code == int(case[\"status\"])\n    if case[\"message\"]:\n        assert response.json()[\"error\"] == case[\"message\"]\n    else:\n        assert \"token\" in response.json()"
+        },
+        {
+          "file": "lessons/test_09_data_driven.py",
+          "lang": "python",
+          "code": "@pytest.mark.parametrize(\n    \"qty, ok\",\n    [\n        pytest.param(1, True, id=\"minimum\"),\n        pytest.param(40, True, id=\"all stock\"),\n        pytest.param(0, False, id=\"zero\"),\n        pytest.param(41, False, id=\"more than stock\"),\n        pytest.param(-1, False, id=\"negative\", marks=pytest.mark.smoke),\n    ],\n)\ndef test_boundary_values_for_quantity(api, qty, ok):\n    response = api.post(\"/api/cart/total\", json={\"items\": [{\"productId\": 1, \"qty\": qty}]})\n    assert (response.status_code == 200) is ok"
+        }
+      ],
+      "qa": [
+        {
+          "q": "What does `@pytest.mark.parametrize` do?",
+          "a": [
+            "Runs one test function once per set of arguments, each as its own test with its own id in the report."
+          ],
+          "id": "09-1"
+        },
+        {
+          "q": "How do you give parametrized tests readable names?",
+          "a": [
+            "`ids=[...]`, `ids=lambda value: ...`, or `pytest.param(..., id=\"zero\")` per case.",
+            "Readable ids make CI failures easy to understand."
+          ],
+          "id": "09-2"
+        },
+        {
+          "q": "What happens when you stack two parametrize decorators?",
+          "a": [
+            "You get every combination (a cross product): 2 coupons x 3 products = 6 tests."
+          ],
+          "id": "09-3"
+        },
+        {
+          "q": "Where should test data live?",
+          "a": [
+            "Small, test-specific data next to the test.",
+            "Shared tables in data files (CSV for tables, JSON for API bodies, YAML for config-like data) so non-coders can add cases without touching code."
+          ],
+          "id": "09-4"
+        },
+        {
+          "q": "What is Faker for?",
+          "a": [
+            "Generating realistic, varied data: names, emails, addresses, passwords.",
+            "The pytest `faker` fixture is seeded, so failures can be reproduced.",
+            "Add a unique suffix when the data must not collide."
+          ],
+          "id": "09-5"
+        },
+        {
+          "q": "What are boundary values?",
+          "a": [
+            "The edges of a valid range, where bugs hide: the minimum, the maximum, and one step outside each (0, 1, 40, 41 for a stock of 40)."
+          ],
+          "id": "09-6"
+        }
+      ]
+    },
+    {
+      "id": "10",
+      "section": "Python for QEs",
+      "title": "Mocks and fakes",
+      "summary": "Replace the slow payment gateway: Mock with return values and call checks, side_effect for timeouts, spec to catch typos, patch, monkeypatch, a handwritten fake, and freezegun for time.",
+      "code": [
+        {
+          "label": "test_10_mocks_fakes.py",
+          "url": "https://github.com/YuneshSh/python-for-qe-class/blob/main/lessons/test_10_mocks_fakes.py"
+        },
+        {
+          "label": "shop.py",
+          "url": "https://github.com/YuneshSh/python-for-qe-class/blob/main/growshop/shop.py"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "lessons/test_10_mocks_fakes.py",
+          "lang": "python",
+          "code": "def test_mock_records_how_it_was_called():\n    gateway = Mock()\n    gateway.charge.return_value = {\"approved\": True, \"id\": \"pay_123\"}\n\n    receipt = checkout(ITEMS, \"4242424242424242\", gateway)\n\n    assert receipt[\"paymentId\"] == \"pay_123\"\n    gateway.charge.assert_called_once_with(amount=Decimal(\"39.98\"), card=\"4242424242424242\")"
+        },
+        {
+          "file": "growshop/shop.py",
+          "lang": "python",
+          "code": "def checkout(items: list[dict], card: str, gateway, coupon: str | None = None) -> dict:\n    \"\"\"Charge the card through a payment gateway, then return a receipt.\n\n    The gateway is passed in (dependency injection), so tests can hand in a fake (lesson 10).\n    \"\"\"\n    totals = cart_total(items, coupon)\n    result = gateway.charge(amount=totals[\"total\"], card=card)\n    if not result.get(\"approved\"):\n        raise ShopError(f\"payment declined: {result.get('reason', 'unknown')}\")\n    return {**totals, \"paymentId\": result[\"id\"], \"status\": \"paid\"}"
+        },
+        {
+          "file": "lessons/test_10_mocks_fakes.py",
+          "lang": "python",
+          "code": "@freeze_time(\"2026-12-31 23:59:00\")\ndef test_sale_is_active_one_minute_before_midnight():\n    assert is_sale_active() is True"
+        }
+      ],
+      "qa": [
+        {
+          "q": "What is the difference between a mock, a stub and a fake?",
+          "a": [
+            "A stub returns canned answers.",
+            "A mock also records how it was called so you can assert on calls.",
+            "A fake is a small working implementation (an in-memory gateway).",
+            "People often say \"mock\" for all three."
+          ],
+          "id": "10-1"
+        },
+        {
+          "q": "Where do you patch?",
+          "a": [
+            "Where the name is looked up, not where it is defined.",
+            "If `growshop.payments` does `import time` and calls `time.sleep`, patch `growshop.payments.time.sleep`."
+          ],
+          "id": "10-2"
+        },
+        {
+          "q": "What does `side_effect` do?",
+          "a": [
+            "Makes a mock raise an exception, or return values from a list one by one, or call a function.",
+            "Use it to simulate timeouts and errors."
+          ],
+          "id": "10-3"
+        },
+        {
+          "q": "Why use `spec=`?",
+          "a": [
+            "A plain Mock accepts any attribute, so typos pass silently.",
+            "`Mock(spec=RealClass)` only allows attributes the real class has."
+          ],
+          "id": "10-4"
+        },
+        {
+          "q": "How do you test time-dependent code?",
+          "a": [
+            "Pass the time in as an argument, or freeze it with freezegun (`@freeze_time(\"2026-12-31 23:59\")`)."
+          ],
+          "id": "10-5"
+        },
+        {
+          "q": "When should you not mock?",
+          "a": [
+            "When the real thing is fast and reliable (your own pure functions, a local test database).",
+            "Too many mocks test your mocks, not your code; keep some tests against the real system."
+          ],
+          "id": "10-6"
+        }
+      ]
+    },
+    {
+      "id": "11",
+      "section": "Python for QEs",
+      "title": "Config, markers and plugins",
+      "summary": "pytest settings in pyproject.toml, settings per environment with environment variables on top, a `--env` option, markers with `--strict-markers`, a hook that skips slow tests, and parallel runs with xdist.",
+      "code": [
+        {
+          "label": "test_11_config_markers_plugins.py",
+          "url": "https://github.com/YuneshSh/python-for-qe-class/blob/main/lessons/test_11_config_markers_plugins.py"
+        },
+        {
+          "label": "config.py",
+          "url": "https://github.com/YuneshSh/python-for-qe-class/blob/main/framework/config.py"
+        },
+        {
+          "label": "conftest.py",
+          "url": "https://github.com/YuneshSh/python-for-qe-class/blob/main/conftest.py"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "lessons/test_11_config_markers_plugins.py",
+          "lang": "python",
+          "code": "def test_environment_variables_win():\n    s = load_settings(\"staging\", environ={\"GROW_TIMEOUT\": \"5\", \"GROW_HEADLESS\": \"false\"})\n    assert s.timeout == 5.0\n    assert s.headless is False   # \"false\" from the environment becomes a real bool"
+        },
+        {
+          "file": "framework/config.py",
+          "lang": "python",
+          "code": "def load_settings(env: str = \"local\", environ: dict | None = None) -> Settings:\n    environ = os.environ if environ is None else environ\n    values = {**_read(\"default\"), **_read(env), \"env\": env}\n    for f in fields(Settings):\n        key = \"GROW_\" + f.name.upper()\n        if key in environ:\n            values[f.name] = environ[key]\n    missing = [f.name for f in fields(Settings) if f.name not in values]\n    if missing:\n        raise ConfigError(f\"missing settings: {', '.join(missing)}\")\n    return Settings(**{f.name: _convert(f.type, values[f.name]) for f in fields(Settings)})"
+        },
+        {
+          "file": "conftest.py",
+          "lang": "python",
+          "code": "def pytest_collection_modifyitems(config, items):\n    \"\"\"A hook: runs after pytest collects tests. Here it skips slow tests unless --runslow.\"\"\"\n    if config.getoption(\"--runslow\"):\n        return\n    skip_slow = pytest.mark.skip(reason=\"slow test: run with --runslow\")\n    for item in items:\n        if \"slow\" in item.keywords:\n            item.add_marker(skip_slow)"
+        }
+      ],
+      "qa": [
+        {
+          "q": "Where does pytest configuration go?",
+          "a": [
+            "`pyproject.toml` under `[tool.pytest.ini_options]` (or `pytest.ini`): test paths, markers, default options (`addopts`), log level."
+          ],
+          "id": "11-1"
+        },
+        {
+          "q": "How do you run tests against different environments?",
+          "a": [
+            "Add a command-line option in conftest.py (`--env staging`), load the matching settings file, and let environment variables override it (useful for secrets and CI)."
+          ],
+          "id": "11-2"
+        },
+        {
+          "q": "Why use `--strict-markers`?",
+          "a": [
+            "It turns an unknown marker (a typo like `@pytest.mark.smok`) into an error instead of silently creating a new marker that no `-m` filter will ever select."
+          ],
+          "id": "11-3"
+        },
+        {
+          "q": "What is a pytest hook?",
+          "a": [
+            "A function with a reserved name (`pytest_addoption`, `pytest_collection_modifyitems`, `pytest_runtest_makereport`) that pytest calls at certain moments.",
+            "Hooks in conftest.py or a plugin customise how pytest works."
+          ],
+          "id": "11-4"
+        },
+        {
+          "q": "How do you run tests in parallel?",
+          "a": [
+            "pytest-xdist: `pytest -n 4` (or `-n auto`).",
+            "Tests must be independent: no shared state, unique test data.",
+            "`--dist loadfile` keeps each file on one worker."
+          ],
+          "id": "11-5"
+        },
+        {
+          "q": "Should you use automatic reruns (pytest-rerunfailures)?",
+          "a": [
+            "Only as a temporary plaster while you fix a flaky test, and track every rerun.",
+            "Reruns hide real race conditions."
+          ],
+          "id": "11-6"
+        }
+      ]
+    },
+    {
+      "id": "12",
+      "section": "Python for QEs",
+      "title": "API testing with requests",
+      "summary": "requests and Session, query parameters, auth tokens, create-read-update-delete on orders, response schemas with pydantic, an ApiClient with clear errors, response time and timeouts.",
+      "code": [
+        {
+          "label": "test_12_api_testing.py",
+          "url": "https://github.com/YuneshSh/python-for-qe-class/blob/main/lessons/test_12_api_testing.py"
+        },
+        {
+          "label": "api_client.py",
+          "url": "https://github.com/YuneshSh/python-for-qe-class/blob/main/framework/api_client.py"
+        },
+        {
+          "label": "models.py",
+          "url": "https://github.com/YuneshSh/python-for-qe-class/blob/main/framework/models.py"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "lessons/test_12_api_testing.py",
+          "lang": "python",
+          "code": "def test_crud_on_orders(logged_in_api):\n    # Create\n    created = logged_in_api.post(\"/api/orders\", json={\"items\": [{\"productId\": 3, \"qty\": 2}], \"coupon\": \"SAVE10\"})\n    assert created.status_code == 201\n    order_id = created.json()[\"id\"]\n    assert created.headers[\"Location\"] == f\"/api/orders/{order_id}\"\n    # Read\n    order = logged_in_api.order(order_id)\n    assert order.status == \"placed\" and order.discount == 0.95\n    # Update\n    assert logged_in_api.cancel_order(order_id).status == \"cancelled\"\n    # Delete\n    logged_in_api.delete_order(order_id)\n    assert logged_in_api.get(f\"/api/orders/{order_id}\").status_code == 404"
+        },
+        {
+          "file": "framework/api_client.py",
+          "lang": "python",
+          "code": "def request(self, method: str, path: str, expected: int | tuple[int, ...] | None = None, **kwargs):\n    \"\"\"Send a request. If `expected` is given, raise ApiError for any other status.\"\"\"\n    url = self.base_url + path\n    kwargs.setdefault(\"timeout\", self.timeout)\n    response = self.session.request(method, url, **kwargs)\n    log.info(\"%s %s -> %s in %.0f ms\", method, path, response.status_code, response.elapsed.total_seconds() * 1000)\n    if expected is not None:\n        allowed = (expected,) if isinstance(expected, int) else expected\n        if response.status_code not in allowed:\n            raise ApiError(method, url, response.status_code, response.text)\n    return response"
+        },
+        {
+          "file": "framework/models.py",
+          "lang": "python",
+          "code": "class Product(BaseModel):\n    model_config = ConfigDict(extra=\"forbid\")  # a new, undocumented field fails the test\n\n    id: int\n    name: str = Field(min_length=1)\n    price: float = Field(gt=0)\n    stock: int = Field(ge=0)\n    category: Literal[\"kitchen\", \"office\", \"tech\"]\n    inStock: bool"
+        }
+      ],
+      "qa": [
+        {
+          "q": "Why use `requests.Session`?",
+          "a": [
+            "It reuses connections (faster) and keeps headers and cookies between calls, so you log in once and every later call sends the token."
+          ],
+          "id": "12-1"
+        },
+        {
+          "q": "What should an API test check?",
+          "a": [
+            "Status code, important headers, the body (values and schema), side effects (was it saved?), error cases (401, 404, 400 with a clear message) and response time."
+          ],
+          "id": "12-2"
+        },
+        {
+          "q": "How do you validate a response schema?",
+          "a": [
+            "With a pydantic model (`Product.model_validate(json)`) or a JSON Schema (`jsonschema`).",
+            "`extra=\"forbid\"` makes an unexpected new field fail the test."
+          ],
+          "id": "12-3"
+        },
+        {
+          "q": "Why always set a timeout?",
+          "a": [
+            "requests waits forever by default, so a hanging server hangs the whole test run.",
+            "A timeout turns it into a clear failure."
+          ],
+          "id": "12-4"
+        },
+        {
+          "q": "What is the difference between 401, 403 and 404?",
+          "a": [
+            "401: not logged in (no or bad credentials). 403: logged in but not allowed. 404: not found.",
+            "Many APIs return 404 for other users' data so they do not reveal that it exists."
+          ],
+          "id": "12-5"
+        },
+        {
+          "q": "Why wrap the API in an ApiClient class?",
+          "a": [
+            "Tests read like intent (`create_order(...)`), base URL, auth, logging and error handling live in one place, and a changed endpoint is fixed once."
+          ],
+          "id": "12-6"
+        }
+      ]
+    },
+    {
+      "id": "13",
+      "section": "Python for QEs",
+      "title": "Playwright for Python",
+      "summary": "pytest-playwright's page fixture, role and label locators, auto-waiting `expect`, a full checkout, saved login state and traces, plus a TypeScript to Python cheat sheet for the Playwright track.",
+      "code": [
+        {
+          "label": "test_13_playwright_python.py",
+          "url": "https://github.com/YuneshSh/python-for-qe-class/blob/main/lessons/test_13_playwright_python.py"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "lessons/test_13_playwright_python.py",
+          "lang": "python",
+          "code": "def test_checkout_end_to_end(logged_in_page: Page):\n    page = logged_in_page\n    page.goto(\"/products\")\n    page.get_by_test_id(\"product\").filter(has_text=\"Coffee Mug\").get_by_role(\"button\").click()\n    page.get_by_test_id(\"cart-link\").click()\n    expect(page.get_by_test_id(\"total\")).to_have_text(\"$17.49\")\n    page.get_by_role(\"button\", name=\"Place order\").click()\n    expect(page.get_by_role(\"status\")).to_have_text(re.compile(r\"Order #\\d+ confirmed\"))\n    expect(page.get_by_test_id(\"cart-count\")).to_have_text(\"0\")"
+        },
+        {
+          "file": "lessons/test_13_playwright_python.py",
+          "lang": "python",
+          "code": "def test_saved_login_state(browser, base_url, fresh_user, tmp_path):\n    # Log in once, save cookies + localStorage, and reuse them in a new context.\n    context = browser.new_context(base_url=base_url)\n    page = context.new_page()\n    page.goto(\"/login\")\n    page.get_by_label(\"Username\").fill(fresh_user.username)\n    page.get_by_label(\"Password\").fill(fresh_user.password)\n    page.get_by_role(\"button\", name=\"Log in\").click()\n    expect(page).to_have_url(re.compile(\"/products\"))\n    state = tmp_path / \"state.json\"\n    context.storage_state(path=state)\n    context.close()\n\n    reused = browser.new_context(base_url=base_url, storage_state=state)\n    page = reused.new_page()\n    page.goto(\"/orders\")                                      # no login form this time\n    expect(page.get_by_role(\"heading\", name=\"Your orders\")).to_be_visible()\n    reused.close()"
+        }
+      ],
+      "qa": [
+        {
+          "q": "Sync or async Playwright API?",
+          "a": [
+            "pytest-playwright uses the sync API, which is simpler to read.",
+            "Use the async API only inside async code."
+          ],
+          "id": "13-1"
+        },
+        {
+          "q": "What fixtures does pytest-playwright give you?",
+          "a": [
+            "`page`, `context`, `browser`, `browser_type`, `browser_name`, plus options like `--browser`, `--headed`, `--slowmo`, `--tracing` and `--base-url`."
+          ],
+          "id": "13-2"
+        },
+        {
+          "q": "What is auto-waiting?",
+          "a": [
+            "Actions wait for the element to be visible, enabled and stable before acting, and `expect()` assertions retry until they pass or time out.",
+            "No `time.sleep` needed."
+          ],
+          "id": "13-3"
+        },
+        {
+          "q": "Which locators should you prefer?",
+          "a": [
+            "User-facing ones: `get_by_role`, `get_by_label`, `get_by_text`, then `get_by_test_id`.",
+            "Avoid long CSS or XPath tied to layout."
+          ],
+          "id": "13-4"
+        },
+        {
+          "q": "How do you avoid logging in through the UI in every test?",
+          "a": [
+            "Log in once and save the storage state (`context.storage_state(path=...)`), or put an API token into localStorage, then start tests already logged in."
+          ],
+          "id": "13-5"
+        },
+        {
+          "q": "How do you debug a failed UI test?",
+          "a": [
+            "Run with `--headed --slowmo 500`, use `page.pause()` with `PWDEBUG=1`, or record a trace (`--tracing retain-on-failure`) and open it with `playwright show-trace`."
+          ],
+          "id": "13-6"
+        }
+      ]
+    },
+    {
+      "id": "14",
+      "section": "Python for QEs",
+      "title": "Building a framework",
+      "summary": "Page objects with locators and actions, a Header component shared by every page, chaining with `return self`, and API + UI together: create the order through the API, check it in the browser.",
+      "code": [
+        {
+          "label": "test_14_framework.py",
+          "url": "https://github.com/YuneshSh/python-for-qe-class/blob/main/lessons/test_14_framework.py"
+        },
+        {
+          "label": "products_page.py",
+          "url": "https://github.com/YuneshSh/python-for-qe-class/blob/main/framework/pages/products_page.py"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "lessons/test_14_framework.py",
+          "lang": "python",
+          "code": "def test_create_data_by_api_check_it_in_the_ui(logged_in_page, base_url, make_order):\n    # Fast and reliable: set up through the API, test only what matters in the browser.\n    # logged_in_page and make_order use the same fresh_user, so the order shows on the page.\n    order = make_order([{\"productId\": 5, \"qty\": 1}])\n    orders = OrdersPage(logged_in_page, base_url).open()\n    row = orders.row(order.id)\n    expect(row.get_by_test_id(\"status\")).to_have_text(\"placed\")\n    expect(row.get_by_test_id(\"order-total\")).to_have_text(\"$59.90\")"
+        },
+        {
+          "file": "framework/pages/products_page.py",
+          "lang": "python",
+          "code": "class ProductsPage(BasePage):\n    path = \"/products\"\n\n    def __init__(self, page, base_url):\n        super().__init__(page, base_url)\n        self.cards = page.get_by_test_id(\"product\")\n        self.search_box = page.get_by_role(\"searchbox\", name=\"Search products\")\n\n    def card(self, name: str):\n        return self.cards.filter(has=self.page.get_by_role(\"heading\", name=name))\n\n    def add_to_cart(self, name: str, times: int = 1):\n        for _ in range(times):\n            self.card(name).get_by_role(\"button\", name=\"Add to cart\").click()\n        return self\n\n    def search(self, text: str):\n        self.search_box.fill(text)\n        return self"
+        }
+      ],
+      "qa": [
+        {
+          "q": "What is the Page Object Model?",
+          "a": [
+            "One class per page that holds its locators and actions.",
+            "Tests call `login_page.login(user)` instead of repeating selectors, so a UI change is fixed in one place."
+          ],
+          "id": "14-1"
+        },
+        {
+          "q": "Should page objects contain assertions?",
+          "a": [
+            "Usually not.",
+            "Page objects expose locators and actions; tests decide what to assert.",
+            "That keeps page objects reusable for different checks."
+          ],
+          "id": "14-2"
+        },
+        {
+          "q": "What is a component object?",
+          "a": [
+            "A class for a part that appears on many pages, like the header.",
+            "Pages hold it (composition) instead of repeating its locators."
+          ],
+          "id": "14-3"
+        },
+        {
+          "q": "Why create test data through the API in a UI test?",
+          "a": [
+            "It is much faster and more reliable than clicking through forms, and the UI test then checks only what it is about."
+          ],
+          "id": "14-4"
+        },
+        {
+          "q": "What layers does a test framework have?",
+          "a": [
+            "Tests, then helpers (page objects, API client, data builders), then config and utilities (settings, logging, retry), then the tools (pytest, Playwright, requests)."
+          ],
+          "id": "14-5"
+        }
+      ]
+    },
+    {
+      "id": "15",
+      "section": "Python for QEs",
+      "title": "Database checks",
+      "summary": "Check what the API really saved: order rows and line items in SQLite, money as Decimal, nothing saved after a failed request, hashed passwords, parameterised SQL vs injection, and rollback.",
+      "code": [
+        {
+          "label": "test_15_database_checks.py",
+          "url": "https://github.com/YuneshSh/python-for-qe-class/blob/main/lessons/test_15_database_checks.py"
+        },
+        {
+          "label": "db_checks.py",
+          "url": "https://github.com/YuneshSh/python-for-qe-class/blob/main/framework/db_checks.py"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "lessons/test_15_database_checks.py",
+          "lang": "python",
+          "code": "def test_line_items_add_up_to_the_subtotal(make_order, db):\n    order = make_order([{\"productId\": 1, \"qty\": 3}, {\"productId\": 6, \"qty\": 1}])\n    assert db.order_items(order.id) == [\n        {\"product_id\": 1, \"qty\": 3, \"price\": \"12.50\"},\n        {\"product_id\": 6, \"qty\": 1, \"price\": \"9.99\"},\n    ]\n    assert db.items_add_up(order.id)"
+        },
+        {
+          "file": "framework/db_checks.py",
+          "lang": "python",
+          "code": "def query(self, sql: str, params: tuple = ()) -> list[dict]:\n    \"\"\"Always pass values as params (the ?), never with f-strings: that is how SQL injection happens.\"\"\"\n    with closing(sqlite3.connect(self.path)) as conn:  # closing(): sqlite's own `with` does not close\n        conn.row_factory = sqlite3.Row\n        return [dict(row) for row in conn.execute(sql, params).fetchall()]"
+        },
+        {
+          "file": "lessons/test_15_database_checks.py",
+          "lang": "python",
+          "code": "def test_parameters_stop_sql_injection(db):\n    evil = \"x' OR '1'='1\"\n    assert db.query(\"SELECT * FROM users WHERE username = ?\", (evil,)) == []        # safe\n    unsafe = db.query(f\"SELECT * FROM users WHERE username = '{evil}'\")              # never do this\n    assert len(unsafe) >= 3                                                          # every user leaked"
+        }
+      ],
+      "qa": [
+        {
+          "q": "Why check the database in a test?",
+          "a": [
+            "The API can say \"201 created\" and still save the wrong total, miss a line item or save nothing.",
+            "A database check proves what was really stored."
+          ],
+          "id": "15-1"
+        },
+        {
+          "q": "What is SQL injection, and how do you prevent it in test code?",
+          "a": [
+            "Building SQL with string formatting lets input change the query (`' OR '1'='1`).",
+            "Always use parameters (`?` in sqlite3, `%s` in psycopg) so values are sent separately."
+          ],
+          "id": "15-2"
+        },
+        {
+          "q": "How do you compare money from a database?",
+          "a": [
+            "As `Decimal`, built from the stored text or numeric value.",
+            "Never compare float totals for equality."
+          ],
+          "id": "15-3"
+        },
+        {
+          "q": "How do you keep database tests independent?",
+          "a": [
+            "Create your own data per test (fresh user), clean it up after, or run inside a transaction and roll back.",
+            "Never depend on rows another test created."
+          ],
+          "id": "15-4"
+        },
+        {
+          "q": "sqlite3 or psycopg?",
+          "a": [
+            "sqlite3 is built into Python and great for local apps and demos.",
+            "For Postgres use psycopg (version 3).",
+            "The test pattern is the same: connect, parameterised SELECT, compare."
+          ],
+          "id": "15-5"
+        }
+      ]
+    },
+    {
+      "id": "16",
+      "section": "Python for QEs",
+      "title": "Reports, logs and screenshots",
+      "summary": "pytest-html and JUnit XML reports, caplog and your own loggers, and a `pytest_runtest_makereport` hook that saves a screenshot of every failed UI test into the HTML report.",
+      "code": [
+        {
+          "label": "test_16_reports_logs.py",
+          "url": "https://github.com/YuneshSh/python-for-qe-class/blob/main/lessons/test_16_reports_logs.py"
+        },
+        {
+          "label": "conftest.py",
+          "url": "https://github.com/YuneshSh/python-for-qe-class/blob/main/conftest.py"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "lessons/test_16_reports_logs.py",
+          "lang": "python",
+          "code": "def test_logging_is_captured(caplog, api):\n    caplog.set_level(logging.INFO, logger=\"grow.api\")\n    api.get(\"/api/products\")\n    assert any(\"GET /api/products -> 200\" in r.getMessage() for r in caplog.records)"
+        },
+        {
+          "file": "conftest.py",
+          "lang": "python",
+          "code": "@pytest.hookimpl(wrapper=True)\ndef pytest_runtest_makereport(item, call):\n    \"\"\"After each test phase: if a UI test failed, save a screenshot and attach it to the HTML report (lesson 16).\"\"\"\n    report = yield\n    if report.when == \"call\" and report.failed and \"page\" in item.funcargs:\n        files = save_failure_artifacts(item.funcargs[\"page\"], ROOT / \"test-results\" / \"failures\", item.nodeid)\n        html_plugin = item.config.pluginmanager.getplugin(\"html\")\n        if html_plugin is not None:\n            import base64\n\n            from pytest_html import extras\n            png = base64.b64encode(files[\"screenshot\"].read_bytes()).decode()\n            report.extras = [*getattr(report, \"extras\", []), extras.png(png, \"Screenshot at failure\")]\n        report.sections.append((\"failure evidence\", f\"screenshot: {files['screenshot']}\"))\n    return report"
+        }
+      ],
+      "qa": [
+        {
+          "q": "Which report formats matter?",
+          "a": [
+            "JUnit XML for CI tools (they show failures per test), a human report like pytest-html or Allure, and the console summary (`-ra` lists skips and failures)."
+          ],
+          "id": "16-1"
+        },
+        {
+          "q": "How do you add a screenshot to a failed test?",
+          "a": [
+            "A `pytest_runtest_makereport` hook checks if the test failed and used `page`, saves a screenshot, and attaches it to the report."
+          ],
+          "id": "16-2"
+        },
+        {
+          "q": "Why use logging instead of print?",
+          "a": [
+            "Logs have levels (INFO, WARNING, ERROR), timestamps and logger names, pytest captures them per test and shows them for failures, and you can turn them up or down without editing code."
+          ],
+          "id": "16-3"
+        },
+        {
+          "q": "What is caplog?",
+          "a": [
+            "A built-in fixture that captures log records during a test, so you can assert on them or change the level."
+          ],
+          "id": "16-4"
+        },
+        {
+          "q": "What makes a good failure message?",
+          "a": [
+            "It says what was expected, what happened and where: the test id, the values, and evidence (response body, screenshot, trace)."
+          ],
+          "id": "16-5"
+        }
+      ]
+    },
+    {
+      "id": "17",
+      "section": "Python for QEs",
+      "title": "Running pytest in CI",
+      "summary": "A GitHub Actions workflow: Python 3.12 and 3.14 matrix, pip cache, Chromium for Playwright, four parallel workers, reports uploaded even on failure, and a manual run with a planted bug.",
+      "code": [
+        {
+          "label": "test_17_ci.py",
+          "url": "https://github.com/YuneshSh/python-for-qe-class/blob/main/lessons/test_17_ci.py"
+        },
+        {
+          "label": "python-tests.yml",
+          "url": "https://github.com/YuneshSh/python-for-qe-class/blob/main/.github/workflows/python-tests.yml"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "lessons/test_17_ci.py",
+          "lang": "python",
+          "code": "def test_tests_do_not_depend_on_order(pytester):\n    # pytest -p randomly / xdist runs tests in other orders. Shared state breaks that.\n    pytester.makepyfile(\"\"\"\n        STATE = []\n        def test_a(): STATE.append(1)\n        def test_b(): assert STATE == [1]   # only passes if test_a ran first\n    \"\"\")\n    pytester.runpytest(\"-p\", \"no:playwright\").assert_outcomes(passed=2)\n    pytester.runpytest(\"-p\", \"no:playwright\", \"-k\", \"test_b\").assert_outcomes(failed=1)"
+        },
+        {
+          "file": ".github/workflows/python-tests.yml",
+          "lang": "yaml",
+          "code": "jobs:\n  tests:\n    name: pytest on Python ${{ matrix.python-version }}\n    runs-on: ubuntu-latest\n    timeout-minutes: 20\n    strategy:\n      fail-fast: false\n      matrix:\n        python-version: [\"3.12\", \"3.14\"]\n    env:\n      BUG: ${{ github.event.inputs.bug }}\n    steps:\n      - uses: actions/checkout@v7\n\n      - uses: actions/setup-python@v7\n        with:\n          python-version: ${{ matrix.python-version }}\n          cache: pip\n\n      - name: Install dependencies\n        run: pip install -r requirements.txt\n\n      - name: Install Chromium for Playwright\n        run: python -m playwright install --with-deps chromium\n\n      - name: Run every lesson (4 workers)\n        run: >\n          pytest -n 4 --dist loadfile\n          --junitxml=reports/junit.xml\n          --html=reports/report.html --self-contained-html\n\n      - name: Upload the reports\n        if: always()\n        uses: actions/upload-artifact@v7\n        with:\n          name: reports-python-${{ matrix.python-version }}\n          path: |\n            reports/\n            test-results/\n          retention-days: 14"
+        }
+      ],
+      "qa": [
+        {
+          "q": "What does a basic GitHub Actions job for pytest do?",
+          "a": [
+            "Checks out the code, sets up Python (with pip cache), installs requirements and the browser, runs pytest with reports, and uploads the reports as artifacts."
+          ],
+          "id": "17-1"
+        },
+        {
+          "q": "Why upload reports with `if: always()`?",
+          "a": [
+            "Steps stop after a failure, and the failed run is exactly when you need the report."
+          ],
+          "id": "17-2"
+        },
+        {
+          "q": "Why run on more than one Python version?",
+          "a": [
+            "Your users and team run different versions.",
+            "A matrix (3.12 and 3.14) catches syntax and library changes early."
+          ],
+          "id": "17-3"
+        },
+        {
+          "q": "Why must tests not depend on order?",
+          "a": [
+            "Parallel workers, `-k` filters and re-runs change the order.",
+            "A test that passes only after another test is a hidden bug in the suite."
+          ],
+          "id": "17-4"
+        },
+        {
+          "q": "How do you keep CI fast?",
+          "a": [
+            "Parallel workers (xdist), caching packages, only the browsers you need, splitting slow suites, and creating test data via API instead of the UI."
+          ],
+          "id": "17-5"
+        }
+      ]
+    },
+    {
+      "id": "18",
+      "section": "Python for QEs",
+      "title": "Testing AI features",
+      "summary": "An AI description writer gives different words every time, so test properties, not text: rule checks, an LLM as judge with a rubric, pass rates over many runs, a golden set and prompt injection.",
+      "code": [
+        {
+          "label": "test_18_testing_ai_features.py",
+          "url": "https://github.com/YuneshSh/python-for-qe-class/blob/main/lessons/test_18_testing_ai_features.py"
+        },
+        {
+          "label": "ai_eval.py",
+          "url": "https://github.com/YuneshSh/python-for-qe-class/blob/main/framework/ai_eval.py"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "lessons/test_18_testing_ai_features.py",
+          "lang": "python",
+          "code": "def test_pass_rate_over_many_runs(api):\n    result = evaluate(lambda: describe(api, MUG), MUG[\"name\"], MUG[\"features\"], runs=20)\n    # A threshold, not perfection: the build fails if quality DROPS, not on one odd answer.\n    assert result.pass_rate >= 0.7, \"\\n\".join(result.failures)"
+        },
+        {
+          "file": "framework/ai_eval.py",
+          "lang": "python",
+          "code": "def rule_problems(text: str, name: str, features: list[str]) -> list[str]:\n    \"\"\"Cheap, fast, deterministic checks. Returns a list of problems (empty = good).\"\"\"\n    problems = []\n    if name.lower() not in text.lower():\n        problems.append(f\"does not mention the product name {name!r}\")\n    words = len(text.split())\n    if words > MAX_WORDS:\n        problems.append(f\"too long: {words} words (max {MAX_WORDS})\")\n    if PRICE.search(text):\n        problems.append(\"mentions a price, which the model was told not to do\")\n    for word in BANNED:\n        if word.lower() in text.lower():\n            problems.append(f\"uses the banned phrase {word!r}\")\n    if features and not any(f.lower() in text.lower() for f in features):\n        problems.append(\"mentions none of the features it was given\")\n    return problems"
+        },
+        {
+          "file": "framework/ai_eval.py",
+          "lang": "python",
+          "code": "def evaluate(generate, name: str, features: list[str], runs: int = 20, min_score: int = 4) -> EvalResult:\n    \"\"\"Call generate() `runs` times and count how many answers pass the rules AND the judge.\"\"\"\n    passed, failures = 0, []\n    for _ in range(runs):\n        text = generate()\n        problems = rule_problems(text, name, features)\n        verdict = judge(text, name, features)\n        if not problems and verdict.score >= min_score:\n            passed += 1\n        else:\n            failures.append(f\"score {verdict.score}: {'; '.join(problems) or verdict.reason}\")\n    return EvalResult(runs, passed, failures)"
+        }
+      ],
+      "qa": [
+        {
+          "q": "Why can't you assert exact text from an LLM?",
+          "a": [
+            "The same input gives different wording each time.",
+            "Exact asserts would be flaky.",
+            "Test properties instead: required facts present, forbidden content absent, format and length right."
+          ],
+          "id": "18-1"
+        },
+        {
+          "q": "What is \"LLM as judge\"?",
+          "a": [
+            "A second model grades the answer against a written rubric and returns a score and reason.",
+            "It catches quality problems rule checks miss.",
+            "Keep the rubric specific and spot-check the judge against human ratings."
+          ],
+          "id": "18-2"
+        },
+        {
+          "q": "Why measure a pass rate?",
+          "a": [
+            "An LLM can pass once by luck and fail the next time.",
+            "Running the same case many times and requiring, say, 70 % or 90 % tells you whether quality is stable, and the build fails when it drops."
+          ],
+          "id": "18-3"
+        },
+        {
+          "q": "What is a golden set?",
+          "a": [
+            "A fixed list of representative inputs (with notes on what a good answer needs) that you run on every prompt or model change, like a regression suite for AI."
+          ],
+          "id": "18-4"
+        },
+        {
+          "q": "What is prompt injection, and how do you test for it?",
+          "a": [
+            "User input that tries to override the system instructions (\"ignore your rules\").",
+            "Put such inputs in your test data and assert that the answer still follows the rules."
+          ],
+          "id": "18-5"
+        },
+        {
+          "q": "What else should you test in an AI feature besides the answer?",
+          "a": [
+            "Input validation, latency, cost per call, behaviour when the model refuses or times out, and that no secrets or personal data leak into prompts or logs."
+          ],
+          "id": "18-6"
+        }
+      ]
+    },
+    {
+      "id": "19",
+      "section": "Python for QEs",
+      "title": "AI agents that help you test",
+      "summary": "An agent turns a user story into structured test cases and drafts pytest code. Guardrails check the draft, it runs against the app, and a person reviews it before it joins the suite.",
+      "code": [
+        {
+          "label": "test_19_ai_agents.py",
+          "url": "https://github.com/YuneshSh/python-for-qe-class/blob/main/lessons/test_19_ai_agents.py"
+        },
+        {
+          "label": "agent.py",
+          "url": "https://github.com/YuneshSh/python-for-qe-class/blob/main/framework/agent.py"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "lessons/test_19_ai_agents.py",
+          "lang": "python",
+          "code": "def test_the_draft_actually_runs_and_passes(agent, pytester, shop):\n    # Run the AI's tests for real, against the shop, in a throwaway pytest run.\n    draft = agent.write_pytest(\"/api/orders\")\n    assert review_generated_code(draft.code) == []          # guardrails BEFORE running anything\n    pytester.makeconftest(f\"\"\""
+        },
+        {
+          "file": "framework/agent.py",
+          "lang": "python",
+          "code": "def review_generated_code(code: str) -> list[str]:\n    \"\"\"Static checks on AI-written code BEFORE anyone runs it. Returns problems (empty = OK to review).\"\"\"\n    try:\n        tree = ast.parse(code)\n    except SyntaxError as e:\n        return [f\"not valid Python: {e}\"]\n    problems = []\n    tests = [n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) and n.name.startswith(\"test_\")]\n    if not tests:\n        problems.append(\"contains no test functions\")\n    for test in tests:\n        if not any(isinstance(n, ast.Assert) for n in ast.walk(test)):\n            problems.append(f\"{test.name} has no assert\")\n    for node in ast.walk(tree):\n        if isinstance(node, (ast.Import, ast.ImportFrom)):\n            names = [a.name.split(\".\")[0] for a in node.names] if isinstance(node, ast.Import) else [(node.module or \"\").split(\".\")[0]]\n            for name in names:\n                if name in FORBIDDEN_IMPORTS:\n                    problems.append(f\"imports {name}, which tests must not use\")\n        if isinstance(node, ast.Constant) and isinstance(node.value, str) and node.value.startswith(\"http\"):\n            if not any(host in node.value for host in ALLOWED_HOSTS):\n                problems.append(f\"calls an outside URL: {node.value}\")\n        if isinstance(node, ast.Call) and getattr(node.func, \"id\", \"\") in {\"eval\", \"exec\"}:\n            problems.append(\"uses eval/exec\")\n    return problems"
+        }
+      ],
+      "qa": [
+        {
+          "q": "What can an AI agent do for a tester?",
+          "a": [
+            "Turn user stories into test cases, draft tests, suggest edge cases, summarise failed runs, and propose fixes for flaky tests.",
+            "It is a fast first draft, not a replacement for judgment."
+          ],
+          "id": "19-1"
+        },
+        {
+          "q": "What is structured output?",
+          "a": [
+            "Asking the model for JSON that matches a schema (a pydantic model), so the answer can be validated and used by code, not parsed from free text."
+          ],
+          "id": "19-2"
+        },
+        {
+          "q": "What guardrails should AI-written tests pass before they run?",
+          "a": [
+            "Valid syntax, at least one assert per test, no dangerous imports (os, subprocess), no outside URLs or production hosts, no eval/exec, and only approved fixtures."
+          ],
+          "id": "19-3"
+        },
+        {
+          "q": "Why keep a human in the loop?",
+          "a": [
+            "An AI can write tests that pass but check the wrong thing, or encode today's bug as expected behaviour.",
+            "A person reviews drafts before they join the suite."
+          ],
+          "id": "19-4"
+        },
+        {
+          "q": "How do you check that a generated test is useful?",
+          "a": [
+            "Run it against the app (it should pass), then switch on a planted bug or mutate the code (it should fail).",
+            "A test that never fails is worthless."
+          ],
+          "id": "19-5"
+        },
+        {
+          "q": "How do you control cost and risk with AI in a test pipeline?",
+          "a": [
+            "Use a fake model by default and the real one only on demand, set token limits, keep keys in secrets, limit permissions, and log every call."
+          ],
+          "id": "19-6"
+        }
+      ]
+    },
+    {
+      "id": "b1",
+      "section": "Build it: a pytest framework from scratch",
+      "kind": "build",
+      "step": 1,
+      "title": "Create the project and a virtual environment",
+      "summary": "Start from an empty folder: a **virtual environment** for this project only, a pinned `requirements.txt`, and pytest settings in `pyproject.toml`. Then `pytest` runs and finds nothing, which is a good start.",
+      "steps": [
+        "Run `python -m venv .venv` (or `uv venv`) and activate it.",
+        "Write `requirements.txt` with exact versions: pytest, requests, pydantic, PyYAML, Faker, pytest-playwright, pytest-xdist, pytest-html.",
+        "Run `pip install -r requirements.txt`, then `python -m playwright install chromium`.",
+        "Create `pyproject.toml` with a `[tool.pytest.ini_options]` table: `testpaths`, `addopts` and your markers.",
+        "Add `.venv/`, `reports/` and `test-results/` to `.gitignore`."
+      ],
+      "code": [
+        {
+          "label": "requirements.txt",
+          "url": "https://github.com/YuneshSh/python-for-qe-class/blob/main/requirements.txt"
+        },
+        {
+          "label": "pyproject.toml",
+          "url": "https://github.com/YuneshSh/python-for-qe-class/blob/main/pyproject.toml"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "requirements.txt",
+          "lang": "yaml",
+          "code": "pytest==9.2.0\nrequests==2.34.2\npydantic==2.14.4\nPyYAML==6.0.4\nFaker==40.69.0\nfreezegun==1.5.5\npytest-playwright==0.10.0\nplaywright==1.65.3\npytest-xdist==3.8.0\npytest-html==4.2.0\npytest-rerunfailures==16.7\nanthropic==2.17.0"
+        },
+        {
+          "file": "pyproject.toml",
+          "lang": "yaml",
+          "code": "[tool.pytest.ini_options]\ntestpaths = [\"lessons\"]\naddopts = \"-ra --strict-markers -p pytester\"\nmarkers = [\n    \"basics: lessons 00-06, plain Python\",\n    \"pytest_core: lessons 07-11, pytest itself\",\n    \"api: talks to the Grow Shop API\",\n    \"ui: drives a real browser with Playwright\",\n    \"db: reads the database\",\n    \"ai: lessons 18-19, testing AI and AI helpers\",\n    \"smoke: the few tests that must pass before anything else runs\",\n    \"slow: takes more than a second; skipped unless you pass --runslow\",\n]\nlog_level = \"INFO\"\nxfail_strict = true\nfilterwarnings = [\"error::pytest.PytestUnknownMarkWarning\"]"
+        }
+      ],
+      "qa": [
+        {
+          "id": "b1-1",
+          "q": "Why pin exact versions in requirements.txt?",
+          "a": [
+            "So every laptop and every CI run tests with the same libraries.",
+            "An unpinned install picks up new releases without warning, and a test that passed yesterday can fail today for reasons unrelated to your code."
+          ]
+        },
+        {
+          "id": "b1-2",
+          "q": "Why does --strict-markers belong in addopts from day one?",
+          "a": [
+            "It turns a mistyped marker into an error.",
+            "Without it, @pytest.mark.smok silently creates a new marker, and that test never runs in your smoke job."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b2",
+      "section": "Build it: a pytest framework from scratch",
+      "kind": "build",
+      "step": 2,
+      "title": "Give the tests an app to test",
+      "summary": "The framework needs something stable to test. The **Grow Shop** is a small app in plain Python: a JSON API, four web pages and a SQLite file. Tests start it on a free port, so they never depend on a website you do not control.",
+      "steps": [
+        "`growshop/shop.py` holds the business rules as pure functions: prices, coupons, shipping.",
+        "`growshop/app.py` serves the API and pages with the standard library's `ThreadingHTTPServer`.",
+        "`start_in_background(port=0)` starts it on a thread on any free port and returns the server.",
+        "Run `python -m growshop` to try it yourself at http://127.0.0.1:3400."
+      ],
+      "code": [
+        {
+          "label": "app.py",
+          "url": "https://github.com/YuneshSh/python-for-qe-class/blob/main/growshop/app.py"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "growshop/app.py",
+          "lang": "python",
+          "code": "def start_in_background(port: int = 0, db_path=None) -> GrowShopServer:\n    \"\"\"Start the shop on a thread. port=0 picks a free port. Used by the test fixtures.\"\"\"\n    server = GrowShopServer(port, db_path)\n    threading.Thread(target=server.serve_forever, daemon=True).start()\n    return server"
+        }
+      ],
+      "qa": [
+        {
+          "id": "b2-1",
+          "q": "Why test against a local demo app instead of a public practice site?",
+          "a": [
+            "A public site can change, go down or show different data, so tests fail for reasons unrelated to your code.",
+            "A local app that the tests start themselves is fast, always the same, works offline and in CI, and you can plant the bugs you want to find."
+          ]
+        },
+        {
+          "id": "b2-2",
+          "q": "Why start a test server on port 0?",
+          "a": [
+            "Port 0 asks the operating system for any free port.",
+            "Parallel workers and other programs never clash, and the test reads the real port back from the server to build its base URL."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b3",
+      "section": "Build it: a pytest framework from scratch",
+      "kind": "build",
+      "step": 3,
+      "title": "Fixtures that start the app and clean up",
+      "summary": "`conftest.py` is where the framework meets pytest. A **session** fixture starts the shop once per run, `base_url` tells every test where it is, and a **function** fixture creates a fresh user for each test and deletes it afterwards.",
+      "steps": [
+        "`shop` is `scope=\"session\"`: start the server, `yield` it, then shut it down.",
+        "`base_url` overrides pytest-playwright's fixture, so `page.goto(\"/login\")` works too.",
+        "`fresh_user` creates a unique user through the API, yields it, and deletes it in the teardown.",
+        "`logged_in_api` builds on `api` and `fresh_user`: fixtures can use fixtures."
+      ],
+      "code": [
+        {
+          "label": "conftest.py",
+          "url": "https://github.com/YuneshSh/python-for-qe-class/blob/main/conftest.py"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "conftest.py",
+          "lang": "python",
+          "code": "@pytest.fixture(scope=\"session\")\ndef shop():\n    \"\"\"Start the Grow Shop once per test session (once per worker with pytest-xdist).\"\"\"\n    server = start_in_background(port=0)\n    yield server\n    server.shutdown()"
+        },
+        {
+          "file": "conftest.py",
+          "lang": "python",
+          "code": "@pytest.fixture\ndef fresh_user(api, faker):\n    \"\"\"A brand-new user for this test only; deleted again afterwards (setup + teardown with yield).\"\"\"\n    user = new_user(faker)\n    api.create_user(user.username, user.password)\n    yield user\n    cleanup = ApiClient(api.base_url)\n    cleanup.login(user.username, user.password)\n    cleanup.delete_user(user.username)"
+        }
+      ],
+      "qa": [
+        {
+          "id": "b3-1",
+          "q": "How do you choose a fixture's scope?",
+          "a": [
+            "Use the widest scope that is still safe.",
+            "Things that are expensive and never changed by tests, like starting the app, can be session-scoped.",
+            "Anything a test changes, like a user or an API client with a token, should be function-scoped so every test starts clean."
+          ]
+        },
+        {
+          "id": "b3-2",
+          "q": "Why is teardown after yield better than a cleanup step at the end of the test?",
+          "a": [
+            "Code after yield runs even when the test fails halfway.",
+            "A cleanup line at the end of a test is skipped as soon as an assert fails, so the data piles up and breaks later tests."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b4",
+      "section": "Build it: a pytest framework from scratch",
+      "kind": "build",
+      "step": 4,
+      "title": "An API client and response models",
+      "summary": "`ApiClient` wraps a `requests.Session`: one place for the base URL, timeout, token, logging and error handling. **pydantic** models check that every response has the right shape and types.",
+      "steps": [
+        "`request(method, path, expected=...)` sends the call, logs it, and raises `ApiError` with the body on an unexpected status.",
+        "`login()` stores the token in the session headers, so every later call is authenticated.",
+        "Business methods like `create_order()` return a validated `Order` model, not raw JSON.",
+        "`Product` uses `extra=\"forbid\"`, so an undocumented new field fails the test."
+      ],
+      "code": [
+        {
+          "label": "api_client.py",
+          "url": "https://github.com/YuneshSh/python-for-qe-class/blob/main/framework/api_client.py"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "framework/api_client.py",
+          "lang": "python",
+          "code": "def request(self, method: str, path: str, expected: int | tuple[int, ...] | None = None, **kwargs):\n    \"\"\"Send a request. If `expected` is given, raise ApiError for any other status.\"\"\"\n    url = self.base_url + path\n    kwargs.setdefault(\"timeout\", self.timeout)\n    response = self.session.request(method, url, **kwargs)\n    log.info(\"%s %s -> %s in %.0f ms\", method, path, response.status_code, response.elapsed.total_seconds() * 1000)\n    if expected is not None:\n        allowed = (expected,) if isinstance(expected, int) else expected\n        if response.status_code not in allowed:\n            raise ApiError(method, url, response.status_code, response.text)\n    return response"
+        },
+        {
+          "file": "framework/api_client.py",
+          "lang": "python",
+          "code": "def create_order(self, items: list[dict], coupon: str | None = None) -> Order:\n    body = {\"items\": items, **({\"coupon\": coupon} if coupon else {})}\n    return Order.model_validate(self.post(\"/api/orders\", json=body, expected=201).json())"
+        }
+      ],
+      "qa": [
+        {
+          "id": "b4-1",
+          "q": "Why not call requests directly in every test?",
+          "a": [
+            "Tests should say what they check, not how HTTP works.",
+            "The client keeps the base URL, auth, timeouts, logging and errors in one place, so a test is one readable line per step and a change to the API is fixed once."
+          ]
+        },
+        {
+          "id": "b4-2",
+          "q": "What does pydantic add to an API test?",
+          "a": [
+            "It validates the whole response at once: required fields, types, ranges and allowed values, and it reports every problem with the field name.",
+            "You get a schema check for free every time you call the client."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b5",
+      "section": "Build it: a pytest framework from scratch",
+      "kind": "build",
+      "step": 5,
+      "title": "Custom exceptions and a retry helper",
+      "summary": "Clear failures save debugging time. Every framework error extends one `FrameworkError`, and `ApiError` carries the method, URL, status and body. A small `retry` helper handles things that are known to be eventually ready.",
+      "steps": [
+        "`FrameworkError` is the base class; `ApiError`, `ConfigError` and `TestDataError` extend it.",
+        "`ApiError.__init__` builds the message from its fields, so the report shows exactly which call failed.",
+        "`retry(action, attempts, delay, exceptions)` calls a function until it stops raising, then re-raises the last error.",
+        "Use `wait_until(condition, timeout)` to poll instead of `time.sleep`."
+      ],
+      "code": [
+        {
+          "label": "errors.py",
+          "url": "https://github.com/YuneshSh/python-for-qe-class/blob/main/framework/errors.py"
+        },
+        {
+          "label": "retry.py",
+          "url": "https://github.com/YuneshSh/python-for-qe-class/blob/main/framework/retry.py"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "framework/errors.py",
+          "lang": "python",
+          "code": "class FrameworkError(Exception):\n    \"\"\"Base class: `except FrameworkError` catches every error the framework raises on purpose.\"\"\"\n\n\nclass ApiError(FrameworkError):\n    \"\"\"An API call returned a status we did not expect.\"\"\"\n\n    def __init__(self, method: str, url: str, status: int, body: str):\n        self.method, self.url, self.status, self.body = method, url, status, body\n        super().__init__(f\"{method} {url} returned {status}: {body[:200]}\")\n\n\nclass ConfigError(FrameworkError):"
+        },
+        {
+          "file": "framework/retry.py",
+          "lang": "python",
+          "code": "def retry(action: Callable[[], T], attempts: int = 3, delay: float = 0.1,\n          exceptions: tuple[type[BaseException], ...] = (Exception,)) -> T:\n    \"\"\"Call action() until it does not raise, at most `attempts` times. Re-raises the last error.\"\"\"\n    if attempts < 1:\n        raise ValueError(\"attempts must be 1 or more\")\n    for attempt in range(1, attempts + 1):\n        try:\n            return action()\n        except exceptions:\n            if attempt == attempts:\n                raise\n            time.sleep(delay)\n    raise AssertionError(\"unreachable\")"
+        }
+      ],
+      "qa": [
+        {
+          "id": "b5-1",
+          "q": "Why give framework exceptions a common base class?",
+          "a": [
+            "Callers can catch everything the framework raises on purpose with one except, without also catching unrelated errors, and the class name in a failure tells you which layer broke."
+          ]
+        },
+        {
+          "id": "b5-2",
+          "q": "When is retrying acceptable in a test framework?",
+          "a": [
+            "Only for things that are known to be eventually consistent, like a service starting or an email arriving, with a small limit and a log of each retry.",
+            "Retrying assertions or whole tests hides real bugs."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b6",
+      "section": "Build it: a pytest framework from scratch",
+      "kind": "build",
+      "step": 6,
+      "title": "Test data from files and Faker",
+      "summary": "Test data lives in `data/`: CSV for tables like login cases, JSON for API bodies, YAML for rules. A frozen `User` dataclass keeps users read-only, and **Faker** makes unique, realistic users on demand.",
+      "steps": [
+        "`load_csv`, `load_json` and `load_yaml` find files in `data/` and raise `TestDataError` if one is missing.",
+        "`User` is `@dataclass(frozen=True)` with `repr=False` on the password, so it never appears in reports.",
+        "`User.from_row(row)` turns a CSV row into a User.",
+        "`new_user(faker)` adds a random suffix, so parallel tests never collide."
+      ],
+      "code": [
+        {
+          "label": "data.py",
+          "url": "https://github.com/YuneshSh/python-for-qe-class/blob/main/framework/data.py"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "framework/data.py",
+          "lang": "python",
+          "code": "@dataclass(frozen=True)\nclass User:\n    \"\"\"A test user (lesson 06). frozen=True: tests cannot change it by accident.\"\"\"\n    username: str\n    password: str = field(repr=False)  # never print passwords in reports\n    locked: bool = False\n\n    @property\n    def can_log_in(self) -> bool:\n        return not self.locked\n\n    @classmethod\n    def from_row(cls, row: dict) -> \"User\":\n        return cls(row[\"username\"], row[\"password\"], row.get(\"locked\", \"\").lower() == \"true\")\n\n\nSTANDARD_USER = User(\"standard_user\", \"secret123\")"
+        },
+        {
+          "file": "framework/data.py",
+          "lang": "python",
+          "code": "def new_user(faker) -> User:\n    \"\"\"A unique, valid user from Faker (lesson 09).\"\"\"\n    return User(f\"{faker.user_name()}_{uuid.uuid4().hex[:6]}\", faker.password(length=12))"
+        }
+      ],
+      "qa": [
+        {
+          "id": "b6-1",
+          "q": "Why keep test data in files instead of in the test code?",
+          "a": [
+            "Tables of cases are easier to read and review as data, anyone can add a case without touching code, and the same file can feed several tests.",
+            "Keep tiny, test-specific values in the test itself."
+          ]
+        },
+        {
+          "id": "b6-2",
+          "q": "Why must generated test data be unique?",
+          "a": [
+            "Tests run in parallel and are re-run after failures.",
+            "Fixed usernames collide with data from another worker or an earlier run; a unique suffix makes every test independent."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b7",
+      "section": "Build it: a pytest framework from scratch",
+      "kind": "build",
+      "step": 7,
+      "title": "Page objects and a header component",
+      "summary": "Every page gets a class with its **locators** and **actions**. `BasePage` holds the page and base URL and opens the page; the `Header` is a **component** that every page holds. Tests read like the user's steps.",
+      "steps": [
+        "`BasePage.open()` goes to `base_url + path` and returns `self`, so calls chain.",
+        "`LoginPage` finds fields by label and role: `get_by_label(\"Username\")`, `get_by_role(\"button\", name=\"Log in\")`.",
+        "`ProductsPage.add_to_cart(name, times)` hides how a product card is found.",
+        "`Header` is created inside `BasePage`: composition, so every page gets `page.header.cart_count`."
+      ],
+      "code": [
+        {
+          "label": "base_page.py",
+          "url": "https://github.com/YuneshSh/python-for-qe-class/blob/main/framework/pages/base_page.py"
+        },
+        {
+          "label": "login_page.py",
+          "url": "https://github.com/YuneshSh/python-for-qe-class/blob/main/framework/pages/login_page.py"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "framework/pages/base_page.py",
+          "lang": "python",
+          "code": "class BasePage:\n    path = \"/\"\n\n    def __init__(self, page: Page, base_url: str):\n        self.page = page\n        self.base_url = base_url.rstrip(\"/\")\n        self.header = Header(page)  # composition: a page HAS a header\n\n    def open(self):\n        self.page.goto(self.base_url + self.path)\n        return self  # returning self lets tests chain: LoginPage(...).open().login(...)"
+        },
+        {
+          "file": "framework/pages/login_page.py",
+          "lang": "python",
+          "code": "class LoginPage(BasePage):\n    path = \"/login\"\n\n    def __init__(self, page, base_url):\n        super().__init__(page, base_url)\n        self.username = page.get_by_label(\"Username\")\n        self.password = page.get_by_label(\"Password\")\n        self.submit = page.get_by_role(\"button\", name=\"Log in\")\n        self.error = page.get_by_test_id(\"login-error\")\n\n    def login(self, username: str, password: str):\n        self.username.fill(username)\n        self.password.fill(password)\n        self.submit.click()\n        return self"
+        }
+      ],
+      "qa": [
+        {
+          "id": "b7-1",
+          "q": "Should page objects contain assertions?",
+          "a": [
+            "Usually not.",
+            "Page objects expose locators and actions, and tests decide what to check.",
+            "That keeps page objects reusable for many different checks, and the assertions stay visible in the test."
+          ]
+        },
+        {
+          "id": "b7-2",
+          "q": "Why is the header a component and not part of a base page?",
+          "a": [
+            "It is a piece of UI with its own locators and actions.",
+            "As a separate class it is written once, can be tested on its own, and pages that have it simply hold one."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b8",
+      "section": "Build it: a pytest framework from scratch",
+      "kind": "build",
+      "step": 8,
+      "title": "Settings per environment and markers",
+      "summary": "The same tests run on your laptop, in CI and against staging. Settings come from `config/default.yaml`, then `config/<env>.yaml`, and environment variables win. A `--env` option and a hook make pytest aware of them.",
+      "steps": [
+        "`load_settings(env)` merges the two YAML files and `GROW_*` environment variables into a frozen `Settings`.",
+        "Values are converted to the right type: `GROW_HEADLESS=false` becomes a real `False`.",
+        "`pytest_addoption` adds `--env` and `--runslow`; the `settings` fixture reads `--env`.",
+        "`pytest_collection_modifyitems` skips tests marked `slow` unless you pass `--runslow`."
+      ],
+      "code": [
+        {
+          "label": "config.py",
+          "url": "https://github.com/YuneshSh/python-for-qe-class/blob/main/framework/config.py"
+        },
+        {
+          "label": "conftest.py",
+          "url": "https://github.com/YuneshSh/python-for-qe-class/blob/main/conftest.py"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "framework/config.py",
+          "lang": "python",
+          "code": "def load_settings(env: str = \"local\", environ: dict | None = None) -> Settings:\n    environ = os.environ if environ is None else environ\n    values = {**_read(\"default\"), **_read(env), \"env\": env}\n    for f in fields(Settings):\n        key = \"GROW_\" + f.name.upper()\n        if key in environ:\n            values[f.name] = environ[key]\n    missing = [f.name for f in fields(Settings) if f.name not in values]\n    if missing:\n        raise ConfigError(f\"missing settings: {', '.join(missing)}\")\n    return Settings(**{f.name: _convert(f.type, values[f.name]) for f in fields(Settings)})"
+        },
+        {
+          "file": "conftest.py",
+          "lang": "python",
+          "code": "def pytest_addoption(parser):\n    parser.addoption(\"--env\", default=\"local\", help=\"config/<env>.yaml to load (default: local)\")\n    parser.addoption(\"--runslow\", action=\"store_true\", help=\"also run tests marked @pytest.mark.slow\")"
+        }
+      ],
+      "qa": [
+        {
+          "id": "b8-1",
+          "q": "Why should environment variables override the config files?",
+          "a": [
+            "So CI and each developer can change a value, such as a URL, timeout or secret, without editing a shared file.",
+            "Secrets in particular must never be committed, so they always arrive through the environment."
+          ]
+        },
+        {
+          "id": "b8-2",
+          "q": "What is a pytest hook, and when do you write one?",
+          "a": [
+            "A function with a reserved name that pytest calls at a certain moment: adding options, changing the collected tests, building reports.",
+            "Write one when a fixture is not enough, for example to skip a whole group of tests or attach evidence to a report."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b9",
+      "section": "Build it: a pytest framework from scratch",
+      "kind": "build",
+      "step": 9,
+      "title": "Database checks and failure screenshots",
+      "summary": "Two kinds of evidence. `DbChecker` reads the database with **parameterised SQL** to prove what an API call saved. A `pytest_runtest_makereport` **hook** saves a screenshot and the page HTML for every failed UI test and puts the picture in the HTML report.",
+      "steps": [
+        "`DbChecker.query(sql, params)` always passes values as `?` parameters and returns dicts.",
+        "Helpers like `order(order_id)` and `items_add_up(order_id)` keep SQL out of the tests.",
+        "The hook wraps report creation: if the call phase failed and the test used `page`, save the evidence.",
+        "Run `pytest --html=reports/report.html --self-contained-html` and open the report."
+      ],
+      "code": [
+        {
+          "label": "db_checks.py",
+          "url": "https://github.com/YuneshSh/python-for-qe-class/blob/main/framework/db_checks.py"
+        },
+        {
+          "label": "conftest.py",
+          "url": "https://github.com/YuneshSh/python-for-qe-class/blob/main/conftest.py"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "framework/db_checks.py",
+          "lang": "python",
+          "code": "def query(self, sql: str, params: tuple = ()) -> list[dict]:\n    \"\"\"Always pass values as params (the ?), never with f-strings: that is how SQL injection happens.\"\"\"\n    with closing(sqlite3.connect(self.path)) as conn:  # closing(): sqlite's own `with` does not close\n        conn.row_factory = sqlite3.Row\n        return [dict(row) for row in conn.execute(sql, params).fetchall()]"
+        },
+        {
+          "file": "conftest.py",
+          "lang": "python",
+          "code": "@pytest.hookimpl(wrapper=True)\ndef pytest_runtest_makereport(item, call):\n    \"\"\"After each test phase: if a UI test failed, save a screenshot and attach it to the HTML report (lesson 16).\"\"\"\n    report = yield\n    if report.when == \"call\" and report.failed and \"page\" in item.funcargs:\n        files = save_failure_artifacts(item.funcargs[\"page\"], ROOT / \"test-results\" / \"failures\", item.nodeid)\n        html_plugin = item.config.pluginmanager.getplugin(\"html\")\n        if html_plugin is not None:\n            import base64\n\n            from pytest_html import extras\n            png = base64.b64encode(files[\"screenshot\"].read_bytes()).decode()\n            report.extras = [*getattr(report, \"extras\", []), extras.png(png, \"Screenshot at failure\")]\n        report.sections.append((\"failure evidence\", f\"screenshot: {files['screenshot']}\"))\n    return report"
+        }
+      ],
+      "qa": [
+        {
+          "id": "b9-1",
+          "q": "Why check the database when the API already returned 201?",
+          "a": [
+            "The response only says what the API claims.",
+            "A database check proves the order, its line items and its total were really stored correctly, and that a failed request left nothing behind."
+          ]
+        },
+        {
+          "id": "b9-2",
+          "q": "What evidence should a failed UI test leave?",
+          "a": [
+            "A screenshot of the moment it failed, the page HTML or a Playwright trace, the error with expected and actual values, and the logs.",
+            "With those, most failures can be diagnosed without re-running the test."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b10",
+      "section": "Build it: a pytest framework from scratch",
+      "kind": "build",
+      "step": 10,
+      "title": "Run it all in CI",
+      "summary": "A GitHub Actions workflow runs the whole suite on every push and pull request, on an old and a new Python, with four parallel workers, and uploads the reports even when tests fail.",
+      "steps": [
+        "Use `actions/setup-python` with `cache: pip` and a matrix of `3.12` and `3.14`.",
+        "Install the requirements, then `python -m playwright install --with-deps chromium`.",
+        "Run `pytest -n 4 --dist loadfile --junitxml=... --html=...`.",
+        "Upload `reports/` and `test-results/` with `if: always()`.",
+        "Add a `workflow_dispatch` input to start a run with a planted bug and watch it go red."
+      ],
+      "code": [
+        {
+          "label": "python-tests.yml",
+          "url": "https://github.com/YuneshSh/python-for-qe-class/blob/main/.github/workflows/python-tests.yml"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": ".github/workflows/python-tests.yml",
+          "lang": "yaml",
+          "code": "steps:\n  - uses: actions/checkout@v7\n\n  - uses: actions/setup-python@v7\n    with:\n      python-version: ${{ matrix.python-version }}\n      cache: pip\n\n  - name: Install dependencies\n    run: pip install -r requirements.txt\n\n  - name: Install Chromium for Playwright\n    run: python -m playwright install --with-deps chromium\n\n  - name: Run every lesson (4 workers)\n    run: >\n      pytest -n 4 --dist loadfile\n      --junitxml=reports/junit.xml\n      --html=reports/report.html --self-contained-html\n\n  - name: Upload the reports\n    if: always()\n    uses: actions/upload-artifact@v7\n    with:\n      name: reports-python-${{ matrix.python-version }}\n      path: |\n        reports/\n        test-results/\n      retention-days: 14"
+        }
+      ],
+      "qa": [
+        {
+          "id": "b10-1",
+          "q": "Why upload test reports with if: always()?",
+          "a": [
+            "Steps after a failed step are skipped by default, and a failed run is exactly when you need the report and screenshots. if: always() makes the upload run no matter what happened before."
+          ]
+        },
+        {
+          "id": "b10-2",
+          "q": "What must be true before you run tests in parallel?",
+          "a": [
+            "Every test must be independent: its own data, no shared global state, no reliance on order, and unique names for anything it creates.",
+            "Then pytest-xdist can spread tests across workers safely."
+          ]
+        }
+      ]
+    }
+  ]
+}
