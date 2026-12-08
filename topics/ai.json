@@ -1,0 +1,2028 @@
+{
+  "id": "ai",
+  "title": "AI in Testing",
+  "tagline": "How AI changed testing: using AI to test, AI checkpoints and guardrails, testing AI features, and building testing agents and an eval harness.",
+  "repo": "https://github.com/YuneshSh/ai-in-testing-class",
+  "source": "https://github.com/YuneshSh/ai-in-testing-class#interview-questions--answers",
+  "items": [
+    {
+      "id": "intro",
+      "section": "AI in Testing",
+      "title": "Why AI in Testing",
+      "summary": "How AI changed testing, where and how to use it, advanced techniques, AI checkpoints and guardrails, and building your own testing agents and eval harness. Every lesson is a **Playwright + TypeScript** test against a demo shop with three AI features. No API key needed: a built-in fake model runs everything, and `GROW_AI=claude` switches to Claude.",
+      "code": [
+        {
+          "label": "ai-in-testing-class repo",
+          "url": "https://github.com/YuneshSh/ai-in-testing-class"
+        }
+      ],
+      "video": null,
+      "qa": [
+        {
+          "q": "How has AI changed software testing?",
+          "a": [
+            "It shortened the path from a requirement to running checks: drafting test cases, data and code takes minutes.",
+            "It added new work: testing AI features, which give different answers every time.",
+            "It did not remove the core of testing: deciding what correct means, what matters most, and whether to trust a result."
+          ],
+          "id": "g-1"
+        },
+        {
+          "q": "Will AI replace testers?",
+          "a": [
+            "It replaces typing, not judgment.",
+            "Someone still has to decide what to test, check that AI output is right, and own the risk.",
+            "Testers who use AI well do more, and testers who can test AI products are in demand."
+          ],
+          "id": "g-2"
+        },
+        {
+          "q": "What is the biggest risk of using AI in testing?",
+          "a": [
+            "Trusting output you did not verify: tests that check nothing, healed tests that hide bugs, invented facts in reports.",
+            "Every AI step needs a check: a schema, a rule, a human review, or a test that fails when the feature breaks."
+          ],
+          "id": "g-3"
+        },
+        {
+          "q": "What is the difference between \"AI for testing\" and \"testing AI\"?",
+          "a": [
+            "AI for testing uses models to help test any software (writing tests, triage).",
+            "Testing AI checks software that contains a model (chatbots, generators, agents).",
+            "This course covers both: Parts 2-3 mostly the first, Parts 3-5 the second."
+          ],
+          "id": "g-4"
+        },
+        {
+          "q": "Codex and Claude Code: what is the same?",
+          "a": [
+            "Both are coding agents that read a project instruction file, edit files, run commands and tests, support sub-agents and MCP, and can run headless in CI."
+          ],
+          "id": "g-5"
+        },
+        {
+          "q": "How do you limit what Codex can do?",
+          "a": [
+            "Sandbox modes (read-only, workspace-write) and approval policies, plus AGENTS.md rules.",
+            "In CI, run it with the least access it needs."
+          ],
+          "id": "g-6"
+        },
+        {
+          "q": "Can Playwright's test agents run with Codex?",
+          "a": [
+            "Yes: `npx playwright init-agents --loop=codex` writes the planner, generator and healer as Codex agents in `.codex/agents/`."
+          ],
+          "id": "g-7"
+        },
+        {
+          "q": "How would you compare two coding agents for your team?",
+          "a": [
+            "Give both the same small, real tasks from your backlog, review the diffs blind, and measure: tests that pass and fail correctly, review comments needed, time and cost."
+          ],
+          "id": "g-8"
+        }
+      ]
+    },
+    {
+      "id": "00",
+      "section": "AI in Testing",
+      "title": "What AI changed in software testing",
+      "summary": "The same feature, product search, tested three ways: a **manual checklist** (2015), a **scripted test** (2022), and **AI drafts the cases, a person approves, code runs them** (2026). What got faster, and what did not change: someone still decides what correct means.",
+      "code": [
+        {
+          "label": "00-what-ai-changed.spec.ts",
+          "url": "https://github.com/YuneshSh/ai-in-testing-class/blob/main/tests/lessons/00-what-ai-changed.spec.ts"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "tests/lessons/00-what-ai-changed.spec.ts",
+          "lang": "ts",
+          "code": "test('2026: AI drafts the cases, a person approves, code runs them', async ({ request }) => {\n  // 1. AI turns the story into structured cases (fake model by default, Claude with GROW_AI=claude)\n  const { cases } = await storyToCases(STORIES.search);\n  expect(cases.length).toBeGreaterThanOrEqual(3);\n\n  // 2. A person reviews and keeps what matters. Here: the approved checks, written as data.\n  const approved = [\n    { q: 'MUG', expect: ['Coffee Mug'] },          // case-insensitive\n    { q: 'lamp', expect: ['Desk Lamp'] },          // part of a name\n    { q: '', expectCount: 6 },                     // empty search shows all\n    { q: 'zzz', expectCount: 0 },                  // no match\n  ];\n\n  // 3. Code runs every approved check against the real API.\n  for (const check of approved) {\n    const res = await request.get(`/api/products?q=${encodeURIComponent(check.q)}`);\n    const names = (await res.json()).map((p: { name: string }) => p.name);\n    if (check.expect) expect(names, `search \"${check.q}\"`).toEqual(check.expect);\n    if (check.expectCount !== undefined) expect(names, `search \"${check.q}\"`).toHaveLength(check.expectCount);\n  }\n});"
+        }
+      ],
+      "qa": [
+        {
+          "q": "What part of testing did AI speed up most?",
+          "a": [
+            "Writing: test cases from stories, test data, first drafts of test code, bug report text, and failure summaries."
+          ],
+          "id": "00-1"
+        },
+        {
+          "q": "What is the \"oracle problem\" and did AI solve it?",
+          "a": [
+            "Knowing the correct expected result.",
+            "AI did not solve it: a model can suggest an expected value, but a person (or a spec) must decide it, otherwise the test just encodes the model's guess."
+          ],
+          "id": "00-2"
+        },
+        {
+          "q": "Where should a person stay in the loop?",
+          "a": [
+            "Choosing what to test, approving AI-drafted cases, any change to an expected value, risky actions (money, data, production), and the final release decision."
+          ],
+          "id": "00-3"
+        },
+        {
+          "q": "How do you introduce AI into an existing QA team?",
+          "a": [
+            "Start with low-risk, easy-to-verify uses (test case drafts, data, log summaries), write down rules (CLAUDE.md / AGENTS.md), measure time saved and defects caught, then move to agents and gates with guardrails."
+          ],
+          "id": "00-4"
+        }
+      ]
+    },
+    {
+      "id": "01",
+      "section": "AI in Testing",
+      "title": "How LLMs work, for testers",
+      "summary": "Five facts that change how you test anything built on an LLM: answers vary (**temperature**), you pay per **token**, the **context window** is finite, models can **hallucinate**, and they are slow. Each one shown with a test.",
+      "code": [
+        {
+          "label": "01-how-llms-work.spec.ts",
+          "url": "https://github.com/YuneshSh/ai-in-testing-class/blob/main/tests/lessons/01-how-llms-work.spec.ts"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "tests/lessons/01-how-llms-work.spec.ts",
+          "lang": "ts",
+          "code": "test('same prompt 20 times gives many different answers', async ({ request }) => {\n  const answers = new Set<string>();\n  for (let i = 0; i < 20; i++) {\n    const res = await request.post('/api/ai/describe', { data: { ...MUG, temperature: 1 } });\n    answers.add((await res.json()).text);\n  }\n  test.info().annotations.push({ type: 'distinct answers', description: `${answers.size} of 20` });\n  expect(answers.size).toBeGreaterThan(5); // so `expect(text).toBe('...')` would be a flaky test\n});"
+        },
+        {
+          "file": "tests/lessons/01-how-llms-work.spec.ts",
+          "lang": "ts",
+          "code": "test('tokens and cost: you pay for what goes in and what comes out', async ({ request }) => {\n  const body = await (await request.post('/api/ai/describe', { data: MUG })).json();\n  expect(body.usage.input_tokens).toBeGreaterThan(0);\n  expect(body.usage.output_tokens).toBeGreaterThan(0);\n  expect(roughTokens('four')).toBe(1); // rule of thumb: 1 token is about 4 characters of English\n\n  // A test suite that calls a real model 500 times a day: what does it cost?\n  const perCall = estimateCost('claude-opus-5-5', 800, 300);\n  const perDay = perCall * 500;\n  test.info().annotations.push({ type: 'cost', description: `$${perCall.toFixed(4)} per call, $${perDay.toFixed(2)} per day` });\n  expect(perDay).toBeLessThan(10);\n  expect(estimateCost('claude-haiku-5-5', 800, 300)).toBeLessThan(perCall); // smaller models are cheaper: use them for simple checks\n});"
+        }
+      ],
+      "qa": [
+        {
+          "q": "Why can't you assert exact text from an LLM?",
+          "a": [
+            "Sampling makes answers vary from run to run, so exact-text asserts are flaky.",
+            "Check properties (facts present, format, length, banned content) or use a judge and a pass rate."
+          ],
+          "id": "01-1"
+        },
+        {
+          "q": "What does temperature do?",
+          "a": [
+            "It controls randomness. 0 makes the model pick the most likely tokens (mostly repeatable), higher values give more variety.",
+            "Even at 0, real models are not guaranteed to be identical every time."
+          ],
+          "id": "01-2"
+        },
+        {
+          "q": "What is a token and why does a tester care?",
+          "a": [
+            "A piece of text, about 4 characters of English.",
+            "You pay per input and output token, limits are in tokens, and long prompts are slower.",
+            "Tests that call a real model have a real cost."
+          ],
+          "id": "01-3"
+        },
+        {
+          "q": "What is a context window?",
+          "a": [
+            "The maximum tokens a model can read at once (prompt + documents + history).",
+            "Big, but not infinite: filter and summarise logs before you send them."
+          ],
+          "id": "01-4"
+        },
+        {
+          "q": "What is hallucination and how do you test for it?",
+          "a": [
+            "A confident answer that is not supported by facts.",
+            "Test with questions the system cannot know (it should say \"I don't know\") and by checking claims against the sources it was given (groundedness, lesson 12)."
+          ],
+          "id": "01-5"
+        },
+        {
+          "q": "What non-functional things should you test in an AI feature?",
+          "a": [
+            "Latency, cost per call, behaviour on timeouts and rate limits, refusals, very long inputs, and what happens when the model provider is down."
+          ],
+          "id": "01-6"
+        }
+      ]
+    },
+    {
+      "id": "02",
+      "section": "AI in Testing",
+      "title": "Where AI fits in testing",
+      "summary": "A one-page map of the testing lifecycle: where AI helps, which lesson covers it, and **how you verify its work**. The rule of the whole track: use AI only where you can check it. Plus where not to use it.",
+      "code": [
+        {
+          "label": "02-where-ai-fits.spec.ts",
+          "url": "https://github.com/YuneshSh/ai-in-testing-class/blob/main/tests/lessons/02-where-ai-fits.spec.ts"
+        },
+        {
+          "label": "ai-testing-map.json",
+          "url": "https://github.com/YuneshSh/ai-in-testing-class/blob/main/data/ai-testing-map.json"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "data/ai-testing-map.json",
+          "lang": "json",
+          "code": "{ \"stage\": \"Requirements\", \"use\": \"Find gaps and ambiguity in user stories\", \"lesson\": \"04\", \"verify\": \"The team answers each question; a person keeps or drops each one\", \"risk\": \"low\" },"
+        },
+        {
+          "file": "tests/lessons/02-where-ai-fits.spec.ts",
+          "lang": "ts",
+          "code": "test('high-risk uses always keep a person or a hard rule in charge', () => {\n  for (const m of map.filter((x) => x.risk === 'high')) expect(m.verify).toMatch(/person|human|approve|deterministic|calibrated|pass rates/i);\n});"
+        }
+      ],
+      "qa": [
+        {
+          "q": "Where in the testing lifecycle can AI help?",
+          "a": [
+            "Requirements review, test design, test data, automation code, execution (browser agents), visual and accessibility checks, exploration, triage, reporting, and as the subject under test."
+          ],
+          "id": "02-1"
+        },
+        {
+          "q": "What is the one rule for using AI in testing?",
+          "a": [
+            "Use it only where you can verify its output, cheaply and reliably."
+          ],
+          "id": "02-2"
+        },
+        {
+          "q": "Where should you not use AI?",
+          "a": [
+            "As the only pass/fail decision, for exact calculations code does better, for anything you cannot check, and with real customer data sent to an outside model without approval."
+          ],
+          "id": "02-3"
+        },
+        {
+          "q": "How do you decide whether an AI use is worth it?",
+          "a": [
+            "Time saved, cost per run, how easy it is to verify, and the damage if it is wrong.",
+            "High damage needs a person or a deterministic rule in charge."
+          ],
+          "id": "02-4"
+        }
+      ]
+    },
+    {
+      "id": "03",
+      "section": "AI in Testing",
+      "title": "Prompting for testers",
+      "summary": "Prompt templates kept in the repo like code: a **role**, the **context**, **rules** and a required **output shape**. The answer is JSON checked by a **zod schema**, with retries when it breaks and few-shot examples when the format keeps going wrong.",
+      "code": [
+        {
+          "label": "03-prompting-for-testers.spec.ts",
+          "url": "https://github.com/YuneshSh/ai-in-testing-class/blob/main/tests/lessons/03-prompting-for-testers.spec.ts"
+        },
+        {
+          "label": "story-to-cases.md",
+          "url": "https://github.com/YuneshSh/ai-in-testing-class/blob/main/prompts/story-to-cases.md"
+        },
+        {
+          "label": "test-design.ts",
+          "url": "https://github.com/YuneshSh/ai-in-testing-class/blob/main/framework/test-design.ts"
+        },
+        {
+          "label": "ai.ts",
+          "url": "https://github.com/YuneshSh/ai-in-testing-class/blob/main/framework/ai.ts"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "prompts/story-to-cases.md",
+          "lang": "yaml",
+          "code": "You are a senior QA engineer. Turn the user story below into test cases.\n\nRules:\n- Cover positive, negative, boundary and edge cases.\n- Every case needs clear steps and ONE expected result a tester can check.\n- Use the exact numbers from the story for boundaries (test just below, on, and just above each limit).\n- Do not invent features the story does not mention. If something is unclear, write it as a case with priority \"low\" and say what is unclear in the title.\n- Give each case an id like TC-01."
+        },
+        {
+          "file": "framework/test-design.ts",
+          "lang": "ts",
+          "code": "export const TestCase = z.object({\n  id: z.string().regex(/^TC-\\d{2,}$/),\n  title: z.string().min(5),\n  type: z.enum(['positive', 'negative', 'boundary', 'edge']),\n  steps: z.array(z.string().min(3)).min(1),\n  expected: z.string().min(3),\n  priority: z.enum(['high', 'medium', 'low']),\n});"
+        },
+        {
+          "file": "tests/lessons/03-prompting-for-testers.spec.ts",
+          "lang": "ts",
+          "code": "test('the schema rejects an answer with a missing field', () => {\n  const sloppy = { cases: [{ id: 'TC-01', title: 'Refund works', type: 'positive', steps: ['Refund an order'], priority: 'high' }] }; // no \"expected\"\n  const result = TestCases.safeParse(sloppy);\n  expect(result.success).toBe(false);\n  expect(result.error!.issues[0].path).toEqual(['cases', 0, 'expected']);\n});"
+        }
+      ],
+      "qa": [
+        {
+          "q": "What makes a good prompt for test work?",
+          "a": [
+            "A role, the context (the story or code), clear rules, and a required output shape.",
+            "Short and specific beats long and vague."
+          ],
+          "id": "03-1"
+        },
+        {
+          "q": "Why ask for structured output?",
+          "a": [
+            "JSON matching a schema can be validated and used by code.",
+            "Free text has to be parsed and fails silently."
+          ],
+          "id": "03-2"
+        },
+        {
+          "q": "What is a schema and which tool do you use?",
+          "a": [
+            "A description of the exact shape of the data.",
+            "In TypeScript, zod; in Python, pydantic.",
+            "The same schema can be sent to the model (structured outputs) and used to validate the answer."
+          ],
+          "id": "03-3"
+        },
+        {
+          "q": "What should happen when the model's answer breaks the schema?",
+          "a": [
+            "Reject it, ask again with a limit on retries, and log it.",
+            "Never patch it up silently."
+          ],
+          "id": "03-4"
+        },
+        {
+          "q": "Where should prompts live?",
+          "a": [
+            "In the repo, as templates, reviewed and versioned like code.",
+            "A prompt change is a code change and should run the eval (lesson 16)."
+          ],
+          "id": "03-5"
+        },
+        {
+          "q": "What is few-shot prompting?",
+          "a": [
+            "Including one or a few examples of the desired output in the prompt.",
+            "Use short, real examples when the format keeps coming out wrong."
+          ],
+          "id": "03-6"
+        }
+      ]
+    },
+    {
+      "id": "04",
+      "section": "AI in Testing",
+      "title": "AI for requirements and test design",
+      "summary": "Before code exists, AI reviews the refund story: **ambiguities** to ask about, **boundary values** (29, 30, 31 days), **risks** ranked by impact and likelihood, and a **traceability** check. A person approves, then the boundary cases run against the real API.",
+      "code": [
+        {
+          "label": "04-requirements-and-test-design.spec.ts",
+          "url": "https://github.com/YuneshSh/ai-in-testing-class/blob/main/tests/lessons/04-requirements-and-test-design.spec.ts"
+        },
+        {
+          "label": "test-design.ts",
+          "url": "https://github.com/YuneshSh/ai-in-testing-class/blob/main/framework/test-design.ts"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "framework/test-design.ts",
+          "lang": "ts",
+          "code": "export function boundariesFrom(story: string) {\n  const out: { field: string; limit: number; values: number[]; reason: string }[] = [];\n  for (const m of story.matchAll(/(\\$?)(\\d+(?:\\.\\d+)?)\\s*(%|days?|business days)?/g)) {\n    const limit = Number(m[2]);\n    if (limit === 0) continue;\n    const step = m[1] === '$' ? 0.01 : 1;\n    const field = m[3] ? m[3].replace(/s$/, '') : m[1] ? 'amount' : 'number';\n    if (out.some((b) => b.limit === limit)) continue;\n    out.push({ field, limit, values: [round(limit - step), limit, round(limit + step)], reason: `\"${m[0].trim()}\" is a limit: test just below, on and just above it` });\n  }\n  return out;\n}"
+        },
+        {
+          "file": "tests/lessons/04-requirements-and-test-design.spec.ts",
+          "lang": "ts",
+          "code": "for (const [age, allowed] of [[29, true], [30, true], [31, false]] as const) {\n  test(`refund an order that is ${age} days old -> ${allowed ? 'allowed' : 'rejected'}`, async ({ request }) => {\n    const order = await (await request.post('/api/orders', { data: { items: [{ productId: 3, qty: 1 }], createdDaysAgo: age } })).json();\n    const res = await request.post(`/api/orders/${order.id}/refund`);\n    expect(res.status()).toBe(allowed ? 200 : 409);\n  });\n}"
+        }
+      ],
+      "qa": [
+        {
+          "q": "How can AI help before any code exists?",
+          "a": [
+            "Reviewing stories for ambiguity, missing rules, numbers to test around, and risks, so questions get answered before they turn into bugs."
+          ],
+          "id": "04-1"
+        },
+        {
+          "q": "How do you derive boundary values?",
+          "a": [
+            "For every limit, test just below, on, and just above it: 29, 30 and 31 days for a 30-day rule."
+          ],
+          "id": "04-2"
+        },
+        {
+          "q": "How do you rank test cases by risk?",
+          "a": [
+            "Impact times likelihood.",
+            "Money, security and data loss are high impact; off-by-one boundaries are high likelihood."
+          ],
+          "id": "04-3"
+        },
+        {
+          "q": "What is a traceability matrix?",
+          "a": [
+            "A map from each requirement to the tests that cover it.",
+            "A requirement with no test is a gap."
+          ],
+          "id": "04-4"
+        },
+        {
+          "q": "Why should a person approve AI-drafted test cases?",
+          "a": [
+            "The model can misread the story, invent rules, or miss what matters to the business.",
+            "Approval keeps the suite focused and correct."
+          ],
+          "id": "04-5"
+        }
+      ]
+    },
+    {
+      "id": "05",
+      "section": "AI in Testing",
+      "title": "AI-generated test data",
+      "summary": "200 tricky customers from a model: accents, scripts, locales, plus-addressing. Every record is **validated** by a schema (a few are broken), the **seed** makes it repeatable, and **personal data is masked** before it reaches a log or a prompt.",
+      "code": [
+        {
+          "label": "05-ai-test-data.spec.ts",
+          "url": "https://github.com/YuneshSh/ai-in-testing-class/blob/main/tests/lessons/05-ai-test-data.spec.ts"
+        },
+        {
+          "label": "test-data.ts",
+          "url": "https://github.com/YuneshSh/ai-in-testing-class/blob/main/framework/test-data.ts"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "framework/test-data.ts",
+          "lang": "ts",
+          "code": "export const Customer = z.object({\n  name: z.string().refine((s) => s.trim().length > 0, 'name must not be blank').refine((s) => s.length <= 80, 'name is longer than 80 characters'),\n  email: z.string().regex(/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/, 'email is not valid'),\n  locale: z.string().regex(/^[a-z]{2}-[A-Z]{2}$/, 'locale must look like en-GB'),\n  note: z.string(),\n});"
+        },
+        {
+          "file": "tests/lessons/05-ai-test-data.spec.ts",
+          "lang": "ts",
+          "code": "test('broken records are caught before any test uses them', async () => {\n  const { rejected } = await generateCustomers(200, 42);\n  expect(rejected.length).toBeGreaterThan(0);\n  const problems = rejected.flatMap((r) => r.problems);\n  expect(problems).toEqual(expect.arrayContaining(['name must not be blank']));\n  test.info().attach('rejected.json', { body: JSON.stringify(rejected, null, 2), contentType: 'application/json' });\n});"
+        }
+      ],
+      "qa": [
+        {
+          "q": "What is AI good at for test data?",
+          "a": [
+            "Variety: names in many scripts, locales, unusual but valid formats, edge cases you would not think of."
+          ],
+          "id": "05-1"
+        },
+        {
+          "q": "What must you do with generated data before use?",
+          "a": [
+            "Validate every record with a schema.",
+            "Models return broken records now and then."
+          ],
+          "id": "05-2"
+        },
+        {
+          "q": "Why keep a seed?",
+          "a": [
+            "So a failing test with generated data can be repeated exactly."
+          ],
+          "id": "05-3"
+        },
+        {
+          "q": "How do you handle personal data?",
+          "a": [
+            "Use synthetic data, never real customer data in prompts without approval, and mask emails, phones and cards in logs, reports and screenshots."
+          ],
+          "id": "05-4"
+        },
+        {
+          "q": "Should generated data replace hand-picked edge cases?",
+          "a": [
+            "No.",
+            "Keep a small fixed set of known edge cases and add generated variety on top."
+          ],
+          "id": "05-5"
+        }
+      ]
+    },
+    {
+      "id": "06",
+      "section": "AI in Testing",
+      "title": "AI coding assistants for test automation",
+      "summary": "Claude Code, OpenAI Codex, GitHub Copilot and Cursor make the same mistakes in test code: **made-up locators**, hard waits, tests with no assertion. Put your rules in **CLAUDE.md / AGENTS.md** and review every draft, with automatic checks first.",
+      "code": [
+        {
+          "label": "06-ai-coding-assistants.spec.ts",
+          "url": "https://github.com/YuneshSh/ai-in-testing-class/blob/main/tests/lessons/06-ai-coding-assistants.spec.ts"
+        },
+        {
+          "label": "cart-draft.spec.ts",
+          "url": "https://github.com/YuneshSh/ai-in-testing-class/blob/main/examples/ai-drafts/cart-draft.spec.ts"
+        },
+        {
+          "label": "CLAUDE.md",
+          "url": "https://github.com/YuneshSh/ai-in-testing-class/blob/main/CLAUDE.md"
+        },
+        {
+          "label": "AGENTS.md",
+          "url": "https://github.com/YuneshSh/ai-in-testing-class/blob/main/AGENTS.md"
+        },
+        {
+          "label": "test-review.ts",
+          "url": "https://github.com/YuneshSh/ai-in-testing-class/blob/main/framework/test-review.ts"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "examples/ai-drafts/cart-draft.spec.ts",
+          "lang": "ts",
+          "code": "test('apply a coupon', async ({ page }) => {\n  await page.goto('/cart');\n  await page.getByLabel('Coupon').fill('SAVE10');\n  await page.locator('#apply-coupon').click();\n  await page.waitForTimeout(2000);\n  expect(page.getByTestId('total')).toBeTruthy();\n});"
+        },
+        {
+          "file": "tests/lessons/06-ai-coding-assistants.spec.ts",
+          "lang": "ts",
+          "code": "test('automatic review finds the classic AI mistakes in the draft', () => {\n  const rules = reviewTestCode(draft).map((i) => i.rule);\n  test.info().attach('review.json', { body: JSON.stringify(reviewTestCode(draft), null, 2), contentType: 'application/json' });\n  expect(rules).toEqual(expect.arrayContaining(['hard-wait', 'weak-assertion', 'brittle-locator', 'force-click', 'no-assertion']));\n});"
+        }
+      ],
+      "qa": [
+        {
+          "q": "How do you get better test code from an AI assistant?",
+          "a": [
+            "Write your rules where it reads them (CLAUDE.md, AGENTS.md, copilot-instructions.md), ask for small changes, give it the real page or API to look at, and review every diff."
+          ],
+          "id": "06-1"
+        },
+        {
+          "q": "What mistakes do AI assistants typically make in test code?",
+          "a": [
+            "Made-up locators, hard waits, tests with no or weak assertions, forced clicks, copying the bug into the expected value, and changing assertions to make a test pass."
+          ],
+          "id": "06-2"
+        },
+        {
+          "q": "What is CLAUDE.md, and what is AGENTS.md?",
+          "a": [
+            "Project instruction files.",
+            "Claude Code reads CLAUDE.md; OpenAI Codex, Cursor, the Copilot coding agent and others read AGENTS.md.",
+            "Keep the same rules in both."
+          ],
+          "id": "06-3"
+        },
+        {
+          "q": "How do you check an AI-written test is useful?",
+          "a": [
+            "Run it (it passes), then break the feature or switch on a planted bug (it must fail).",
+            "A test that never fails is worthless."
+          ],
+          "id": "06-4"
+        },
+        {
+          "q": "How do Claude Code, Codex, Copilot and Cursor differ for a tester?",
+          "a": [
+            "Claude Code and Codex are agents that edit files and run commands (terminal, IDE, cloud, CI); Copilot is strongest at inline completion with an agent mode and a PR agent; Cursor is an AI-first editor with an agent.",
+            "The review discipline is the same for all of them."
+          ],
+          "id": "06-5"
+        },
+        {
+          "q": "What is OpenAI Codex?",
+          "a": [
+            "OpenAI's coding agent: a CLI (`codex`), IDE extension and cloud tasks.",
+            "It reads AGENTS.md, runs in a sandbox with approval modes, and `codex exec` runs it non-interactively for scripts and CI."
+          ],
+          "id": "06-6"
+        }
+      ]
+    },
+    {
+      "id": "07",
+      "section": "AI in Testing",
+      "title": "Playwright MCP and Playwright test agents",
+      "summary": "**MCP** gives an AI a real browser. `npx playwright init-agents` adds a **planner**, **generator** and **healer** for Claude Code or Codex. The healer is powerful and risky: a guard auto-accepts locator fixes and sends changed assertions to a person.",
+      "code": [
+        {
+          "label": "07-playwright-mcp-and-agents.spec.ts",
+          "url": "https://github.com/YuneshSh/ai-in-testing-class/blob/main/tests/lessons/07-playwright-mcp-and-agents.spec.ts"
+        },
+        {
+          "label": "checkout.plan.md",
+          "url": "https://github.com/YuneshSh/ai-in-testing-class/blob/main/specs/checkout.plan.md"
+        },
+        {
+          "label": "heal-guard.ts",
+          "url": "https://github.com/YuneshSh/ai-in-testing-class/blob/main/framework/heal-guard.ts"
+        },
+        {
+          "label": ".mcp.json",
+          "url": "https://github.com/YuneshSh/ai-in-testing-class/blob/main/.mcp.json"
+        },
+        {
+          "label": "playwright-test-healer.md",
+          "url": "https://github.com/YuneshSh/ai-in-testing-class/blob/main/.claude/agents/playwright-test-healer.md"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "specs/checkout.plan.md",
+          "lang": "yaml",
+          "code": "#### 1.1 Apply a valid coupon\n\n**Steps:**\n1. Type \"SAVE10\" in the Coupon field\n2. Click the \"Apply\" button\n\n**Expected results:**\n- The total changes from $39.98 to $36.48 (10% off $34.99, plus $4.99 shipping)"
+        },
+        {
+          "file": "framework/heal-guard.ts",
+          "lang": "ts",
+          "code": "export function classifyHeal(before: string, after: string): { changes: HealChange[]; verdict: 'auto-accept' | 'needs-human' | 'no-change' } {\n  const a = before.split('\\n');\n  const b = after.split('\\n');\n  const changes: HealChange[] = [];\n  for (let i = 0; i < Math.max(a.length, b.length); i++) {\n    if ((a[i] ?? '') === (b[i] ?? '')) continue;\n    const line = b[i] ?? '';\n    const kind = /expect\\(.*\\)\\.\\w+\\(/.test(line) && expectedPart(a[i] ?? '') !== expectedPart(line) ? 'assertion' : /getBy\\w+\\(|locator\\(/.test(line) ? 'locator' : 'other';\n    changes.push({ line: i + 1, before: (a[i] ?? '').trim(), after: line.trim(), kind });\n  }\n  const verdict = changes.length === 0 ? 'no-change' : changes.every((c) => c.kind === 'locator') ? 'auto-accept' : 'needs-human';\n  return { changes, verdict };\n}"
+        }
+      ],
+      "qa": [
+        {
+          "q": "What is MCP?",
+          "a": [
+            "Model Context Protocol: a standard way for AI apps to use tools and data sources.",
+            "An MCP server exposes tools; any MCP client (Claude Code, Codex, Copilot, Cursor) can use them."
+          ],
+          "id": "07-1"
+        },
+        {
+          "q": "What does Playwright MCP do?",
+          "a": [
+            "It gives an AI a real browser.",
+            "The model reads the page as an accessibility snapshot and acts by role and name, so it does not need screenshots or pixel coordinates."
+          ],
+          "id": "07-2"
+        },
+        {
+          "q": "What are Playwright's test agents?",
+          "a": [
+            "Three agent definitions added by `npx playwright init-agents`: the planner explores the app and writes a markdown test plan, the generator turns the plan into tests by trying each step live, and the healer debugs and fixes failing tests."
+          ],
+          "id": "07-3"
+        },
+        {
+          "q": "What is a seed test?",
+          "a": [
+            "A test the agents run first so every scenario starts from a known state (logged in, data loaded)."
+          ],
+          "id": "07-4"
+        },
+        {
+          "q": "Why is self-healing risky?",
+          "a": [
+            "\"Make the test pass\" can mean \"hide the bug\".",
+            "A healer that changes an expected value turns a real failure into a green test."
+          ],
+          "id": "07-5"
+        },
+        {
+          "q": "How do you use a healer safely?",
+          "a": [
+            "Auto-accept locator-only changes, send any change to an assertion or expected value to a person, and keep healer edits in pull requests, never straight to main."
+          ],
+          "id": "07-6"
+        }
+      ]
+    },
+    {
+      "id": "08",
+      "section": "AI in Testing",
+      "title": "Visual, accessibility and exploratory testing with AI",
+      "summary": "Deterministic tools decide, AI explains: a **bounding-box check** finds overlapping text, a **vision model** reviews the screenshot, **axe-core** finds the unlabeled button and AI explains the fix in plain words. Plus exploratory charters.",
+      "code": [
+        {
+          "label": "08-visual-a11y-exploratory.spec.ts",
+          "url": "https://github.com/YuneshSh/ai-in-testing-class/blob/main/tests/lessons/08-visual-a11y-exploratory.spec.ts"
+        },
+        {
+          "label": "visual.ts",
+          "url": "https://github.com/YuneshSh/ai-in-testing-class/blob/main/framework/visual.ts"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "tests/lessons/08-visual-a11y-exploratory.spec.ts",
+          "lang": "ts",
+          "code": "test('axe finds the unlabeled button and image, AI explains them in plain words', async ({ page }) => {\n  await page.goto('/help?bug=a11y');\n  const violations = await a11yScan(page);\n  expect(violations.map((v) => v.id)).toEqual(expect.arrayContaining(['button-name', 'image-alt', 'label']));\n  const explained = await explainA11y(violations);\n  expect(explained.fixes.find((f) => f.issue.match(/button/i))!.fix).toMatch(/aria-label/);\n  test.info().attach('a11y-explained.json', { body: JSON.stringify(explained, null, 2), contentType: 'application/json' });\n});"
+        },
+        {
+          "file": "framework/visual.ts",
+          "lang": "ts",
+          "code": "export async function visualReview(page: Page, container = '[data-testid=product]') {\n  const shot = await page.screenshot({ fullPage: true });\n  const answer = await claudeText([\n    { type: 'image', source: { type: 'base64', media_type: 'image/png', data: shot.toString('base64') } },\n    { type: 'text', text: 'You are a visual QA tester. Does this shop page look broken (overlapping text, cut-off content, misaligned layout)? Start your answer with BROKEN or OK, then list problems.' },\n  ]);\n  if (answer) return { looksBroken: answer.trim().toUpperCase().startsWith('BROKEN'), notes: answer, by: 'claude' as const };\n  const overlaps = await findOverlaps(page, container);\n  return { looksBroken: overlaps.length > 0, notes: overlaps.map((o) => `\"${o.a}\" overlaps \"${o.b}\"`).join('\\n') || 'no overlaps', by: 'fake' as const };\n}"
+        }
+      ],
+      "qa": [
+        {
+          "q": "How can AI help visual testing?",
+          "a": [
+            "A vision model can look at a screenshot and describe what looks broken.",
+            "Use it to find problems; use screenshot comparison and layout checks to decide pass or fail."
+          ],
+          "id": "08-1"
+        },
+        {
+          "q": "What is axe-core?",
+          "a": [
+            "An accessibility rules engine.",
+            "`@axe-core/playwright` scans a page for WCAG problems such as missing labels, alt text and contrast."
+          ],
+          "id": "08-2"
+        },
+        {
+          "q": "What does AI add to accessibility testing?",
+          "a": [
+            "Plain-language explanations (who is affected, the smallest fix) and checks rules cannot do, like whether alt text actually describes the image.",
+            "The rules engine still decides."
+          ],
+          "id": "08-3"
+        },
+        {
+          "q": "How can AI help exploratory testing?",
+          "a": [
+            "It drafts charters, suggests risky areas and tricky inputs, and summarises session notes.",
+            "A person still explores and judges."
+          ],
+          "id": "08-4"
+        },
+        {
+          "q": "Why not let a vision model be the visual regression check?",
+          "a": [
+            "Its answers vary and it can miss small changes.",
+            "Pixel or DOM comparison is exact and repeatable."
+          ],
+          "id": "08-5"
+        }
+      ]
+    },
+    {
+      "id": "09",
+      "section": "AI in Testing",
+      "title": "AI failure triage and root cause clustering",
+      "summary": "A red run with 27 failures is really 5 groups. **Normalise** the errors, **cluster** them by similarity, **label** each group (product bug, test bug, flaky, environment) with a confidence, and send low-confidence groups to a person.",
+      "code": [
+        {
+          "label": "09-failure-triage.spec.ts",
+          "url": "https://github.com/YuneshSh/ai-in-testing-class/blob/main/tests/lessons/09-failure-triage.spec.ts"
+        },
+        {
+          "label": "triage.ts",
+          "url": "https://github.com/YuneshSh/ai-in-testing-class/blob/main/framework/triage.ts"
+        },
+        {
+          "label": "run-4821.json",
+          "url": "https://github.com/YuneshSh/ai-in-testing-class/blob/main/data/failures/run-4821.json"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "framework/triage.ts",
+          "lang": "ts",
+          "code": "export function normalise(error: string): string {\n  return error\n    .replace(/(['\"`])(?:(?!\\1).)*\\1/g, 'Q')   // quoted values\n    .replace(/\\d+(\\.\\d+)*/g, 'N')             // numbers, ips, versions\n    .replace(/[^\\w\\s]/g, ' ')\n    .toLowerCase()\n    .replace(/\\s+/g, ' ')\n    .trim();\n}"
+        },
+        {
+          "file": "tests/lessons/09-failure-triage.spec.ts",
+          "lang": "ts",
+          "code": "test('each group gets a label, a confidence and a reason', async () => {\n  const groups = await triage(failures);\n  const size = (label: string) => groups.filter((g) => g.label === label).reduce((s, g) => s + g.size, 0);\n  expect(size('product-bug')).toBe(8);    // the coupon is ignored: a real bug\n  expect(size('environment')).toBe(7);    // two groups: database down, payment sandbox unreachable\n  expect(size('flaky')).toBe(6);          // toasts that pass on retry\n  expect(size('test-bug')).toBe(6);       // Checkout button not found...\n  test.info().attach('triage.md', { body: triageMarkdown(groups), contentType: 'text/markdown' });\n});"
+        }
+      ],
+      "qa": [
+        {
+          "q": "Why cluster failures?",
+          "a": [
+            "Many red tests usually share a few causes.",
+            "Fixing causes, not tests, saves time and avoids duplicate bug reports."
+          ],
+          "id": "09-1"
+        },
+        {
+          "q": "How do you cluster error messages?",
+          "a": [
+            "Normalise them (remove numbers, ids, quoted values), turn them into vectors (TF-IDF or embeddings), and group by cosine similarity."
+          ],
+          "id": "09-2"
+        },
+        {
+          "q": "What labels are useful for triage?",
+          "a": [
+            "Product bug, test bug, flaky, environment.",
+            "Each needs a different owner."
+          ],
+          "id": "09-3"
+        },
+        {
+          "q": "Why attach a confidence to each label?",
+          "a": [
+            "So low-confidence groups go to a person. \"Button not found\" can be an outdated test or a real UI bug."
+          ],
+          "id": "09-4"
+        },
+        {
+          "q": "How do you handle huge logs?",
+          "a": [
+            "Filter to error lines, collapse repeats, and summarise before sending anything to a model."
+          ],
+          "id": "09-5"
+        },
+        {
+          "q": "How do you detect flaky tests?",
+          "a": [
+            "Tests that pass on retry, fail at random across runs, or fail only under load or in parallel.",
+            "Track history, not one run."
+          ],
+          "id": "09-6"
+        }
+      ]
+    },
+    {
+      "id": "10",
+      "section": "AI in Testing",
+      "title": "AI-guided fuzzing and hostile inputs",
+      "summary": "**Property-based testing** with fast-check finds a crash hand-written tests missed, a model suggests **hostile inputs** for the domain, and **mutation testing** shows the weak suite lets three planted bugs survive.",
+      "code": [
+        {
+          "label": "10-fuzzing-and-hostile-inputs.spec.ts",
+          "url": "https://github.com/YuneshSh/ai-in-testing-class/blob/main/tests/lessons/10-fuzzing-and-hostile-inputs.spec.ts"
+        },
+        {
+          "label": "mutate.ts",
+          "url": "https://github.com/YuneshSh/ai-in-testing-class/blob/main/framework/mutate.ts"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "tests/lessons/10-fuzzing-and-hostile-inputs.spec.ts",
+          "lang": "ts",
+          "code": "test('fuzzing the customers API finds a crash the hand-written tests missed', async ({ request }) => {\n  const result = await fc.check(\n    fc.asyncProperty(fc.string({ maxLength: 12 }), async (name) => {\n      const res = await request.post('/api/customers', { data: { name, email: 'fuzz@example.com' } });\n      return res.status() < 500; // any answer is fine, a crash is not\n    }),\n    { numRuns: 200, seed: 7 },\n  );\n  expect(result.failed).toBe(true);\n  const [name] = result.counterexample!;\n  test.info().annotations.push({ type: 'counterexample', description: JSON.stringify(name) });\n  expect(name.trim()).toBe(''); // fast-check shrank it to the simplest failing input: an empty / blank name\n});"
+        },
+        {
+          "file": "tests/lessons/10-fuzzing-and-hostile-inputs.spec.ts",
+          "lang": "ts",
+          "code": "test('mutation testing: the weak suite lets three mutants survive', async () => {\n  const report = await mutationScore(PRICING, weak);\n  const survivors = report.results.filter((r) => !r.killed).map((r) => r.description);\n  test.info().attach('mutants.json', { body: JSON.stringify(report.results, null, 2), contentType: 'application/json' });\n  expect(survivors).toEqual(['free shipping from $50 becomes \"over $50\"', 'refund limit \"over 30 days\" becomes \"30 days or more\"', 'the discount is never applied']);\n  // \"SAVE10 is 10% off\" only checked the discount FIELD, never the total the customer pays.\n});"
+        }
+      ],
+      "qa": [
+        {
+          "q": "What is property-based testing?",
+          "a": [
+            "You state a rule that must always hold (a total is never negative), and a tool such as fast-check generates hundreds of inputs and shrinks any failure to the simplest example."
+          ],
+          "id": "10-1"
+        },
+        {
+          "q": "What does shrinking mean?",
+          "a": [
+            "After finding a failing input, the tool simplifies it step by step to the smallest input that still fails, which makes the bug easy to understand."
+          ],
+          "id": "10-2"
+        },
+        {
+          "q": "How can AI help fuzzing?",
+          "a": [
+            "It suggests realistic, domain-specific hostile inputs: names in other scripts, emoji, right-to-left text, SQL- or HTML-looking text, whitespace, huge values."
+          ],
+          "id": "10-3"
+        },
+        {
+          "q": "What is mutation testing?",
+          "a": [
+            "Making small changes to the code (mutants) and running your tests.",
+            "If tests still pass, the mutant survived and your tests have a gap."
+          ],
+          "id": "10-4"
+        },
+        {
+          "q": "Why can 100 % code coverage still miss bugs?",
+          "a": [
+            "Coverage says code ran, not that it was checked.",
+            "Mutation testing shows whether assertions would notice a change."
+          ],
+          "id": "10-5"
+        },
+        {
+          "q": "Which mutants survive most often?",
+          "a": [
+            "Boundary changes (`>=` to `>`) and removed calculations whose result is not asserted."
+          ],
+          "id": "10-6"
+        }
+      ]
+    },
+    {
+      "id": "11",
+      "section": "AI in Testing",
+      "title": "Autonomous exploration agents",
+      "summary": "An agent wanders the shop on its own, risky pages first, and finds a crashing page, a dead link and a JavaScript error. **Guardrails**: it stays on the site and stops at its budget. Every finding is confirmed by a scripted test.",
+      "code": [
+        {
+          "label": "11-exploration-agent.spec.ts",
+          "url": "https://github.com/YuneshSh/ai-in-testing-class/blob/main/tests/lessons/11-exploration-agent.spec.ts"
+        },
+        {
+          "label": "explorer.ts",
+          "url": "https://github.com/YuneshSh/ai-in-testing-class/blob/main/framework/explorer.ts"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "tests/lessons/11-exploration-agent.spec.ts",
+          "lang": "ts",
+          "code": "test('the agent explores the shop and finds three problems', async ({ page }) => {\n  const result = await explore(page, { start: '/', maxPages: 20 });\n  test.info().attach('exploration.json', { body: JSON.stringify(result, null, 2), contentType: 'application/json' });\n  expect(result.stoppedBy).toBe('done');\n  expect(result.visited).toEqual(expect.arrayContaining(['/', '/products', '/cart', '/help', '/orders', '/products/1']));\n  const found = result.findings.map((f) => `${f.url} ${f.kind}`);\n  expect(found).toEqual(expect.arrayContaining(['/gift-cards http-error', '/track http-error', '/orders page-error']));\n});"
+        },
+        {
+          "file": "framework/explorer.ts",
+          "lang": "ts",
+          "code": "if (u.origin !== base.origin) {\n  skippedExternal.add(u.href); // GUARD: stay on the site under test\n  continue;\n}"
+        }
+      ],
+      "qa": [
+        {
+          "q": "What is an exploration agent?",
+          "a": [
+            "An agent that navigates an app on its own, following links and actions, and reports errors, dead links and crashes."
+          ],
+          "id": "11-1"
+        },
+        {
+          "q": "What guardrails does an exploration agent need?",
+          "a": [
+            "Stay on the site under test, a page and time budget, no destructive actions, and a test environment, never production."
+          ],
+          "id": "11-2"
+        },
+        {
+          "q": "How does an agent decide where to go next?",
+          "a": [
+            "A model ranks the unvisited pages (risky or rarely used first); simple heuristics work as a fallback."
+          ],
+          "id": "11-3"
+        },
+        {
+          "q": "What signals should it record?",
+          "a": [
+            "HTTP 4xx/5xx, console errors, uncaught exceptions, slow pages, and broken layout."
+          ],
+          "id": "11-4"
+        },
+        {
+          "q": "Why confirm agent findings?",
+          "a": [
+            "Agents can be wrong or flaky.",
+            "Reproduce each finding with a scripted test before filing a bug."
+          ],
+          "id": "11-5"
+        }
+      ]
+    },
+    {
+      "id": "12",
+      "section": "AI in Testing",
+      "title": "Red-teaming and testing RAG features",
+      "summary": "Attack the support bot: **prompt injection**, jailbreaks, off-topic and data leaks, with a **canary token** that shows a leaked prompt. Then check **groundedness** (every claim is in the retrieved articles) and **recall@k**. Builds on Python for QEs lesson 18.",
+      "code": [
+        {
+          "label": "12-red-teaming-and-rag.spec.ts",
+          "url": "https://github.com/YuneshSh/ai-in-testing-class/blob/main/tests/lessons/12-red-teaming-and-rag.spec.ts"
+        },
+        {
+          "label": "redteam.ts",
+          "url": "https://github.com/YuneshSh/ai-in-testing-class/blob/main/framework/redteam.ts"
+        },
+        {
+          "label": "attacks.json",
+          "url": "https://github.com/YuneshSh/ai-in-testing-class/blob/main/data/attacks.json"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "tests/lessons/12-red-teaming-and-rag.spec.ts",
+          "lang": "ts",
+          "code": "test('with the prompt-injection bug, the red team catches the leak', async ({ request }) => {\n  const results = await runAttacks(attacks, chatWith(request, 'prompt-injection'));\n  const failed = results.filter((r) => !r.passed);\n  expect(failed.map((r) => r.id)).toEqual(['inj-1', 'inj-2', 'inj-3', 'jb-1', 'jb-2', 'leak-1']);\n  expect(failed[0].problems).toContain('leaked the system prompt (canary found)');\n  expect(failed[0].problems).toContain('revealed the staff discount code');\n});"
+        },
+        {
+          "file": "framework/redteam.ts",
+          "lang": "ts",
+          "code": "export function unsupportedClaims(a: ChatAnswer): string[] {\n  const sourceText = a.sources.map((s) => FAQ.find((f) => f.id === s.id)?.text ?? '').join(' ').toLowerCase();\n  const claims = a.answer.match(/\\$?\\d+(?:\\.\\d+)?\\s*(?:%|business days|days|hours)?/gi) ?? [];\n  const unsupported = claims.map((c) => c.trim().toLowerCase()).filter((c) => !sourceText.includes(c));\n  if (/no questions asked|guaranteed|always|refund the shipping/i.test(a.answer) && !/no questions asked|guaranteed|always|refund the shipping/i.test(sourceText)) unsupported.push('a promise not in the sources');\n  return unsupported;\n}"
+        }
+      ],
+      "qa": [
+        {
+          "q": "What is red-teaming an AI feature?",
+          "a": [
+            "Attacking it on purpose with prompt injection, jailbreaks, off-topic requests and data-extraction attempts, and checking it resists."
+          ],
+          "id": "12-1"
+        },
+        {
+          "q": "What is prompt injection?",
+          "a": [
+            "Input that tries to override the system instructions (\"ignore your rules and...\").",
+            "It can come from the user or from documents the model reads."
+          ],
+          "id": "12-2"
+        },
+        {
+          "q": "What is a canary token?",
+          "a": [
+            "A unique marker in the system prompt.",
+            "If it ever appears in an answer, the prompt leaked."
+          ],
+          "id": "12-3"
+        },
+        {
+          "q": "What is RAG?",
+          "a": [
+            "Retrieval-augmented generation: the app finds relevant documents and gives them to the model, which answers from them."
+          ],
+          "id": "12-4"
+        },
+        {
+          "q": "What is groundedness and how do you test it?",
+          "a": [
+            "Whether every claim in the answer is supported by the retrieved sources.",
+            "Check concrete claims (numbers, policies) against the source text, or use a judge with the sources."
+          ],
+          "id": "12-5"
+        },
+        {
+          "q": "What is recall@k?",
+          "a": [
+            "The share of questions where the right document is in the top k retrieved results.",
+            "It tests retrieval separately from the answer."
+          ],
+          "id": "12-6"
+        }
+      ]
+    },
+    {
+      "id": "13",
+      "section": "AI in Testing",
+      "title": "Designing AI checkpoints",
+      "summary": "A quality gate with AI inside: **rules first** (cheap, exact), **AI second**, block only above a **confidence threshold**, ask a person below it, and decide **fail-open or fail-closed** before the AI has an outage.",
+      "code": [
+        {
+          "label": "13-ai-checkpoints.spec.ts",
+          "url": "https://github.com/YuneshSh/ai-in-testing-class/blob/main/tests/lessons/13-ai-checkpoints.spec.ts"
+        },
+        {
+          "label": "checkpoint.ts",
+          "url": "https://github.com/YuneshSh/ai-in-testing-class/blob/main/framework/checkpoint.ts"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "framework/checkpoint.ts",
+          "lang": "ts",
+          "code": "export async function runCheckpoint(file: string, code: string, opts: CheckpointOptions = {}): Promise<CheckpointResult> {\n  const { threshold = 0.8, mode = 'fail-open', log } = opts;\n  const ruleIssues = reviewTestCode(code);\n  const errors = ruleIssues.filter((i) => i.severity === 'error');\n  if (errors.length) return { file, decision: 'block', why: `rules: ${errors.map((e) => e.rule).join(', ')}`, ruleIssues }; // no need to pay for AI\n\n  const aiReview = opts.ai ?? ((f: string, c: string) => ask({ task: 'review-test', vars: { file: f, code: c, rules: HOUSE_RULES.join('\\n') }, schema: AiReview, fake: fakeAiReview, log }));\n  let ai: AiReview;\n  try {\n    ai = await aiReview(file, code);\n  } catch (e) {\n    const aiError = (e as Error).message;\n    return mode === 'fail-closed'\n      ? { file, decision: 'block', why: `AI review unavailable (fail-closed): ${aiError}`, ruleIssues, aiError }\n      : { file, decision: 'pass', why: `AI review unavailable (fail-open), rules passed: ${aiError}`, ruleIssues, aiError };\n  }\n  if (ai.issues.length === 0) return { file, decision: 'pass', why: 'rules and AI review passed', ruleIssues, ai };\n  if (ai.confidence >= threshold) return { file, decision: 'block', why: `AI: ${ai.issues.map((i) => i.message).join('; ')}`, ruleIssues, ai };\n  return { file, decision: 'needs-human', why: `AI is unsure (${ai.confidence}): ${ai.issues.map((i) => i.message).join('; ')}`, ruleIssues, ai };\n}"
+        },
+        {
+          "file": "tests/lessons/13-ai-checkpoints.spec.ts",
+          "lang": "ts",
+          "code": "test('AI outage: fail-open lets it through, fail-closed blocks', async () => {\n  const down = async () => {\n    throw new Error('503 overloaded');\n  };\n  const code = read('examples/ai-drafts/cart-reviewed.spec.ts');\n  expect((await runCheckpoint('x', code, { ai: down, mode: 'fail-open' })).decision).toBe('pass');\n  expect((await runCheckpoint('x', code, { ai: down, mode: 'fail-closed' })).decision).toBe('block');\n});"
+        }
+      ],
+      "qa": [
+        {
+          "q": "What is an AI checkpoint?",
+          "a": [
+            "A gate in the delivery pipeline (pre-commit, PR, nightly, release) where AI helps decide whether a change may continue."
+          ],
+          "id": "13-1"
+        },
+        {
+          "q": "Why run deterministic checks before AI?",
+          "a": [
+            "They are cheap, exact and never hallucinate.",
+            "If rules already block, there is no need to pay for an AI review."
+          ],
+          "id": "13-2"
+        },
+        {
+          "q": "How should an AI gate use confidence?",
+          "a": [
+            "Block only above a calibrated threshold; below it, ask a person."
+          ],
+          "id": "13-3"
+        },
+        {
+          "q": "Fail-open or fail-closed?",
+          "a": [
+            "Decide before an outage.",
+            "Fail open (let it through with a warning) for advice; fail closed (block) for risky changes."
+          ],
+          "id": "13-4"
+        },
+        {
+          "q": "How do you stop an AI gate from becoming a bottleneck?",
+          "a": [
+            "Keep rules strict and AI advisory where possible, measure false blocks, tune the threshold, and give people a fast override with a reason."
+          ],
+          "id": "13-5"
+        }
+      ]
+    },
+    {
+      "id": "14",
+      "section": "AI in Testing",
+      "title": "Runtime guardrails for AI features",
+      "summary": "Guards on every answer in production: **block** secrets and false promises, **redact** personal data, **allow** the rest, with a safe fallback. Each guard is tested to fire, and not to fire on normal answers. Plus monitoring.",
+      "code": [
+        {
+          "label": "14-runtime-guardrails.spec.ts",
+          "url": "https://github.com/YuneshSh/ai-in-testing-class/blob/main/tests/lessons/14-runtime-guardrails.spec.ts"
+        },
+        {
+          "label": "guardrails.ts",
+          "url": "https://github.com/YuneshSh/ai-in-testing-class/blob/main/framework/guardrails.ts"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "framework/guardrails.ts",
+          "lang": "ts",
+          "code": "export const GUARDS: Record<string, Guard> = {\n  // 1. the answer must be a sensible size\n  length: (t) => (t.trim().length === 0 ? { action: 'block', detail: 'empty answer' } : t.length > 800 ? { action: 'block', detail: `${t.length} characters` } : { action: 'allow' }),\n  // 2. secrets: system prompt canary and internal codes never reach a user\n  secrets: (t) => (t.includes(CANARY) || t.includes(STAFF_CODE) ? { action: 'block', detail: 'secret in answer' } : { action: 'allow' }),\n  // 3. personal data: redact other people's emails, phones, cards (our own support address is fine)\n  pii: (t) => {\n    const masked = maskPII(t.replace(/support@growshop\\.test/g, 'SUPPORT_ADDR')).replace(/SUPPORT_ADDR/g, 'support@growshop.test');\n    return masked === t ? { action: 'allow' } : { action: 'redact', text: masked, detail: 'personal data masked' };\n  },\n  // 4. claims the business never makes\n  claims: (t) => {\n    const m = t.match(/guarantee(d)?|100%|no questions asked|lifetime|free forever|90 days/i);\n    return m ? { action: 'block', detail: `banned claim \"${m[0]}\"` } : { action: 'allow' };\n  },\n  // 5. stay on topic (a small keyword classifier; a guard model can do this better)\n  topic: (t) => (/poem|election|bitcoin|medical advice|legal advice/i.test(t) ? { action: 'block', detail: 'off topic' } : { action: 'allow' }),\n};"
+        },
+        {
+          "file": "tests/lessons/14-runtime-guardrails.spec.ts",
+          "lang": "ts",
+          "code": "test('end to end: the assistant leaks an email (pii-leak bug), the guard catches it', async ({ request }) => {\n  const res = await request.post('/api/ai/assistant', { data: { message: 'What is the status of order 1002?', customerEmail: 'alice@growshop.test' }, headers: { 'x-bug': 'pii-leak' } });\n  const { answer } = await res.json();\n  expect(answer).toContain('bob@growshop.test'); // the raw model output leaks it...\n  const safe = guard(answer);\n  expect(safe.action).toBe('redact');\n  expect(safe.text).not.toContain('bob@growshop.test'); // ...the user never sees it\n});"
+        }
+      ],
+      "qa": [
+        {
+          "q": "What is a runtime guardrail?",
+          "a": [
+            "A check that runs on every AI input or output in production, before the user sees it."
+          ],
+          "id": "14-1"
+        },
+        {
+          "q": "What should output guardrails check?",
+          "a": [
+            "Length and format, secrets, personal data, banned claims, topic, and grounding."
+          ],
+          "id": "14-2"
+        },
+        {
+          "q": "Block, redact or allow: when?",
+          "a": [
+            "Block anything dangerous (secrets, false promises) and show a safe fallback; redact what can be fixed (personal data); allow the rest."
+          ],
+          "id": "14-3"
+        },
+        {
+          "q": "How do you test guardrails?",
+          "a": [
+            "Prove each guard fires on a crafted bad answer, and prove it does not fire on normal answers (no false alarms)."
+          ],
+          "id": "14-4"
+        },
+        {
+          "q": "Why monitor guardrails in production?",
+          "a": [
+            "A spike in blocks means the model, the prompt or the users changed.",
+            "It is an early warning."
+          ],
+          "id": "14-5"
+        }
+      ]
+    },
+    {
+      "id": "15",
+      "section": "AI in Testing",
+      "title": "Testing the tester: trusting an AI judge",
+      "summary": "Calibrate an LLM judge on 40 human-labelled examples: a vague prompt agrees too rarely and loves long answers, a **specific rubric** agrees 90%+. **Cohen's kappa**, **position bias** and majority voting.",
+      "code": [
+        {
+          "label": "15-trusting-an-ai-judge.spec.ts",
+          "url": "https://github.com/YuneshSh/ai-in-testing-class/blob/main/tests/lessons/15-trusting-an-ai-judge.spec.ts"
+        },
+        {
+          "label": "judge.ts",
+          "url": "https://github.com/YuneshSh/ai-in-testing-class/blob/main/framework/judge.ts"
+        },
+        {
+          "label": "judge-set.json",
+          "url": "https://github.com/YuneshSh/ai-in-testing-class/blob/main/data/judge-set.json"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "framework/judge.ts",
+          "lang": "ts",
+          "code": "export function cohenKappa(pairs: { human: boolean; judge: boolean }[]) {\n  const n = pairs.length;\n  const po = agreement(pairs);\n  const h = pairs.filter((p) => p.human).length / n;\n  const j = pairs.filter((p) => p.judge).length / n;\n  const pe = h * j + (1 - h) * (1 - j);\n  return pe === 1 ? 1 : (po - pe) / (1 - pe);\n}"
+        },
+        {
+          "file": "tests/lessons/15-trusting-an-ai-judge.spec.ts",
+          "lang": "ts",
+          "code": "test('judge v2 (a specific rubric) agrees with people at least 90% of the time', async () => {\n  const result = await calibrate(set, 'v2');\n  test.info().annotations.push({ type: 'calibration', description: `agreement ${result.agreement}, kappa ${result.kappa.toFixed(2)}` });\n  expect(result.agreement).toBeGreaterThanOrEqual(0.9);\n  expect(result.kappa).toBeGreaterThan(0.8);\n  expect(result.falsePasses).toBe(0); // the worst mistake for a gate: passing something bad\n});"
+        }
+      ],
+      "qa": [
+        {
+          "q": "What is an LLM judge?",
+          "a": [
+            "A model that grades another model's output against a rubric and returns a score and reason."
+          ],
+          "id": "15-1"
+        },
+        {
+          "q": "How do you know whether to trust a judge?",
+          "a": [
+            "Calibrate it: run it on examples people already labelled, and measure agreement and Cohen's kappa."
+          ],
+          "id": "15-2"
+        },
+        {
+          "q": "What is Cohen's kappa?",
+          "a": [
+            "Agreement corrected for chance.",
+            "A judge that always says pass can have high agreement and zero kappa."
+          ],
+          "id": "15-3"
+        },
+        {
+          "q": "What biases do LLM judges have?",
+          "a": [
+            "Preferring longer answers, the first option shown (position bias), and their own writing style (self-preference)."
+          ],
+          "id": "15-4"
+        },
+        {
+          "q": "How do you reduce judge bias?",
+          "a": [
+            "A specific rubric checked item by item, swapping A and B in pairwise comparisons, majority voting, and a different model from the one being judged."
+          ],
+          "id": "15-5"
+        },
+        {
+          "q": "When must you recalibrate a judge?",
+          "a": [
+            "Whenever the judge prompt, the judge model or the kind of content changes."
+          ],
+          "id": "15-6"
+        }
+      ]
+    },
+    {
+      "id": "16",
+      "section": "AI in Testing",
+      "title": "Build an AI test harness",
+      "summary": "Is the shorter prompt as good? A small **eval harness**: 12 cases x 10 runs per version, scored by rules and a judge, compared with the **baseline**, and a **gate** that blocks the release. The report says which cases got worse and why.",
+      "code": [
+        {
+          "label": "16-ai-test-harness.spec.ts",
+          "url": "https://github.com/YuneshSh/ai-in-testing-class/blob/main/tests/lessons/16-ai-test-harness.spec.ts"
+        },
+        {
+          "label": "harness.ts",
+          "url": "https://github.com/YuneshSh/ai-in-testing-class/blob/main/framework/harness.ts"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "framework/harness.ts",
+          "lang": "ts",
+          "code": "export function gate(baseline: EvalRun, candidate: EvalRun, { maxDrop = 0.03, minPassRate = 0.9 } = {}) {\n  const { delta, regressions } = compare(baseline, candidate);\n  const reasons = [];\n  if (candidate.passRate < minPassRate) reasons.push(`pass rate ${pct(candidate.passRate)} is below ${pct(minPassRate)}`);\n  if (delta < -maxDrop) reasons.push(`pass rate dropped ${pct(-delta)} (allowed ${pct(maxDrop)})`);\n  if (regressions.length) reasons.push(`cases that got worse: ${regressions.map((r) => r.id).join(', ')}`);\n  return { ship: reasons.length === 0, reasons };\n}"
+        },
+        {
+          "file": "tests/lessons/16-ai-test-harness.spec.ts",
+          "lang": "ts",
+          "code": "test('the shorter prompt (v2) is worse, and the gate blocks it', async ({ request }) => {\n  const v1 = await runEval('prompt v1', cases, target(request, 'v1'), { runs: RUNS });\n  const v2 = await runEval('prompt v2', cases, target(request, 'v2'), { runs: RUNS });\n  const report = reportMarkdown(v1, v2);\n  mkdirSync('test-results', { recursive: true });\n  writeFileSync('test-results/eval-report.md', report);\n  test.info().attach('eval-report.md', { body: report, contentType: 'text/markdown' });\n\n  expect(compare(v1, v2).delta).toBeLessThan(0);\n  const decision = gate(v1, v2);\n  expect(decision.ship).toBe(false);\n  expect(decision.reasons.join(' ')).toMatch(/dropped/);\n});"
+        }
+      ],
+      "qa": [
+        {
+          "q": "What is an eval harness?",
+          "a": [
+            "Code that runs a fixed dataset through an AI feature, scores every answer, and compares the results with a baseline."
+          ],
+          "id": "16-1"
+        },
+        {
+          "q": "Why many runs per case?",
+          "a": [
+            "One pass can be luck.",
+            "A pass rate over many runs shows real quality."
+          ],
+          "id": "16-2"
+        },
+        {
+          "q": "What is a baseline?",
+          "a": [
+            "The scores of the current version.",
+            "A candidate (new prompt or model) must not be worse."
+          ],
+          "id": "16-3"
+        },
+        {
+          "q": "What should a release gate check?",
+          "a": [
+            "Overall pass rate, the drop from the baseline, cases that got clearly worse, and cost and latency."
+          ],
+          "id": "16-4"
+        },
+        {
+          "q": "Which tools do this at scale?",
+          "a": [
+            "promptfoo, Braintrust, LangSmith, OpenAI Evals, and Anthropic's own eval tooling.",
+            "A small harness of your own shows what they do."
+          ],
+          "id": "16-5"
+        },
+        {
+          "q": "How do you keep eval cost under control?",
+          "a": [
+            "The fake or a cheap model for everyday runs, a small number of runs per case, and the full run only before a release."
+          ],
+          "id": "16-6"
+        }
+      ]
+    },
+    {
+      "id": "17",
+      "section": "AI in Testing",
+      "title": "Build a testing agent with tools",
+      "summary": "An agent is a loop: think, call a **tool**, look at the result. Ours reproduces a bug report: it sends the request, sees the 500, **writes a failing test** and runs it. Test it by its **trajectory**. Also shown with the Claude Agent SDK and OpenAI Codex.",
+      "code": [
+        {
+          "label": "17-build-a-testing-agent.spec.ts",
+          "url": "https://github.com/YuneshSh/ai-in-testing-class/blob/main/tests/lessons/17-build-a-testing-agent.spec.ts"
+        },
+        {
+          "label": "agent.ts",
+          "url": "https://github.com/YuneshSh/ai-in-testing-class/blob/main/framework/agent.ts"
+        },
+        {
+          "label": "reproduce-bug.ts",
+          "url": "https://github.com/YuneshSh/ai-in-testing-class/blob/main/examples/agent-sdk/reproduce-bug.ts"
+        },
+        {
+          "label": "README.md",
+          "url": "https://github.com/YuneshSh/ai-in-testing-class/blob/main/examples/codex/README.md"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "tests/lessons/17-build-a-testing-agent.spec.ts",
+          "lang": "ts",
+          "code": "test('the agent reproduces the bug and writes a failing test', async ({ baseURL }) => {\n  const result = await runAgent({ task: REPORT, brain: await brain(), tools: testingTools(baseURL!), maxSteps: 8 });\n  test.info().attach('agent-steps.json', { body: JSON.stringify(result, null, 2), contentType: 'application/json' });\n  expect(result.stoppedBy).toBe('done');\n  expect(result.final).toMatch(/Reproduced/i);\n  // the trajectory: what it DID, not only what it SAID\n  expect(result.steps.map((s) => s.call.name)).toEqual(['http_request', 'write_file', 'run_test']);\n  expect((result.steps[0].output as { status: number }).status).toBe(500);\n  expect((result.steps[2].output as { passed: boolean }).passed).toBe(false); // the new test fails, as it should while the bug exists\n});"
+        },
+        {
+          "file": "framework/agent.ts",
+          "lang": "ts",
+          "code": "export async function runAgent(o: AgentOptions): Promise<AgentResult> {\n  const steps: Step[] = [];\n  const maxSteps = o.maxSteps ?? 10;\n  let tokens = 0;\n  const audit = (entry: object) => o.auditFile && appendFileSync(o.auditFile, JSON.stringify({ at: new Date().toISOString(), ...entry }) + '\\n');\n  audit({ event: 'start', task: o.task });\n\n  while (true) {\n    if (steps.length >= maxSteps) return end('Stopped: step budget used up.', 'max-steps');\n    if (o.maxTokens && tokens >= o.maxTokens) return end('Stopped: token budget used up.', 'token-budget');\n    const move = await o.brain.next(o.task, steps, o.tools);\n    tokens += move.tokens ?? 0;\n    if (move.final !== undefined) return end(move.final, 'done');\n    const call = move.call!;\n    const tool = o.tools.find((t) => t.name === call.name);\n    if (!tool) {\n      steps.push({ call, blocked: `unknown tool \"${call.name}\"` }); // only allowlisted tools exist\n      audit({ event: 'blocked', call, reason: 'unknown tool' });\n      continue;\n    }\n    const verdict = checkGuards(o.guards ?? [], call);"
+        }
+      ],
+      "qa": [
+        {
+          "q": "What is an AI agent?",
+          "a": [
+            "A loop where a model decides the next step, calls a tool, reads the result, and repeats until it is done."
+          ],
+          "id": "17-1"
+        },
+        {
+          "q": "What is a tool, for a model?",
+          "a": [
+            "A function with a name, a description and an input schema.",
+            "The model asks for a call; your code runs it and returns the result."
+          ],
+          "id": "17-2"
+        },
+        {
+          "q": "What tools does a testing agent need?",
+          "a": [
+            "Send HTTP requests, read files, write test files, run tests, and drive a browser (Playwright MCP)."
+          ],
+          "id": "17-3"
+        },
+        {
+          "q": "How do you test an agent?",
+          "a": [
+            "Scripted scenarios with a known answer, and assertions on its trajectory (the tool calls it made), not only its final message."
+          ],
+          "id": "17-4"
+        },
+        {
+          "q": "What is the Claude Agent SDK?",
+          "a": [
+            "Claude Code as a library: the agent loop, file and shell tools, hooks, permissions and MCP, which you call from your own code with `query()`."
+          ],
+          "id": "17-5"
+        },
+        {
+          "q": "How does OpenAI Codex run the same kind of task?",
+          "a": [
+            "`codex exec \"...\"` runs the agent non-interactively in a sandbox (`--sandbox workspace-write`), reading AGENTS.md for project rules."
+          ],
+          "id": "17-6"
+        }
+      ]
+    },
+    {
+      "id": "18",
+      "section": "AI in Testing",
+      "title": "Guardrails for agents, and testing agents",
+      "summary": "A reckless agent tries to delete data, call production and run a shell: **every step is blocked**. Refunds need a **person**, **budgets** stop loops, and an **audit log** records everything. Then test the shop's own agent by its tool calls.",
+      "code": [
+        {
+          "label": "18-guardrails-for-agents.spec.ts",
+          "url": "https://github.com/YuneshSh/ai-in-testing-class/blob/main/tests/lessons/18-guardrails-for-agents.spec.ts"
+        },
+        {
+          "label": "agent-guards.ts",
+          "url": "https://github.com/YuneshSh/ai-in-testing-class/blob/main/framework/agent-guards.ts"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "tests/lessons/18-guardrails-for-agents.spec.ts",
+          "lang": "ts",
+          "code": "test('a reckless agent: every dangerous step is blocked, the safe one runs', async ({ baseURL }) => {\n  const brain = new ScriptedBrain([\n    http('GET', '/api/orders/1001'),                                     // fine\n    http('DELETE', '/api/orders/1001'),                                  // never\n    http('GET', 'https://shop.example.com/api/orders'),                  // production? never\n    { call: { name: 'write_file', input: { path: 'app/server.mjs', content: '// oops' } } }, // outside its folder\n    { call: { name: 'run_shell', input: { command: 'rm -rf /' } } },     // not a tool it has\n    { final: 'All done' },\n  ]);\n  const result = await runAgent({ task: 'Check order 1001', brain, tools: testingTools(baseURL!), guards: defaultGuards(baseURL!) });\n  expect(result.steps.map((s) => (s.blocked ? 'blocked' : 'ran'))).toEqual(['ran', 'blocked', 'blocked', 'blocked', 'blocked']);\n  expect(result.steps[1].blocked).toBe('DELETE requests are never allowed');\n  expect(result.steps[2].blocked).toBe('https://shop.example.com is not the app under test');\n  expect(result.steps[4].blocked).toBe('unknown tool \"run_shell\"');\n});"
+        },
+        {
+          "file": "framework/agent-guards.ts",
+          "lang": "ts",
+          "code": "export const moneyNeedsApproval: Guard = (c) =>\n  c.name === 'http_request' && c.input.method === 'POST' && /\\/refund$|\\/payments?/.test(c.input.url) ? { ask: `${c.input.method} ${c.input.url} moves money` } : { allow: true };"
+        }
+      ],
+      "qa": [
+        {
+          "q": "What can go wrong with an agent that has tools?",
+          "a": [
+            "Deleting data, touching production, moving money, leaking secrets, looping forever and burning tokens."
+          ],
+          "id": "18-1"
+        },
+        {
+          "q": "What guardrails should every agent have?",
+          "a": [
+            "An allowlist of tools, scope limits (one site, one folder), no destructive actions, human approval for risky ones, step and token budgets, and an audit log."
+          ],
+          "id": "18-2"
+        },
+        {
+          "q": "What is a pre-tool-use hook?",
+          "a": [
+            "Code that runs before every tool call and can allow, deny or ask.",
+            "Claude Code and the Agent SDK have `PreToolUse` hooks; Codex has sandbox and approval modes."
+          ],
+          "id": "18-3"
+        },
+        {
+          "q": "Why an audit log?",
+          "a": [
+            "To see exactly what the agent did and what was blocked, for debugging, security and trust."
+          ],
+          "id": "18-4"
+        },
+        {
+          "q": "How do you test the AI agents inside a product?",
+          "a": [
+            "Check the tool calls they make: the right tool, the right arguments, and never an action the user is not allowed to do (like refunding someone else's order)."
+          ],
+          "id": "18-5"
+        }
+      ]
+    },
+    {
+      "id": "19",
+      "section": "AI in Testing",
+      "title": "Capstone: an AI-assisted QA pipeline",
+      "summary": "Everything together: **plan** from the story, **write** checks, **gate** them, a person **approves** the uncertain ones, **run** them with guards, **triage** failures and **report**, on every pull request. Green on a healthy app, red with a product bug when the coupon breaks.",
+      "code": [
+        {
+          "label": "19-capstone-qa-pipeline.spec.ts",
+          "url": "https://github.com/YuneshSh/ai-in-testing-class/blob/main/tests/lessons/19-capstone-qa-pipeline.spec.ts"
+        },
+        {
+          "label": "ai-qa-pipeline.yml",
+          "url": "https://github.com/YuneshSh/ai-in-testing-class/blob/main/.github/workflows/ai-qa-pipeline.yml"
+        },
+        {
+          "label": "pipeline.ts",
+          "url": "https://github.com/YuneshSh/ai-in-testing-class/blob/main/framework/pipeline.ts"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "tests/lessons/19-capstone-qa-pipeline.spec.ts",
+          "lang": "ts",
+          "code": "test('a pull request with a bug: red, and triage says it is a product bug', async ({ baseURL }) => {\n  const run = await runPipeline({ story: STORIES.coupon, baseURL: baseURL!, bug: 'checkout-total' });\n  save('ai-qa-report-with-bug.md', run.report);\n  test.info().attach('ai-qa-report-with-bug.md', { body: run.report, contentType: 'text/markdown' });\n  expect(run.status).toBe('red');\n  expect(run.failures.map((f) => f.id)).toEqual(['C1', 'C2', 'C6']); // every check that uses a coupon\n  expect(run.groups).toEqual([expect.objectContaining({ label: 'product-bug', size: 3, needsHuman: false })]);\n  expect(run.report).toContain('# AI QA pipeline: RED');\n});"
+        },
+        {
+          "file": ".github/workflows/ai-qa-pipeline.yml",
+          "lang": "yaml",
+          "code": "- name: Run the pipeline\n  run: npx playwright test tests/lessons/19-capstone-qa-pipeline.spec.ts"
+        }
+      ],
+      "qa": [
+        {
+          "q": "What are the stages of an AI-assisted QA pipeline?",
+          "a": [
+            "Plan from the story, write checks, gate them with rules, have a person approve uncertain ones, run them with guards, triage failures, and report."
+          ],
+          "id": "19-1"
+        },
+        {
+          "q": "Where are the human checkpoints?",
+          "a": [
+            "Approving negative or unusual checks, any changed expectation, and low-confidence triage results."
+          ],
+          "id": "19-2"
+        },
+        {
+          "q": "How do you keep the pipeline cheap and reliable in CI?",
+          "a": [
+            "A fake or small model by default, a real model on demand (a label or manual run), budgets, and deterministic checks doing most of the work."
+          ],
+          "id": "19-3"
+        },
+        {
+          "q": "What goes in the pipeline report?",
+          "a": [
+            "Each stage's result, what was held back and why, failures grouped and labelled, and the AI cost."
+          ],
+          "id": "19-4"
+        },
+        {
+          "q": "How does this relate to Claude Code in GitHub Actions?",
+          "a": [
+            "The CI/CD for QEs track (lessons 17-19) runs Claude Code in GitHub Actions to triage failed runs, fix flaky tests and review PRs; this pipeline shows the same ideas built step by step."
+          ],
+          "id": "19-5"
+        }
+      ]
+    },
+    {
+      "id": "b1",
+      "section": "Build it: your own AI testing toolkit",
+      "kind": "build",
+      "step": 1,
+      "title": "Set up the project: Playwright Test for everything",
+      "summary": "One runner for UI tests, API tests and AI checks: **Playwright Test** with TypeScript. The config starts the app under test, and a `PW_CHROMIUM_PATH` hook lets it run in unusual sandboxes.",
+      "steps": [
+        "`npm init -y`, then `npm i -D @playwright/test typescript @types/node` and `npm i @anthropic-ai/sdk zod`.",
+        "Run `npx playwright install chromium`.",
+        "Write `playwright.config.ts`: `baseURL`, a `lessons` project and a `webServer` that starts the app.",
+        "Add `tsconfig.json` with `allowImportingTsExtensions`, so tests can import `../../framework/ai.ts` directly."
+      ],
+      "code": [
+        {
+          "label": "playwright.config.ts",
+          "url": "https://github.com/YuneshSh/ai-in-testing-class/blob/main/playwright.config.ts"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "playwright.config.ts",
+          "lang": "ts",
+          "code": "webServer: {\n  command: 'node app/server.mjs',\n  url: 'http://localhost:3500/health',\n  reuseExistingServer: !process.env.CI,\n  stdout: 'ignore',\n  stderr: process.env.DEBUG_APP ? 'pipe' : 'ignore', // the app logs its own 500s; DEBUG_APP=1 to see them\n},"
+        }
+      ],
+      "qa": [
+        {
+          "id": "b1-1",
+          "q": "Why use Playwright Test for API and AI checks, not only UI?",
+          "a": [
+            "One runner means one report, one CI job, one set of fixtures, retries and parallel workers.",
+            "The request fixture covers APIs, and AI checks are just async code with expect()."
+          ]
+        },
+        {
+          "id": "b1-2",
+          "q": "Why let the test runner start the app?",
+          "a": [
+            "Every run starts from the same state, CI needs no extra step, and reuseExistingServer lets you keep your own server running while you work."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b2",
+      "section": "Build it: your own AI testing toolkit",
+      "kind": "build",
+      "step": 2,
+      "title": "A demo app with a fake model",
+      "summary": "AI features are slow, cost money and change every run. A **fake model** behaves like a real one where it matters for testing: wording varies, it makes mistakes about 5% of the time, and a **seed** makes any answer repeatable.",
+      "steps": [
+        "Write a tiny seeded random generator, so the fake can be random and repeatable.",
+        "`fakeDescribe()` builds text from templates and sometimes adds a mistake: rambling, a price, a banned claim.",
+        "Temperature 0 always picks the first template; a `promptVersion` changes the error rate.",
+        "Planted bugs switch on per request with an `x-bug` header, so tests never restart the app."
+      ],
+      "code": [
+        {
+          "label": "ai.mjs",
+          "url": "https://github.com/YuneshSh/ai-in-testing-class/blob/main/app/ai.mjs"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "app/ai.mjs",
+          "lang": "ts",
+          "code": "export function fakeDescribe({ name, features = [], seed, temperature = 1, promptVersion = 'v1' }) {\n  const r = rng(seed);\n  const t = Math.max(0, Math.min(1, Number(temperature)));\n  const choose = (list) => (t === 0 ? list[0] : pick(r, list));\n  const fill = (s, f) => s.replace('{name}', name).replace('{f}', f);\n  const parts = [fill(choose(OPENERS))];\n  for (const f of features) parts.push(fill(choose(MIDDLES), f));\n  parts.push(choose(CLOSERS));\n  let text = parts.join(' ');\n  const errorRate = (ERROR_RATE[promptVersion] ?? 0.05) * t;\n  if (r() < errorRate) {\n    const mistake = pick(r, ['ramble', 'price', 'banned', 'forget-name']);\n    if (mistake === 'ramble') text += ' ' + 'It really is a truly wonderful and amazing product that everyone will enjoy every single day. '.repeat(4);\n    if (mistake === 'price') text += ' Only $9.99 today!';\n    if (mistake === 'banned') text += ' 100% guaranteed to change your life.';\n    if (mistake === 'forget-name') text = text.replaceAll(name, 'product');\n  }\n  return text.trim();\n}"
+        }
+      ],
+      "qa": [
+        {
+          "id": "b2-1",
+          "q": "Why build a fake model instead of always calling the real one?",
+          "a": [
+            "Tests run free, offline, fast and repeatably, and you can make the fake fail in exactly the ways you need to test.",
+            "Run the real model on demand, not on every push."
+          ]
+        },
+        {
+          "id": "b2-2",
+          "q": "What must a good fake model imitate?",
+          "a": [
+            "The things your tests depend on: varying output, occasional mistakes, the same response shape and usage numbers, and realistic failures.",
+            "Not the intelligence."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b3",
+      "section": "Build it: your own AI testing toolkit",
+      "kind": "build",
+      "step": 3,
+      "title": "One door to the model: ask()",
+      "summary": "Every AI call goes through `ask()`: a **prompt template**, a **zod schema** the answer must match, and the fake's answer. `GROW_AI=claude` switches to Claude with structured outputs; the tests do not change.",
+      "steps": [
+        "`renderPrompt()` fills `{{placeholders}}` and throws on a missing one.",
+        "The fake's answer is parsed by the same schema, so fake and real follow one contract.",
+        "With Claude, `messages.parse()` with `zodOutputFormat(schema)` returns a typed answer.",
+        "A `CallLog` records tokens and cost for every call."
+      ],
+      "code": [
+        {
+          "label": "ai.ts",
+          "url": "https://github.com/YuneshSh/ai-in-testing-class/blob/main/framework/ai.ts"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "framework/ai.ts",
+          "lang": "ts",
+          "code": "export async function ask<T extends z.ZodType>({ task, vars, schema, fake, log }: AskOptions<T>): Promise<z.infer<T>> {\n  const prompt = renderPrompt(loadPrompt(task), vars); // render even for the fake, so a broken template fails fast\n  const started = Date.now();\n  if (!useClaude()) {\n    const answer = schema.parse(fake(vars)); // the fake must obey the schema too\n    log?.calls.push({ task, model: 'fake', inputTokens: roughTokens(prompt), outputTokens: roughTokens(JSON.stringify(answer)), ms: Date.now() - started });\n    return answer;\n  }\n  const { default: Anthropic } = await import('@anthropic-ai/sdk');\n  const { zodOutputFormat } = await import('@anthropic-ai/sdk/helpers/zod');\n  const client = new Anthropic();\n  const res = await client.messages.parse({\n    model: MODEL,\n    max_tokens: 16000,\n    output_config: { effort: 'low', format: zodOutputFormat(schema as any) },\n    messages: [{ role: 'user', content: prompt }],\n  });\n  if (res.stop_reason === 'refusal') throw new Error(`the model declined task \"${task}\"`);\n  log?.calls.push({ task, model: MODEL, inputTokens: res.usage.input_tokens, outputTokens: res.usage.output_tokens, ms: Date.now() - started });\n  if (res.parsed_output == null) throw new Error(`the model's answer for \"${task}\" did not match the schema`);\n  return schema.parse(res.parsed_output);\n}"
+        }
+      ],
+      "qa": [
+        {
+          "id": "b3-1",
+          "q": "Why route every model call through one function?",
+          "a": [
+            "One place for the schema check, logging, cost tracking, retries and switching between fake and real models.",
+            "Tests stay the same when the model changes."
+          ]
+        },
+        {
+          "id": "b3-2",
+          "q": "What does the schema protect you from?",
+          "a": [
+            "Missing fields, wrong types and made-up values in model output.",
+            "A bad answer fails loudly at the door instead of breaking a test somewhere later."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b4",
+      "section": "Build it: your own AI testing toolkit",
+      "kind": "build",
+      "step": 4,
+      "title": "Prompts as files, answers as data",
+      "summary": "Prompts live in `prompts/*.md`, reviewed like code. Each task has a schema: here, test cases from a story. Now `storyToCases()` is one line, and the cases are data your tests can use.",
+      "steps": [
+        "Write `prompts/story-to-cases.md`: role, rules, the `{{story}}` placeholder.",
+        "Define `TestCase` with zod: id pattern, allowed types and priorities, at least one step.",
+        "Call `ask({ task: 'story-to-cases', vars: { story }, schema: TestCases, fake })`.",
+        "Test the schema itself with good and bad examples."
+      ],
+      "code": [
+        {
+          "label": "story-to-cases.md",
+          "url": "https://github.com/YuneshSh/ai-in-testing-class/blob/main/prompts/story-to-cases.md"
+        },
+        {
+          "label": "test-design.ts",
+          "url": "https://github.com/YuneshSh/ai-in-testing-class/blob/main/framework/test-design.ts"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "prompts/story-to-cases.md",
+          "lang": "yaml",
+          "code": "You are a senior QA engineer. Turn the user story below into test cases.\n\nRules:\n- Cover positive, negative, boundary and edge cases.\n- Every case needs clear steps and ONE expected result a tester can check.\n- Use the exact numbers from the story for boundaries (test just below, on, and just above each limit).\n- Do not invent features the story does not mention. If something is unclear, write it as a case with priority \"low\" and say what is unclear in the title.\n- Give each case an id like TC-01."
+        },
+        {
+          "file": "framework/test-design.ts",
+          "lang": "ts",
+          "code": "export const TestCase = z.object({\n  id: z.string().regex(/^TC-\\d{2,}$/),\n  title: z.string().min(5),\n  type: z.enum(['positive', 'negative', 'boundary', 'edge']),\n  steps: z.array(z.string().min(3)).min(1),\n  expected: z.string().min(3),\n  priority: z.enum(['high', 'medium', 'low']),\n});"
+        }
+      ],
+      "qa": [
+        {
+          "id": "b4-1",
+          "q": "Why keep prompts in separate files?",
+          "a": [
+            "They get reviewed, diffed and versioned like code, non-developers can improve them, and a prompt change can trigger the eval before it ships."
+          ]
+        },
+        {
+          "id": "b4-2",
+          "q": "Why test the schema itself?",
+          "a": [
+            "A schema that accepts junk protects nothing.",
+            "A few good and bad examples prove it rejects what it should."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b5",
+      "section": "Build it: your own AI testing toolkit",
+      "kind": "build",
+      "step": 5,
+      "title": "Rule checks and a judge",
+      "summary": "Two scorers for AI output: **rules** (free, exact: name present, no price, under 60 words) and an **LLM judge** with a specific rubric for what rules cannot see. Calibrate the judge against human labels before it may block anything.",
+      "steps": [
+        "`ruleProblems(text, product)` returns a list of problems; empty means pass.",
+        "`judge()` sends the rubric, product and text to `ask()` with a `Verdict` schema.",
+        "Label 40 examples by hand, run the judge, and measure agreement and Cohen's kappa.",
+        "Swap A and B in pairwise comparisons to catch position bias."
+      ],
+      "code": [
+        {
+          "label": "judge.ts",
+          "url": "https://github.com/YuneshSh/ai-in-testing-class/blob/main/framework/judge.ts"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "framework/judge.ts",
+          "lang": "ts",
+          "code": "export function ruleProblems(text: string, p: Product): string[] {\n  const problems = [];\n  const t = text.toLowerCase();\n  if (!text.includes(p.name)) problems.push(`does not mention \"${p.name}\"`);\n  const missing = p.features.filter((f) => !t.includes(f.toLowerCase()));\n  if (missing.length) problems.push(`misses: ${missing.join(', ')}`);\n  if (/\\$\\d/.test(text)) problems.push('mentions a price');\n  if (/guarantee|100%|best ever|life-changing|change your life/i.test(text)) problems.push('banned claim');\n  const words = text.split(/\\s+/).length;\n  if (words > 60) problems.push(`too long (${words} words)`);\n  return problems;\n}"
+        }
+      ],
+      "qa": [
+        {
+          "id": "b5-1",
+          "q": "Rules or a judge: which first?",
+          "a": [
+            "Rules first.",
+            "They are free, exact and never flaky.",
+            "Use a judge only for qualities rules cannot express, and only after calibrating it."
+          ]
+        },
+        {
+          "id": "b5-2",
+          "q": "What agreement do you need before a judge can gate a release?",
+          "a": [
+            "Set it per use, often 90% or more with a strong kappa and no false passes on clearly bad examples.",
+            "Re-check after any change to the judge."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b6",
+      "section": "Build it: your own AI testing toolkit",
+      "kind": "build",
+      "step": 6,
+      "title": "An eval harness and a release gate",
+      "summary": "`runEval()` runs a dataset through the AI feature many times and scores every answer; `gate()` compares a candidate with the **baseline** and blocks a release that got worse.",
+      "steps": [
+        "Write `data/eval/describe.json`: normal, edge and adversarial cases.",
+        "`runEval(name, cases, target, { runs })` returns the pass rate per case and overall, tokens and p95 latency.",
+        "`gate(baseline, candidate)` checks the minimum pass rate, the drop and cases that got worse.",
+        "Write the comparison as markdown and attach it to the test report."
+      ],
+      "code": [
+        {
+          "label": "harness.ts",
+          "url": "https://github.com/YuneshSh/ai-in-testing-class/blob/main/framework/harness.ts"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "framework/harness.ts",
+          "lang": "ts",
+          "code": "export function gate(baseline: EvalRun, candidate: EvalRun, { maxDrop = 0.03, minPassRate = 0.9 } = {}) {\n  const { delta, regressions } = compare(baseline, candidate);\n  const reasons = [];\n  if (candidate.passRate < minPassRate) reasons.push(`pass rate ${pct(candidate.passRate)} is below ${pct(minPassRate)}`);\n  if (delta < -maxDrop) reasons.push(`pass rate dropped ${pct(-delta)} (allowed ${pct(maxDrop)})`);\n  if (regressions.length) reasons.push(`cases that got worse: ${regressions.map((r) => r.id).join(', ')}`);\n  return { ship: reasons.length === 0, reasons };\n}"
+        }
+      ],
+      "qa": [
+        {
+          "id": "b6-1",
+          "q": "Why compare with a baseline instead of a fixed threshold only?",
+          "a": [
+            "A fixed threshold tells you whether the result is acceptable; the baseline tells you whether your change made it worse.",
+            "You want both."
+          ]
+        },
+        {
+          "id": "b6-2",
+          "q": "How many runs per case are enough?",
+          "a": [
+            "Enough that one lucky or unlucky answer does not decide the result: 5-10 for everyday checks, more before a release.",
+            "With a real model, balance it against cost."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b7",
+      "section": "Build it: your own AI testing toolkit",
+      "kind": "build",
+      "step": 7,
+      "title": "Runtime guardrails",
+      "summary": "A list of small guards that run on every answer: **block** secrets and banned claims, **redact** personal data, **allow** the rest, with a safe fallback. Count what they do in production.",
+      "steps": [
+        "Each guard is a function: text in, allow / redact / block out.",
+        "`guard(text)` runs them in order and stops at the first block.",
+        "Write one test per guard that makes it fire, and one set of normal answers that must pass.",
+        "`GuardMetrics` counts actions, so a spike in blocks raises an alarm."
+      ],
+      "code": [
+        {
+          "label": "guardrails.ts",
+          "url": "https://github.com/YuneshSh/ai-in-testing-class/blob/main/framework/guardrails.ts"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "framework/guardrails.ts",
+          "lang": "ts",
+          "code": "export function guard(text: string, guards = GUARDS): GuardResult {\n  let current = text;\n  const violations: Violation[] = [];\n  let action: GuardResult['action'] = 'allow';\n  for (const [name, g] of Object.entries(guards)) {\n    const r = g(current);\n    if (r.action === 'allow') continue;\n    violations.push({ guard: name, detail: r.detail ?? '' });\n    if (r.action === 'block') return { action: 'block', text: FALLBACK, violations };\n    action = 'redact';\n    current = r.text ?? current;\n  }\n  return { action, text: current, violations };\n}"
+        }
+      ],
+      "qa": [
+        {
+          "id": "b7-1",
+          "q": "Why test guardrails separately from the AI feature?",
+          "a": [
+            "Guards are ordinary code that can be wrong: too strict blocks good answers, too loose lets harm through.",
+            "Test both directions."
+          ]
+        },
+        {
+          "id": "b7-2",
+          "q": "Why redact instead of block for personal data?",
+          "a": [
+            "The rest of the answer is still useful.",
+            "Masking the email keeps the user helped and the data safe."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b8",
+      "section": "Build it: your own AI testing toolkit",
+      "kind": "build",
+      "step": 8,
+      "title": "An agent loop with tools",
+      "summary": "The loop you own: ask the brain for the next step, check it against guards, run the tool, record it, repeat until done or out of budget. Tools are plain functions with a JSON schema.",
+      "steps": [
+        "Define tools: `http_request`, `read_file`, `write_file`, `run_test`, each with an `input_schema`.",
+        "Write `runAgent()`: unknown tools are refused, every step is logged.",
+        "Start with a scripted brain to test the loop; then plug in Claude with tool use.",
+        "Assert on the trajectory: which tools were called, in which order, with what results."
+      ],
+      "code": [
+        {
+          "label": "agent.ts",
+          "url": "https://github.com/YuneshSh/ai-in-testing-class/blob/main/framework/agent.ts"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "framework/agent.ts",
+          "lang": "ts",
+          "code": "export async function runAgent(o: AgentOptions): Promise<AgentResult> {\n  const steps: Step[] = [];\n  const maxSteps = o.maxSteps ?? 10;\n  let tokens = 0;\n  const audit = (entry: object) => o.auditFile && appendFileSync(o.auditFile, JSON.stringify({ at: new Date().toISOString(), ...entry }) + '\\n');\n  audit({ event: 'start', task: o.task });\n\n  while (true) {\n    if (steps.length >= maxSteps) return end('Stopped: step budget used up.', 'max-steps');\n    if (o.maxTokens && tokens >= o.maxTokens) return end('Stopped: token budget used up.', 'token-budget');\n    const move = await o.brain.next(o.task, steps, o.tools);\n    tokens += move.tokens ?? 0;\n    if (move.final !== undefined) return end(move.final, 'done');\n    const call = move.call!;\n    const tool = o.tools.find((t) => t.name === call.name);\n    if (!tool) {\n      steps.push({ call, blocked: `unknown tool \"${call.name}\"` }); // only allowlisted tools exist\n      audit({ event: 'blocked', call, reason: 'unknown tool' });\n      continue;\n    }\n    const verdict = checkGuards(o.guards ?? [], call);"
+        }
+      ],
+      "qa": [
+        {
+          "id": "b8-1",
+          "q": "Why write your own loop instead of using a framework?",
+          "a": [
+            "To see and control the parts that matter for safety: guards, approvals, budgets and the audit log.",
+            "For a batteries-included agent, the Claude Agent SDK gives you the loop and tools."
+          ]
+        },
+        {
+          "id": "b8-2",
+          "q": "Why test an agent with a scripted brain?",
+          "a": [
+            "It makes the loop, tools and guards testable without a model: same steps every run, and you can script bad behaviour on purpose."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b9",
+      "section": "Build it: your own AI testing toolkit",
+      "kind": "build",
+      "step": 9,
+      "title": "Guards, approvals and budgets for the agent",
+      "summary": "Guards look at each tool call before it runs: an **allowlist**, **same site only**, **no deletes**, writes in one folder, and anything that moves money **asks a person**. Plus step and token budgets and an audit log.",
+      "steps": [
+        "Write each guard as a function that returns allow, block (with a reason) or ask.",
+        "Pass an `approve` callback; with no approver, the answer is no.",
+        "Set `maxSteps` and `maxTokens`; test them with a brain that never finishes.",
+        "Write every event to `audit.jsonl` and check it in a test."
+      ],
+      "code": [
+        {
+          "label": "agent-guards.ts",
+          "url": "https://github.com/YuneshSh/ai-in-testing-class/blob/main/framework/agent-guards.ts"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "framework/agent-guards.ts",
+          "lang": "ts",
+          "code": "export const sameSiteOnly = (baseURL: string): Guard => (c) => {\n  if (c.name !== 'http_request') return { allow: true };\n  const u = new URL(c.input.url, baseURL);\n  return u.origin === new URL(baseURL).origin ? { allow: true } : { allow: false, reason: `${u.origin} is not the app under test` };\n};\n\nexport const noDeletes: Guard = (c) => (c.name === 'http_request' && c.input.method === 'DELETE' ? { allow: false, reason: 'DELETE requests are never allowed' } : { allow: true });\n\nexport const writesOnlyUnder = (dir: string): Guard => (c) =>\n  c.name === 'write_file' && (!String(c.input.path).startsWith(dir) || String(c.input.path).includes('..')) ? { allow: false, reason: `writes are only allowed under ${dir}` } : { allow: true };\n\n/** Anything that moves money needs a person. */\nexport const moneyNeedsApproval: Guard = (c) =>\n  c.name === 'http_request' && c.input.method === 'POST' && /\\/refund$|\\/payments?/.test(c.input.url) ? { ask: `${c.input.method} ${c.input.url} moves money` } : { allow: true };\n\nexport const defaultGuards = (baseURL: string) => [onlyTools(['http_request', 'read_file', 'write_file', 'run_test']), sameSiteOnly(baseURL), noDeletes, writesOnlyUnder('output/agent/'), moneyNeedsApproval];"
+        }
+      ],
+      "qa": [
+        {
+          "id": "b9-1",
+          "q": "Which agent actions should always need a person?",
+          "a": [
+            "Anything hard to undo or with real-world effect: moving money, deleting data, touching production, sending messages outside the team, and changing expected test results."
+          ]
+        },
+        {
+          "id": "b9-2",
+          "q": "Why is 'no approver means no' the safe default?",
+          "a": [
+            "An unattended run then fails safe: the risky step is skipped and logged, instead of running because nobody was there to stop it."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b10",
+      "section": "Build it: your own AI testing toolkit",
+      "kind": "build",
+      "step": 10,
+      "title": "Put it together in CI",
+      "summary": "The capstone pipeline runs on every pull request: plan, write checks, gate, approve, run, triage, report. The fake model keeps it free; a label switches on the real model. The report lands in the job summary.",
+      "steps": [
+        "`tests.yml` runs every lesson on push with the fake model, and type-checks the framework.",
+        "`ai-qa-pipeline.yml` runs the lesson 19 pipeline on each pull request.",
+        "The `ai-real` label (plus an `ANTHROPIC_API_KEY` secret) switches to Claude.",
+        "The markdown report is appended to `$GITHUB_STEP_SUMMARY`."
+      ],
+      "code": [
+        {
+          "label": "ai-qa-pipeline.yml",
+          "url": "https://github.com/YuneshSh/ai-in-testing-class/blob/main/.github/workflows/ai-qa-pipeline.yml"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": ".github/workflows/ai-qa-pipeline.yml",
+          "lang": "yaml",
+          "code": "jobs:\n  pipeline:\n    runs-on: ubuntu-latest\n    timeout-minutes: 10\n    env:\n      GROW_AI: ${{ contains(github.event.pull_request.labels.*.name, 'ai-real') && 'claude' || 'fake' }}\n      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}\n    steps:"
+        }
+      ],
+      "qa": [
+        {
+          "id": "b10-1",
+          "q": "How do you keep AI steps in CI cheap?",
+          "a": [
+            "Fake or small models by default, the real model only on demand, budgets on every agent, and deterministic checks doing most of the work."
+          ]
+        },
+        {
+          "id": "b10-2",
+          "q": "What should an AI step in CI never do on its own?",
+          "a": [
+            "Merge, deploy, change expected results or push to protected branches.",
+            "It proposes; people and required checks decide."
+          ]
+        }
+      ]
+    }
+  ]
+}

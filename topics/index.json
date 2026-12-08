@@ -69,6 +69,16 @@
       "icon": "Py",
       "short": "Python and pytest for testers: API, UI and AI testing, and a build-along pytest framework.",
       "logo": "python"
+    },
+    {
+      "id": "ai",
+      "title": "AI in Testing",
+      "tagline": "How AI changed software testing, where and how to use it, advanced techniques (AI triage, fuzzing, exploration agents, red-teaming), AI checkpoints and runtime guardrails, trusting an AI judge, and building your own testing agents and eval harness, all with Playwright and TypeScript, plus a build-along: create your own AI testing toolkit.",
+      "level": "Beginner to interview-ready",
+      "status": "live",
+      "icon": "AI",
+      "short": "AI for testers with Playwright: AI checkpoints, guardrails, testing agents and an eval harness, and a build-along toolkit.",
+      "logo": "ai"
     }
   ]
 }
