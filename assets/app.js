@@ -793,11 +793,15 @@ route();
 // ---------- daily visitor count ----------
 // Once per browser per Colombo day, tells the uploader's Worker that someone visited. No id or personal data is
 // sent, only the ping. The number shows on uploader.jobbit.me.
-(function countVisit() {
-  if (location.hostname !== 'grow.jobbit.me') return; // not on previews or localhost
+function countVisit() {
+  if (location.hostname !== 'grow.jobbit.me' || document.visibilityState !== 'visible') return; // not on previews or localhost
   const day = new Date(Date.now() + 5.5 * 36e5).toISOString().slice(0, 10);
-  if (ls.get('grow:visit') === day) return;
+  if (countVisit.sending || ls.get('grow:visit') === day) return;
+  countVisit.sending = true;
   fetch('https://uploader.jobbit.me/api/visit', { method: 'POST', keepalive: true })
     .then((r) => { if (r.ok) ls.set('grow:visit', day); })
-    .catch(() => {}); // offline or blocked: try again on the next page load
-})();
+    .catch(() => {}) // offline or blocked: try again next time
+    .finally(() => { countVisit.sending = false; });
+}
+countVisit();
+document.addEventListener('visibilitychange', countVisit); // a tab left open since yesterday counts when they come back
