@@ -789,3 +789,15 @@ async function route() {
 }
 window.addEventListener('hashchange', route);
 route();
+
+// ---------- daily visitor count ----------
+// Once per browser per Colombo day, tells the uploader's Worker that someone visited. No id or personal data is
+// sent, only the ping. The number shows on uploader.jobbit.me.
+(function countVisit() {
+  if (location.hostname !== 'grow.jobbit.me') return; // not on previews or localhost
+  const day = new Date(Date.now() + 5.5 * 36e5).toISOString().slice(0, 10);
+  if (ls.get('grow:visit') === day) return;
+  fetch('https://uploader.jobbit.me/api/visit', { method: 'POST', keepalive: true })
+    .then((r) => { if (r.ok) ls.set('grow:visit', day); })
+    .catch(() => {}); // offline or blocked: try again on the next page load
+})();
