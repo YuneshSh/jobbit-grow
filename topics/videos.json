@@ -5,7 +5,7 @@
     "file: the mp4's name in the bucket. youtube: the video link (youtu.be/... or watch?v=...).",
     "live: when the video goes public on YouTube, with its time zone, e.g. 2026-12-14T19:30:00+05:30 (Colombo). Before then the site plays the R2 copy and shows a 'premieres on YouTube' banner.",
     "Playwright videos: their YouTube links stay in topics/playwright.json; the R2 file here is the backup, and `live` holds the publish time for the ones still scheduled.",
-    "Every file name in the bucket must be unique across all topics. SQL, Selenium, Java and k6 use episode names (SQ-EP01-..., SE-EP01-..., JA-EP01-..., K6-EP01-...); Python, AI and CI/CD use their full episode file names (PY-EP01 - <title>.mp4, AI-EP01 - ..., CI-EP01 - ...). All exactly as named in the HowItClicks folders. Playwright keeps its older names (pw-05-... for lesson 05)."
+    "Every file name in the bucket must be unique across all topics. SQL, Selenium, Java and k6 use episode names (SQ-EP01-..., SE-EP01-..., JA-EP01-..., K6-EP01-...); Python, AI, CI/CD and Accessibility use their full episode file names (PY-EP01 - <title>.mp4, AI-EP01 - ..., CI-EP01 - ..., AX-EP01 - ...). All exactly as named in the HowItClicks folders. Playwright keeps its older names (pw-05-... for lesson 05)."
   ],
   "r2Base": "https://videos.jobbit.me",
   "channel": "https://www.youtube.com/@howitclicks-by",
@@ -172,6 +172,27 @@
       "17": {"file": "CI-EP17 - Agentic CI - AI Triage of Failed Test Runs with Claude Code in GitHub Actions.mp4", "youtube": "", "live": "2027-01-09T07:30:00+05:30"},
       "18": {"file": "CI-EP18 - Agentic CI - Claude Code Fixes a Flaky Playwright Test and Opens a PR.mp4", "youtube": "", "live": "2027-01-09T12:30:00+05:30"},
       "19": {"file": "CI-EP19 - Agentic CI - AI Pull Request Review for Test Quality with Claude Code (Guardrails).mp4", "youtube": "", "live": "2027-01-09T20:30:00+05:30"}
+    },
+    "a11y": {
+      "00": {"file": "AX-EP00 - What Is Accessibility Testing Buy a Plant Without a Mouse.mp4", "youtube": "", "live": ""},
+      "01": {"file": "AX-EP01 - WCAG 2.2 for Testers - Levels, Principles & Turning Rules Into Test Cases.mp4", "youtube": "", "live": ""},
+      "02": {"file": "AX-EP02 - The Accessibility Tree Explained - Role, Name, State & getByRole.mp4", "youtube": "", "live": ""},
+      "03": {"file": "AX-EP03 - ARIA Without the Traps - aria-label, role & aria-hidden Mistakes.mp4", "youtube": "", "live": ""},
+      "04": {"file": "AX-EP04 - Keyboard Accessibility Testing - Focus, Skip Links & Keyboard Traps.mp4", "youtube": "", "live": ""},
+      "05": {"file": "AX-EP05 - Screen Reader Testing for Beginners - NVDA, VoiceOver & What to Listen For.mp4", "youtube": "", "live": ""},
+      "06": {"file": "AX-EP06 - Colour Contrast, 400% Zoom & Reduced Motion - Accessibility Checks by Eye.mp4", "youtube": "", "live": ""},
+      "07": {"file": "AX-EP07 - Accessible Forms - Error Messages, Labels & Login Testing.mp4", "youtube": "", "live": ""},
+      "08": {"file": "AX-EP08 - Accessible Content - Alt Text, Link Text, Headings, Tables & Captions.mp4", "youtube": "", "live": ""},
+      "09": {"file": "AX-EP09 - Your First axe Scan with Playwright - What It Finds & What It Misses.mp4", "youtube": "", "live": ""},
+      "10": {"file": "AX-EP10 - axe Scans That Scale - Every Page, Open Dialogs & Known Issues in Playwright.mp4", "youtube": "", "live": ""},
+      "11": {"file": "AX-EP11 - Automate Keyboard Testing with Playwright - Tab Order, Visible Focus & Dialogs.mp4", "youtube": "", "live": ""},
+      "12": {"file": "AX-EP12 - ARIA Snapshots in Playwright - toMatchAriaSnapshot, toHaveRole & Names.mp4", "youtube": "", "live": ""},
+      "13": {"file": "AX-EP13 - Test Menus, Tabs & Live Regions - Custom Widget Accessibility in Playwright.mp4", "youtube": "", "live": ""},
+      "14": {"file": "AX-EP14 - Test Zoom, Reduced Motion & Forced Colours with Playwright.mp4", "youtube": "", "live": ""},
+      "15": {"file": "AX-EP15 - Automate a Screen Reader - Virtual Reader & Real NVDA with Guidepup.mp4", "youtube": "", "live": ""},
+      "16": {"file": "AX-EP16 - Accessibility in CI - Lint Rules, axe on Every PR & Why 100 Is Not Enough.mp4", "youtube": "", "live": ""},
+      "17": {"file": "AX-EP17 - How to Write an Accessibility Bug Report & Audit (Severity, WCAG, VPAT).mp4", "youtube": "", "live": ""},
+      "18": {"file": "AX-EP18 - Accessibility Audit Capstone - 37 Barriers, axe Finds 7, We Catch 32.mp4", "youtube": "", "live": ""}
     }
   }
 }
