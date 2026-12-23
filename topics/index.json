@@ -79,6 +79,16 @@
       "icon": "AI",
       "short": "AI for testers with Playwright: AI checkpoints, guardrails, testing agents and an eval harness, and a build-along toolkit.",
       "logo": "ai"
+    },
+    {
+      "id": "a11y",
+      "title": "Accessibility Testing",
+      "tagline": "Test whether people with disabilities can use your product: WCAG 2.2, keyboard and screen reader testing by hand, then axe scans, focus tests, ARIA snapshots, zoom and motion checks, CI and audits with Playwright and TypeScript, plus a build-along: create your own accessibility test kit.",
+      "level": "Beginner to interview-ready",
+      "status": "live",
+      "icon": "Ax",
+      "short": "Accessibility testing with Playwright: keyboard, screen readers, axe and WCAG 2.2, and a build-along test kit.",
+      "logo": "a11y"
     }
   ]
 }

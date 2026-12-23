@@ -126,6 +126,14 @@ python3 scripts/build-cicd-topic.py ../cicd-for-qe-class/README.md
 python3 scripts/build-python-topic.py ../python-for-qe-class/README.md
 ```
 
+### Accessibility Testing topic
+
+`topics/a11y.json` is generated from [accessibility-testing-class](https://github.com/YuneshSh/accessibility-testing-class): lessons 00-18 with the README Q&A, plus the "Build it: your own accessibility test kit" section (b1-b10, text in `BUILD` in the script, code cut from the real repo files):
+
+```bash
+python3 scripts/build-a11y-topic.py ../accessibility-testing-class/README.md
+```
+
 ## Study features
 
 - Light, sepia and dark themes plus calm reading palettes (soft sage, morning mist, muted lavender, dusk blue), all WCAG AA for text, and A−/A+ text size (remembered per browser)
