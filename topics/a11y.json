@@ -1,0 +1,1871 @@
+{
+  "id": "a11y",
+  "title": "Accessibility Testing",
+  "tagline": "Accessibility testing for QEs: WCAG 2.2, keyboard and screen reader testing by hand, then axe, focus tests, ARIA snapshots and CI with Playwright.",
+  "repo": "https://github.com/YuneshSh/accessibility-testing-class",
+  "source": "https://github.com/YuneshSh/accessibility-testing-class#interview-questions--answers",
+  "items": [
+    {
+      "id": "intro",
+      "section": "Accessibility Testing",
+      "title": "Why accessibility testing",
+      "summary": "Test whether people with disabilities can use your product: with a **keyboard**, a **screen reader**, zoom and automated scans. Every lesson is a **Playwright + TypeScript** test against a small plant shop with 37 planted barriers. An axe scan alone catches 7 of them, the audit you build catches 32, and you learn to find the other five yourself.",
+      "code": [
+        {
+          "label": "accessibility-testing-class repo",
+          "url": "https://github.com/YuneshSh/accessibility-testing-class"
+        }
+      ],
+      "video": null,
+      "qa": [
+        {
+          "q": "What is accessibility testing?",
+          "a": [
+            "Checking that people with disabilities can use the product: with a keyboard, a screen reader, zoom, captions, or a different way of seeing colour.",
+            "It combines automated scans, checks by hand, and feedback from disabled users."
+          ],
+          "id": "g-1"
+        },
+        {
+          "q": "How much of it can you automate?",
+          "a": [
+            "A part.",
+            "Automated rules find clear-cut problems such as missing labels and low contrast.",
+            "In this course axe has rules for 21 of the 55 WCAG 2.2 A and AA criteria, and a rule rarely covers a whole criterion.",
+            "Whether an alt text is true, or an order makes sense, needs a person."
+          ],
+          "id": "g-2"
+        },
+        {
+          "q": "Does passing axe mean the page is accessible?",
+          "a": [
+            "No.",
+            "It means the automated rules found no violations in the current state of the page.",
+            "In lesson 09, five of ten planted barriers pass the scan, including a button you cannot use with a keyboard."
+          ],
+          "id": "g-3"
+        },
+        {
+          "q": "Who benefits besides people with permanent disabilities?",
+          "a": [
+            "Someone with a broken arm, someone in bright sun, someone holding a baby, older users, and everyone who watches videos without sound.",
+            "Clear structure also helps search engines and your own tests."
+          ],
+          "id": "g-4"
+        }
+      ]
+    },
+    {
+      "id": "00",
+      "section": "Accessibility Testing",
+      "title": "What accessibility is, and why testers own part of it",
+      "summary": "The quickest accessibility test needs no tool: **unplug the mouse** and try to buy something. In the good shop it works from the product page to \"Order placed\". With one fake button, a keyboard user cannot buy at all.",
+      "code": [
+        {
+          "label": "00-what-is-accessibility.spec.ts",
+          "url": "https://github.com/YuneshSh/accessibility-testing-class/blob/main/tests/lessons/00-what-is-accessibility.spec.ts"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "tests/lessons/00-what-is-accessibility.spec.ts",
+          "lang": "ts",
+          "code": "test('with one fake button, a keyboard user cannot buy at all', async ({ page, shop }) => {\n  await shop.open('/products/1', 'div-button');\n  await page.getByText('Add to cart', { exact: true }).click(); // with a mouse everything looks fine\n  await expect(page.getByRole('status')).toHaveText('Added to cart');\n\n  await page.reload();\n  expect(await tabTo(page, 'Add to cart')).toBe(false); // with a keyboard the button does not exist\n});"
+        }
+      ],
+      "qa": [
+        {
+          "q": "Why is accessibility a tester's job?",
+          "a": [
+            "Because it is about whether people can complete a task, and testers check tasks.",
+            "Designers and developers own their parts too, but testers see the finished flow from start to end."
+          ],
+          "id": "00-1"
+        },
+        {
+          "q": "What is the fastest accessibility test you can do?",
+          "a": [
+            "Unplug the mouse and try the most important journey with the keyboard.",
+            "It takes minutes and finds blockers no scan reports."
+          ],
+          "id": "00-2"
+        },
+        {
+          "q": "What kinds of disability do you test for?",
+          "a": [
+            "Visual (blind, low vision, colour blind), hearing, motor (keyboard, switch, voice), and cognitive (memory, reading, attention).",
+            "They can be permanent, temporary or caused by the situation."
+          ],
+          "id": "00-3"
+        },
+        {
+          "q": "What is assistive technology?",
+          "a": [
+            "Tools people use to work with a computer: screen readers, screen magnifiers, switch devices, voice control, braille displays."
+          ],
+          "id": "00-4"
+        },
+        {
+          "q": "How do you convince a team to care?",
+          "a": [
+            "Show it.",
+            "Let them try to buy something with the keyboard or a screen reader, then name the legal duty and the customers you lose."
+          ],
+          "id": "00-5"
+        }
+      ]
+    },
+    {
+      "id": "01",
+      "section": "Accessibility Testing",
+      "title": "WCAG 2.2 for testers",
+      "summary": "The four principles, the levels **A, AA and AAA**, the 55 criteria behind \"WCAG 2.2 AA\", what 2.2 added, and the laws in the EU and the US. Then turn one criterion, accessible sign in, into **three test cases**.",
+      "code": [
+        {
+          "label": "01-wcag-for-testers.spec.ts",
+          "url": "https://github.com/YuneshSh/accessibility-testing-class/blob/main/tests/lessons/01-wcag-for-testers.spec.ts"
+        },
+        {
+          "label": "wcag22.json",
+          "url": "https://github.com/YuneshSh/accessibility-testing-class/blob/main/data/wcag22.json"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "tests/lessons/01-wcag-for-testers.spec.ts",
+          "lang": "ts",
+          "code": "test('axe has rules for fewer than half of them', () => {\n  const tags = axe.getRules(WCAG_AA).filter((rule) => !rule.tags.includes('experimental') && !rule.tags.includes('deprecated')).flatMap((rule) => rule.tags.map(criterion));\n  const covered = criteria.filter((c) => tags.includes(c.id));\n  console.log(`axe ${axe.version} has a rule for ${covered.length} of ${criteria.length} criteria: ${covered.map((c) => c.id).join(', ')}`);\n  expect(covered.length).toBeGreaterThan(15);\n  expect(covered.length).toBeLessThan(criteria.length / 2);\n});"
+        },
+        {
+          "file": "tests/lessons/01-wcag-for-testers.spec.ts",
+          "lang": "ts",
+          "code": "test('2.5.8: buttons are at least 24 by 24 pixels', async ({ page, shop }) => {\n  await shop.open('/products');\n  expect(await smallTargets(page)).toEqual([]);\n  await shop.open('/products', 'tiny-targets');\n  expect(await smallTargets(page)).toContain('Save Monstera: 18x18');\n});"
+        }
+      ],
+      "qa": [
+        {
+          "q": "What is WCAG?",
+          "a": [
+            "The Web Content Accessibility Guidelines from the W3C: testable success criteria under four principles.",
+            "Most laws and contracts point to it."
+          ],
+          "id": "01-1"
+        },
+        {
+          "q": "What do the four principles mean?",
+          "a": [
+            "Perceivable: people can sense the content.",
+            "Operable: they can use the controls.",
+            "Understandable: content and behaviour make sense.",
+            "Robust: it works with assistive technology."
+          ],
+          "id": "01-2"
+        },
+        {
+          "q": "What is the difference between A, AA and AAA?",
+          "a": [
+            "A is the minimum, AA is the usual target and includes A, AAA is the strictest and not expected for whole sites.",
+            "WCAG 2.2 AA means 55 criteria: 31 at A and 24 at AA."
+          ],
+          "id": "01-3"
+        },
+        {
+          "q": "What is new in WCAG 2.2?",
+          "a": [
+            "Nine criteria, six of them at A or AA: Focus Not Obscured, Dragging Movements, Target Size, Consistent Help, Redundant Entry and Accessible Authentication.",
+            "Parsing (4.1.1) was removed."
+          ],
+          "id": "01-4"
+        },
+        {
+          "q": "Which laws should a tester know?",
+          "a": [
+            "In the EU, the European Accessibility Act has applied since 28 June 2025, with EN 301 549 as the technical standard.",
+            "In the US, the ADA, and Section 508 for federal agencies.",
+            "For state and local governments, the ADA Title II web rule names WCAG 2.1 AA, with dates in April 2027 and April 2028.",
+            "Check the current dates, they have moved before."
+          ],
+          "id": "01-5"
+        },
+        {
+          "q": "How do you turn a success criterion into tests?",
+          "a": [
+            "Read what the user must be able to do, then write one case per way to fail.",
+            "Accessible Authentication becomes: a password manager can fill the form, you can paste, there is no puzzle."
+          ],
+          "id": "01-6"
+        },
+        {
+          "q": "Should we wait for WCAG 3?",
+          "a": [
+            "No.",
+            "It is still a draft, and WCAG 2 will not disappear when it comes.",
+            "Work with 2.2 AA."
+          ],
+          "id": "01-7"
+        }
+      ]
+    },
+    {
+      "id": "02",
+      "section": "Accessibility Testing",
+      "title": "The accessibility tree",
+      "summary": "The browser builds a second version of every page for assistive technology: **roles, names and states**. A real button and a clickable div look the same on the screen and nothing alike in the tree. `getByRole` searches that same tree.",
+      "code": [
+        {
+          "label": "02-accessibility-tree.spec.ts",
+          "url": "https://github.com/YuneshSh/accessibility-testing-class/blob/main/tests/lessons/02-accessibility-tree.spec.ts"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "tests/lessons/02-accessibility-tree.spec.ts",
+          "lang": "ts",
+          "code": "test('a clickable div looks the same and is just text in the tree', async ({ page, shop }) => {\n  await shop.open('/products/1', 'div-button');\n  await expect(page.getByText('Add to cart', { exact: true })).toBeVisible();\n  await expect(page.getByRole('button', { name: 'Add to cart' })).toHaveCount(0);\n});"
+        },
+        {
+          "file": "tests/lessons/02-accessibility-tree.spec.ts",
+          "lang": "ts",
+          "code": "test('where a name comes from', async ({ page, shop }) => {\n  await shop.open('/products/1');\n  await expect(page.getByRole('button', { name: 'Notify me' })).toHaveText('Notify me'); // its own text\n  await expect(page.getByRole('textbox')).toHaveAccessibleName('Email me when it is back in stock'); // its label\n  await expect(page.getByRole('img', { name: /^Monstera/ })).toHaveAttribute('alt', /split leaves/); // the alt text\n  await expect(page.getByRole('button', { name: 'Cart', exact: true })).toHaveAttribute('aria-label', 'Cart'); // aria-label\n});"
+        }
+      ],
+      "qa": [
+        {
+          "q": "What is the accessibility tree?",
+          "a": [
+            "A version of the page the browser builds for assistive technology.",
+            "Each item has a role (button), a name (Add to cart) and states (pressed, expanded)."
+          ],
+          "id": "02-1"
+        },
+        {
+          "q": "Why does a clickable div fail?",
+          "a": [
+            "It has no role, so a screen reader reads plain text.",
+            "It is not in the Tab order.",
+            "And Enter and Space do nothing.",
+            "A real button gives you all three for free."
+          ],
+          "id": "02-2"
+        },
+        {
+          "q": "What is an accessible name and where does it come from?",
+          "a": [
+            "What assistive technology calls the element.",
+            "Roughly in this order: aria-labelledby, aria-label, then the native source such as a label, alt text or the element's own text."
+          ],
+          "id": "02-3"
+        },
+        {
+          "q": "How does getByRole help accessibility?",
+          "a": [
+            "It searches by role and name, as a screen reader does.",
+            "If getByRole cannot find your button, a screen reader user probably cannot either."
+          ],
+          "id": "02-4"
+        },
+        {
+          "q": "How do you look at the tree?",
+          "a": [
+            "In the Accessibility pane of the browser's developer tools, or as text with Playwright's ariaSnapshot()."
+          ],
+          "id": "02-5"
+        }
+      ]
+    },
+    {
+      "id": "03",
+      "section": "Accessibility Testing",
+      "title": "ARIA without the traps",
+      "summary": "ARIA changes what the tree says, not what the page does. Three traps: a wrong **aria-label** that replaces the visible text, a **role** without behaviour, and **aria-hidden** on something you can focus. First rule: use HTML if it does the job.",
+      "code": [
+        {
+          "label": "03-aria-without-traps.spec.ts",
+          "url": "https://github.com/YuneshSh/accessibility-testing-class/blob/main/tests/lessons/03-aria-without-traps.spec.ts"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "tests/lessons/03-aria-without-traps.spec.ts",
+          "lang": "ts",
+          "code": "test('trap 1: a wrong aria-label replaces the text you can see', async ({ page, shop }) => {\n  await shop.open('/products', 'wrong-label');\n  const first = page.getByRole('listitem').filter({ hasText: 'Monstera' }).getByText('Add to cart');\n  await expect(first).toHaveText('Add to cart'); // on the screen\n  await expect(first).toHaveAccessibleName('Item 1'); // in the screen reader\n  expect(rules(await scan(page))).toContain('label-content-name-mismatch'); // WCAG 2.5.3 Label in Name\n});"
+        },
+        {
+          "file": "tests/lessons/03-aria-without-traps.spec.ts",
+          "lang": "ts",
+          "code": "test('trap 2: role=\"button\" gives a div the name, not the behaviour', async ({ page }) => {\n  await page.setContent(`\n    <div role=\"button\" onclick=\"out.textContent += 'div '\">Fake</div>\n    <button onclick=\"out.textContent += 'button '\">Real</button><p id=\"out\" data-testid=\"out\"></p>`);\n  await expect(page.getByRole('button', { name: 'Fake' })).toBeVisible(); // it calls itself a button\n  await page.keyboard.press('Tab');\n  await expect(page.getByRole('button', { name: 'Real' })).toBeFocused(); // but Tab walks past it\n  await page.keyboard.press('Enter');\n  await expect(page.getByTestId('out')).toHaveText('button');\n});"
+        }
+      ],
+      "qa": [
+        {
+          "q": "What is ARIA?",
+          "a": [
+            "Attributes that change what the accessibility tree says: roles, names and states.",
+            "It changes no behaviour.",
+            "No keyboard support, no focus, nothing on the screen."
+          ],
+          "id": "03-1"
+        },
+        {
+          "q": "What is the first rule of ARIA?",
+          "a": [
+            "If a native HTML element does the job, use it.",
+            "A button beats a div with role=\"button\"."
+          ],
+          "id": "03-2"
+        },
+        {
+          "q": "Why can ARIA make things worse?",
+          "a": [
+            "It overrides the truth.",
+            "A wrong aria-label replaces the visible text, and aria-hidden on a focusable button makes a silent Tab stop.",
+            "In the WebAIM Million 2026 study, pages with ARIA had more detected errors on average than pages without.",
+            "That is a correlation: complex pages use more ARIA."
+          ],
+          "id": "03-3"
+        },
+        {
+          "q": "What is Label in Name?",
+          "a": [
+            "WCAG 2.5.3: the accessible name must contain the visible text.",
+            "Otherwise someone using voice control says \"click Add to cart\" and nothing happens."
+          ],
+          "id": "03-4"
+        },
+        {
+          "q": "When is ARIA the right tool?",
+          "a": [
+            "For states and widgets HTML does not have: aria-expanded on a menu button, tabs, live regions for status messages."
+          ],
+          "id": "03-5"
+        }
+      ]
+    },
+    {
+      "id": "04",
+      "section": "Accessibility Testing",
+      "title": "Keyboard testing",
+      "summary": "Four questions with the mouse put away: can I **reach** it, **see** where I am, **use** it, and **get out** again? Skip links, focus outlines, a cart that never lets you go, and focus hidden behind a sticky header.",
+      "code": [
+        {
+          "label": "04-keyboard-testing.spec.ts",
+          "url": "https://github.com/YuneshSh/accessibility-testing-class/blob/main/tests/lessons/04-keyboard-testing.spec.ts"
+        },
+        {
+          "label": "keyboard.ts",
+          "url": "https://github.com/YuneshSh/accessibility-testing-class/blob/main/framework/keyboard.ts"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "tests/lessons/04-keyboard-testing.spec.ts",
+          "lang": "ts",
+          "code": "test('stuck: the cart that never lets you out', async ({ page, shop }) => {\n  await shop.open('/products', 'cart-trap');\n  await openCart(page);\n  await page.keyboard.press('Escape');\n  await expect(page.getByRole('dialog', { name: 'Your cart' })).toBeVisible(); // Escape does nothing\n\n  const visited = new Set<string>();\n  for (let i = 0; i < 10; i++) {\n    await page.keyboard.press('Tab');\n    visited.add((await focused(page)).name);\n  }\n  expect([...visited].sort()).toEqual(['Go to checkout', 'Remove Monstera']); // round and round, and \"Close\" is not a stop\n});"
+        }
+      ],
+      "qa": [
+        {
+          "q": "How do you test with a keyboard?",
+          "a": [
+            "Tab and Shift+Tab to move, Enter and Space to press, arrow keys inside menus and tabs, Escape to close.",
+            "Ask: can I reach it, see it, use it, and get out?"
+          ],
+          "id": "04-1"
+        },
+        {
+          "q": "What is a keyboard trap?",
+          "a": [
+            "A place where focus goes in and cannot come out.",
+            "Keeping focus inside an open dialog is fine, as long as Escape or a Close button gets you out."
+          ],
+          "id": "04-2"
+        },
+        {
+          "q": "What makes a good Tab order?",
+          "a": [
+            "It follows the reading order, reaches every control, and skips what is hidden.",
+            "Avoid positive tabindex values, they jump the queue."
+          ],
+          "id": "04-3"
+        },
+        {
+          "q": "What is a skip link?",
+          "a": [
+            "The first link on the page, visible when focused, that jumps to the main content, so nobody tabs through the menu on every page."
+          ],
+          "id": "04-4"
+        },
+        {
+          "q": "What is Focus Not Obscured?",
+          "a": [
+            "A new criterion in WCAG 2.2: the focused element must not be completely hidden, for example behind a sticky header.",
+            "Go backwards with Shift+Tab to find it. scroll-padding-top often fixes it."
+          ],
+          "id": "04-5"
+        }
+      ]
+    },
+    {
+      "id": "05",
+      "section": "Accessibility Testing",
+      "title": "Screen reader testing",
+      "summary": "**NVDA** on Windows, **VoiceOver** on Mac and iPhone, TalkBack on Android. How people really move: by heading and landmark, not from top to bottom. Hear the good product page and the broken one side by side.",
+      "code": [
+        {
+          "label": "05-screen-reader-testing.spec.ts",
+          "url": "https://github.com/YuneshSh/accessibility-testing-class/blob/main/tests/lessons/05-screen-reader-testing.spec.ts"
+        },
+        {
+          "label": "screen-reader.ts",
+          "url": "https://github.com/YuneshSh/accessibility-testing-class/blob/main/framework/screen-reader.ts"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "tests/lessons/05-screen-reader-testing.spec.ts",
+          "lang": "ts",
+          "code": "test('the same page with ten barriers', async ({ page, shop }) => {\n  await shop.open('/products/1', 'all');\n  const said = await readAloud(page);\n  console.log(said.join('\\n'));\n  expect(said).not.toContain('button, Add to cart'); // plain text now\n  expect(said).toContain('image, IMG_2041.jpg'); // a file name\n  expect(said).toContain('textbox'); // a text field for what?\n  expect(said).not.toContain('Sale price $24.00'); // two prices, no hint which one counts\n});"
+        }
+      ],
+      "qa": [
+        {
+          "q": "Which screen readers do you test with?",
+          "a": [
+            "NVDA with Firefox or Chrome on Windows, VoiceOver with Safari on Mac and iPhone, TalkBack on Android.",
+            "Pick by what your users have.",
+            "JAWS is common at work and costs money."
+          ],
+          "id": "05-1"
+        },
+        {
+          "q": "How do screen reader users move around a page?",
+          "a": [
+            "Mostly not from top to bottom.",
+            "They jump by heading, landmark, link or form field.",
+            "So headings must describe the page and landmarks must exist."
+          ],
+          "id": "05-2"
+        },
+        {
+          "q": "What do you listen for?",
+          "a": [
+            "Does every control say what it is, what it is called and its state?",
+            "Is anything read twice, or not at all?",
+            "When something changes, do I hear it?"
+          ],
+          "id": "05-3"
+        },
+        {
+          "q": "What is the difference between browse mode and focus mode?",
+          "a": [
+            "In browse mode the keys move through the content (H for the next heading).",
+            "In focus mode they type into the field.",
+            "NVDA switches when you enter a form field.",
+            "A wrong role can break the switch."
+          ],
+          "id": "05-4"
+        },
+        {
+          "q": "Should testers who can see turn off the screen?",
+          "a": [
+            "Try it for one task.",
+            "It stops you from filling in the gaps with your eyes.",
+            "But it does not replace feedback from people who use a screen reader every day."
+          ],
+          "id": "05-5"
+        },
+        {
+          "q": "How do you test on a phone?",
+          "a": [
+            "Turn on VoiceOver or TalkBack, swipe right to move and double-tap to press.",
+            "Check that every control is reachable by swiping, named, and big enough."
+          ],
+          "id": "05-6"
+        }
+      ]
+    },
+    {
+      "id": "06",
+      "section": "Accessibility Testing",
+      "title": "Colour, zoom and motion",
+      "summary": "**Contrast** is a number: 4.5 to 1 for normal text. A sale price must not be shown by colour alone. At **400% zoom** nothing may stick out to the side, text must survive more spacing, and \"reduce motion\" must really stop the motion.",
+      "code": [
+        {
+          "label": "06-colour-zoom-motion.spec.ts",
+          "url": "https://github.com/YuneshSh/accessibility-testing-class/blob/main/tests/lessons/06-colour-zoom-motion.spec.ts"
+        },
+        {
+          "label": "display.ts",
+          "url": "https://github.com/YuneshSh/accessibility-testing-class/blob/main/framework/display.ts"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "tests/lessons/06-colour-zoom-motion.spec.ts",
+          "lang": "ts",
+          "code": "test('at 400% zoom nothing sticks out to the side', async ({ page, shop }) => {\n  await shop.open('/products');\n  expect(await sidewaysScroll(page)).toBe(0);\n  await shop.open('/products', 'no-reflow');\n  expect(await sidewaysScroll(page)).toBeGreaterThan(600); // now you scroll sideways for every line\n});"
+        },
+        {
+          "file": "framework/display.ts",
+          "lang": "ts",
+          "code": "export function contrast(a: string, b: string): number {\n  const light = (hex: string) => {\n    const [r, g, bl] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));\n    return 0.2126 * r + 0.7152 * g + 0.0722 * bl;\n  };\n  const [hi, lo] = [light(a), light(b)].sort((x, y) => y - x);\n  return (hi + 0.05) / (lo + 0.05);\n}"
+        }
+      ],
+      "qa": [
+        {
+          "q": "What contrast do you need?",
+          "a": [
+            "4.5 to 1 for normal text, 3 to 1 for large text (24 px, or about 19 px bold), and 3 to 1 for icons, borders and focus rings that carry meaning."
+          ],
+          "id": "06-1"
+        },
+        {
+          "q": "What does \"not by colour alone\" mean?",
+          "a": [
+            "Anything colour tells you must also be there in another way: a word, an icon, an underline.",
+            "Red for a sale price or an error is fine, if there is also text."
+          ],
+          "id": "06-2"
+        },
+        {
+          "q": "How do you test zoom?",
+          "a": [
+            "Set the browser to 1280 px wide and 400% zoom, or the window to 320 px.",
+            "Content must fit in one column with no sideways scrolling, except for things like maps and data tables."
+          ],
+          "id": "06-3"
+        },
+        {
+          "q": "What is text spacing testing?",
+          "a": [
+            "Apply larger line, letter and word spacing (WCAG 1.4.12) and check that no text is cut off or overlaps.",
+            "Fixed heights are the usual cause."
+          ],
+          "id": "06-4"
+        },
+        {
+          "q": "How do you test reduced motion?",
+          "a": [
+            "Turn on \"reduce motion\" in the system settings, or emulateMedia({ reducedMotion: 'reduce' }) in Playwright, and check that decorative animation stops."
+          ],
+          "id": "06-5"
+        }
+      ]
+    },
+    {
+      "id": "07",
+      "section": "Accessibility Testing",
+      "title": "Forms, errors and login",
+      "summary": "Send the form empty. Do you learn **what** went wrong, **where**, and how to fix it? A good error summary next to one that fails in silence, plus placeholders used as labels, asking twice, and sign in without a memory test.",
+      "code": [
+        {
+          "label": "07-forms-errors-login.spec.ts",
+          "url": "https://github.com/YuneshSh/accessibility-testing-class/blob/main/tests/lessons/07-forms-errors-login.spec.ts"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "tests/lessons/07-forms-errors-login.spec.ts",
+          "lang": "ts",
+          "code": "test('an empty checkout tells you what is wrong and where', async ({ page, shop }) => {\n  await shop.open('/checkout');\n  await page.getByRole('button', { name: 'Place order' }).click();\n  await expect(page.getByRole('heading', { name: 'There are 5 problems with your form' })).toBeFocused();\n  await page.getByRole('link', { name: 'Enter your full name' }).click();\n  const name = page.getByLabel('Full name');\n  await expect(name).toBeFocused(); // the link in the summary goes to the field\n  await expect(name).toHaveAttribute('aria-invalid', 'true');\n  await expect(name).toHaveAccessibleDescription('Enter your full name');\n});"
+        },
+        {
+          "file": "tests/lessons/07-forms-errors-login.spec.ts",
+          "lang": "ts",
+          "code": "test('the silent version: a red border and nothing else', async ({ page, shop }) => {\n  await shop.open('/checkout', 'silent-errors');\n  await page.getByRole('button', { name: 'Place order' }).click();\n  await expect(page.getByRole('heading', { name: /problem/ })).toHaveCount(0);\n  await expect(page.getByLabel('Full name')).not.toHaveAttribute('aria-invalid');\n  await expect(page.getByRole('button', { name: 'Place order' })).toBeFocused(); // nothing moved, nothing was said\n  expect(await scan(page)).toEqual([]); // and axe sees no problem\n});"
+        }
+      ],
+      "qa": [
+        {
+          "q": "What makes an error message accessible?",
+          "a": [
+            "It is text, says what is wrong and how to fix it, is connected to the field (aria-describedby, aria-invalid), and the user is told: focus moves to a summary, or it is announced."
+          ],
+          "id": "07-1"
+        },
+        {
+          "q": "Why is a placeholder not a label?",
+          "a": [
+            "It disappears when you type, often has low contrast, and is not reliable as a name. axe accepts it, so check it yourself."
+          ],
+          "id": "07-2"
+        },
+        {
+          "q": "What is Redundant Entry?",
+          "a": [
+            "WCAG 3.3.7: do not ask for the same information twice in one process.",
+            "Fill it in, or offer \"same as delivery address\"."
+          ],
+          "id": "07-3"
+        },
+        {
+          "q": "What is Accessible Authentication?",
+          "a": [
+            "WCAG 3.3.8: signing in must not depend on a memory or puzzle test without an alternative.",
+            "Allow password managers and paste.",
+            "Email links and passkeys are good options."
+          ],
+          "id": "07-4"
+        },
+        {
+          "q": "Why does autocomplete matter for accessibility?",
+          "a": [
+            "It tells the browser what the field is for, so it can fill it in.",
+            "That helps people with motor or memory problems (WCAG 1.3.5)."
+          ],
+          "id": "07-5"
+        }
+      ]
+    },
+    {
+      "id": "08",
+      "section": "Accessibility Testing",
+      "title": "Content and media",
+      "summary": "Five \"Read more\" links, a file name as alt text, a heading that jumps from h1 to h4, a table without headers, a quote in another language and a video without **captions**. Small scripts find the suspicious ones, you judge them.",
+      "code": [
+        {
+          "label": "08-content-and-media.spec.ts",
+          "url": "https://github.com/YuneshSh/accessibility-testing-class/blob/main/tests/lessons/08-content-and-media.spec.ts"
+        },
+        {
+          "label": "checks.ts",
+          "url": "https://github.com/YuneshSh/accessibility-testing-class/blob/main/framework/checks.ts"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "tests/lessons/08-content-and-media.spec.ts",
+          "lang": "ts",
+          "code": "test('five \"Read more\" links go to five different places', async ({ page, shop }) => {\n  await shop.open('/care');\n  expect(await vagueLinks(page)).toEqual([]);\n  await shop.open('/care', 'read-more');\n  await expect(page.getByRole('link', { name: 'Read more' })).toHaveCount(5);\n  expect(await vagueLinks(page)).toEqual(['Read more']);\n});"
+        },
+        {
+          "file": "framework/checks.ts",
+          "lang": "ts",
+          "code": "export async function headingProblems(page: Page): Promise<string[]> {\n  const all = await headings(page);\n  const problems = all.filter((h) => h.level === 1).length === 1 ? [] : ['the page needs exactly one h1'];\n  all.forEach((h, i) => { if (i && h.level > all[i - 1].level + 1) problems.push(`h${all[i - 1].level} is followed by h${h.level}: ${h.text}`); });\n  return problems;\n}"
+        }
+      ],
+      "qa": [
+        {
+          "q": "What is a good alt text?",
+          "a": [
+            "What the picture tells you in this place, in a few words.",
+            "Do not start with \"image of\".",
+            "For decoration, use an empty alt so it is skipped."
+          ],
+          "id": "08-1"
+        },
+        {
+          "q": "What is wrong with \"Read more\"?",
+          "a": [
+            "Screen reader users list all links.",
+            "Five times \"Read more\" says nothing.",
+            "Put the topic in the link: \"Read the watering guide\"."
+          ],
+          "id": "08-2"
+        },
+        {
+          "q": "How should headings be structured?",
+          "a": [
+            "One h1 for the page, then h2, h3, with no jumps.",
+            "Choose the level by structure, not by size.",
+            "Skipping a level is not a WCAG failure by itself, but it confuses people who navigate by heading."
+          ],
+          "id": "08-3"
+        },
+        {
+          "q": "What does a data table need?",
+          "a": [
+            "Header cells (th) with scope, and a caption or heading.",
+            "Then a screen reader says \"Winter, Every 14 days\" and not just \"Every 14 days\"."
+          ],
+          "id": "08-4"
+        },
+        {
+          "q": "What does a video need?",
+          "a": [
+            "Captions for people who cannot hear it, audio description when the picture carries information, and no autoplay with sound.",
+            "Read automatic captions before you publish them."
+          ],
+          "id": "08-5"
+        }
+      ]
+    },
+    {
+      "id": "09",
+      "section": "Accessibility Testing",
+      "title": "Your first axe scan",
+      "summary": "Add **axe-core** to a Playwright test and scan a page with ten planted barriers. It finds five. It says nothing about the button you cannot reach with a keyboard, so you add a small check for that.",
+      "code": [
+        {
+          "label": "09-first-axe-scan.spec.ts",
+          "url": "https://github.com/YuneshSh/accessibility-testing-class/blob/main/tests/lessons/09-first-axe-scan.spec.ts"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "tests/lessons/09-first-axe-scan.spec.ts",
+          "lang": "ts",
+          "code": "test('axe finds five of the ten planted barriers', async ({ page }) => {\n  await page.goto('/products/1?bug=all');\n  const { violations } = await scan(page);\n  expect(violations.map((v) => v.id).sort()).toEqual(['button-name', 'color-contrast', 'html-has-lang', 'image-alt', 'label']);\n});"
+        },
+        {
+          "file": "tests/lessons/09-first-axe-scan.spec.ts",
+          "lang": "ts",
+          "code": "test('the keyboard check catches the fake button that axe missed', async ({ page }) => {\n  await page.goto('/products/1?bug=div-button');\n  expect(await canTabTo(page, 'Add to cart')).toBe(false);\n});"
+        }
+      ],
+      "qa": [
+        {
+          "q": "What is axe-core?",
+          "a": [
+            "An open source engine with accessibility rules, made by Deque.",
+            "Many tools use it, including Lighthouse.",
+            "With Playwright you use @axe-core/playwright."
+          ],
+          "id": "09-1"
+        },
+        {
+          "q": "What does an axe result contain?",
+          "a": [
+            "violations (failed), incomplete (needs review), passes and inapplicable.",
+            "Each violation has a rule id, impact, help link, WCAG tags and the elements."
+          ],
+          "id": "09-2"
+        },
+        {
+          "q": "Why set tags?",
+          "a": [
+            "To choose the standard.",
+            "For WCAG 2.2 AA use wcag2a, wcag2aa, wcag21a, wcag21aa and wcag22aa.",
+            "Without tags you also get best-practice rules, and the target size rule stays off."
+          ],
+          "id": "09-3"
+        },
+        {
+          "q": "What can axe not see?",
+          "a": [
+            "Meaning and behaviour: a wrong alt text, a fake button, a removed focus outline, a message that is not announced, information in colour alone."
+          ],
+          "id": "09-4"
+        },
+        {
+          "q": "What do you do with what axe misses?",
+          "a": [
+            "Write a small check for it (keyboard, focus, live messages), or put it on the list of things to test by hand."
+          ],
+          "id": "09-5"
+        }
+      ]
+    },
+    {
+      "id": "10",
+      "section": "Accessibility Testing",
+      "title": "Scans that scale",
+      "summary": "One **fixture**, a list of pages, and the states people really see. The page passes, but the **open cart** fails. \"Needs review\" is not a pass, and old problems go on a **known issues** list with a ticket and an end date.",
+      "code": [
+        {
+          "label": "10-scans-that-scale.spec.ts",
+          "url": "https://github.com/YuneshSh/accessibility-testing-class/blob/main/tests/lessons/10-scans-that-scale.spec.ts"
+        },
+        {
+          "label": "a11y.ts",
+          "url": "https://github.com/YuneshSh/accessibility-testing-class/blob/main/framework/a11y.ts"
+        },
+        {
+          "label": "known-issues.json",
+          "url": "https://github.com/YuneshSh/accessibility-testing-class/blob/main/data/known-issues.json"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "tests/lessons/10-scans-that-scale.spec.ts",
+          "lang": "ts",
+          "code": "test('the page passes, but the open cart fails', async ({ page, shop }) => {\n  await shop.open('/products', 'cart-no-name');\n  await page.getByRole('button', { name: 'Add to cart: Monstera' }).click();\n  expect(await scan(page)).toEqual([]); // the cart is closed, so axe cannot see it\n\n  await page.getByRole('button', { name: 'Cart', exact: true }).click();\n  await expect(page.getByRole('dialog', { name: 'Your cart' })).toBeVisible();\n  expect(rules(await scan(page))).toEqual(['button-name']);\n});"
+        },
+        {
+          "file": "framework/a11y.ts",
+          "lang": "ts",
+          "code": "export function onlyNew(path: string, findings: Finding[], known: KnownIssue[], today = new Date()): Finding[] {\n  const active = known.filter((k) => k.page === path && new Date(k.until) >= today);\n  return findings\n    .map((f) => ({ ...f, targets: f.targets.filter((t) => !active.some((k) => k.rule === f.rule && k.target === t)) }))\n    .filter((f) => f.targets.length > 0);\n}"
+        }
+      ],
+      "qa": [
+        {
+          "q": "How do you scan a whole site?",
+          "a": [
+            "Put the scan in a fixture, keep a list of pages, and make one test per page.",
+            "Then add states: open dialogs, menus, error messages, logged in and out."
+          ],
+          "id": "10-1"
+        },
+        {
+          "q": "Why did the page pass but the dialog fail?",
+          "a": [
+            "axe only checks what is rendered and visible.",
+            "Hidden content is skipped.",
+            "Open it, then scan again."
+          ],
+          "id": "10-2"
+        },
+        {
+          "q": "How do you start with a site that has hundreds of violations?",
+          "a": [
+            "Save today's problems as known issues with a ticket and an end date, and fail only on new ones.",
+            "Then shrink the list, key journeys first."
+          ],
+          "id": "10-3"
+        },
+        {
+          "q": "Why not simply disable the rule?",
+          "a": [
+            "It hides new problems of the same kind everywhere, for ever.",
+            "A known issue hides one rule on one element until a date."
+          ],
+          "id": "10-4"
+        },
+        {
+          "q": "What is \"needs review\" in axe?",
+          "a": [
+            "Things the tool could not decide, such as text over a picture or a video without captions.",
+            "They are not passes.",
+            "Somebody has to look."
+          ],
+          "id": "10-5"
+        }
+      ]
+    },
+    {
+      "id": "11",
+      "section": "Accessibility Testing",
+      "title": "Keyboard and focus tests",
+      "summary": "The keyboard walk as code: the **Tab order** written down, focus **visible at every stop**, and focus that goes into a dialog, stays there and **comes back**. One check catches three kinds of broken cart.",
+      "code": [
+        {
+          "label": "11-keyboard-and-focus-tests.spec.ts",
+          "url": "https://github.com/YuneshSh/accessibility-testing-class/blob/main/tests/lessons/11-keyboard-and-focus-tests.spec.ts"
+        },
+        {
+          "label": "keyboard.ts",
+          "url": "https://github.com/YuneshSh/accessibility-testing-class/blob/main/framework/keyboard.ts"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "tests/lessons/11-keyboard-and-focus-tests.spec.ts",
+          "lang": "ts",
+          "code": "test('focus goes into the cart, stays there, and comes back', async ({ page, shop }) => {\n  await shop.open('/products');\n  await page.getByRole('button', { name: 'Add to cart: Monstera' }).click();\n  const opener = page.getByRole('button', { name: 'Cart', exact: true });\n  const cart = page.getByRole('dialog', { name: 'Your cart' });\n  await opener.press('Enter');\n  await expect(cart.getByRole('heading', { name: 'Your cart' })).toBeFocused(); // so the title is read first\n\n  for (let i = 0; i < 6; i++) {\n    await page.keyboard.press('Tab');\n    expect(['Remove Monstera', 'Go to checkout', 'Close', '']).toContain((await focused(page)).name); // '' is the browser's own toolbar\n  }\n  await page.keyboard.press('Escape');\n  await expect(cart).toBeHidden();\n  await expect(opener).toBeFocused();\n});"
+        },
+        {
+          "file": "framework/keyboard.ts",
+          "lang": "ts",
+          "code": "export async function tabOrder(page: Page, max = 60): Promise<string[]> {\n  const stops: string[] = [];\n  for (let i = 0; i < max; i++) {\n    await page.keyboard.press('Tab');\n    const { role, name } = await focused(page);\n    if (role === 'page') break;\n    const stop = `${role}: ${name}`;\n    if (stops.length > 1 && stop === stops[0]) break;\n    stops.push(stop);\n  }\n  return stops;\n}"
+        }
+      ],
+      "qa": [
+        {
+          "q": "How do you test Tab order in Playwright?",
+          "a": [
+            "Press Tab in a loop, write down the role and name of each focused element, and compare the list with what you expect."
+          ],
+          "id": "11-1"
+        },
+        {
+          "q": "How do you check that focus is visible?",
+          "a": [
+            "Compare the computed style with and without focus, or compare screenshots.",
+            "If nothing changes, nobody can see it."
+          ],
+          "id": "11-2"
+        },
+        {
+          "q": "What should happen to focus when a dialog opens and closes?",
+          "a": [
+            "Opening moves it into the dialog, Tab does not reach the page behind it, Escape closes it, and focus returns to the button that opened it.",
+            "A native dialog with showModal() does most of this for you."
+          ],
+          "id": "11-3"
+        },
+        {
+          "q": "What if the focused element is removed?",
+          "a": [
+            "Move focus to a sensible place, such as the heading or the next item.",
+            "Otherwise it falls back to the top of the page."
+          ],
+          "id": "11-4"
+        },
+        {
+          "q": "Are keyboard tests slow or flaky?",
+          "a": [
+            "They are fast and stable if you use real key presses and web-first assertions such as toBeFocused(), not fixed waits."
+          ],
+          "id": "11-5"
+        }
+      ]
+    },
+    {
+      "id": "12",
+      "section": "Accessibility Testing",
+      "title": "Names, roles and ARIA snapshots",
+      "summary": "`toHaveRole` and `toHaveAccessibleName` for one element, **`toMatchAriaSnapshot`** for a whole part of the page. A redesign turns product names into plain text: it looks the same, axe stays green, and the snapshot fails.",
+      "code": [
+        {
+          "label": "12-names-roles-aria-snapshots.spec.ts",
+          "url": "https://github.com/YuneshSh/accessibility-testing-class/blob/main/tests/lessons/12-names-roles-aria-snapshots.spec.ts"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "tests/lessons/12-names-roles-aria-snapshots.spec.ts",
+          "lang": "ts",
+          "code": "const CARD = `\n  - listitem:\n    - heading \"Monstera\" [level=2]:\n      - link \"Monstera\"\n    - paragraph: $24.00\n    - 'button \"Add to cart: Monstera\"'\n    - button \"Save Monstera\"\n`;"
+        },
+        {
+          "file": "tests/lessons/12-names-roles-aria-snapshots.spec.ts",
+          "lang": "ts",
+          "code": "test('a redesign drops the heading, and the snapshot notices', async ({ page, shop }) => {\n  await shop.open('/products', 'dropped-heading');\n  await expect(page.getByRole('link', { name: 'Monstera' })).toBeVisible(); // it still looks like a heading\n  await expect(page.getByRole('main')).not.toMatchAriaSnapshot(CARD);\n  await expect(page.getByRole('main').getByRole('heading')).toHaveCount(1); // six headings are gone\n});"
+        }
+      ],
+      "qa": [
+        {
+          "q": "What does toMatchAriaSnapshot check?",
+          "a": [
+            "That the accessibility tree of a part of the page matches a template: roles, names, levels, states and order.",
+            "Colours and layout do not matter."
+          ],
+          "id": "12-1"
+        },
+        {
+          "q": "How is it different from a screenshot test?",
+          "a": [
+            "A screenshot breaks when a colour changes and misses a lost heading.",
+            "An ARIA snapshot does the opposite.",
+            "They complement each other."
+          ],
+          "id": "12-2"
+        },
+        {
+          "q": "How do you keep snapshots from breaking all the time?",
+          "a": [
+            "Snapshot small parts, use regular expressions for prices and dates, and leave out children you do not care about."
+          ],
+          "id": "12-3"
+        },
+        {
+          "q": "When do you use toHaveAccessibleName?",
+          "a": [
+            "For single controls where the name matters: icon buttons, form fields, repeated buttons such as \"Add to cart: Pothos\"."
+          ],
+          "id": "12-4"
+        },
+        {
+          "q": "What is the danger of updating snapshots automatically?",
+          "a": [
+            "You accept the bug.",
+            "Read the diff: a missing heading or a changed role is a finding, not noise."
+          ],
+          "id": "12-5"
+        }
+      ]
+    },
+    {
+      "id": "13",
+      "section": "Accessibility Testing",
+      "title": "Dialogs, menus, tabs and live updates",
+      "summary": "Every widget has its **keys and states**: arrows in a menu, `selected` on a tab. And every change without a page load must be **announced**: suggestions, \"Added to cart\", and a new screen in a single page app.",
+      "code": [
+        {
+          "label": "13-dialogs-menus-live-updates.spec.ts",
+          "url": "https://github.com/YuneshSh/accessibility-testing-class/blob/main/tests/lessons/13-dialogs-menus-live-updates.spec.ts"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "tests/lessons/13-dialogs-menus-live-updates.spec.ts",
+          "lang": "ts",
+          "code": "test('\"Added to cart\" that nobody hears', async ({ page, shop }) => {\n  await shop.open('/products/1');\n  expect(await heardAfter(page, 'Add to cart')).toEqual(['Added to cart']);\n  await shop.open('/products/1', 'silent-toast');\n  expect(await heardAfter(page, 'Add to cart')).toEqual([]);\n  await expect(page.getByText('Added to cart')).toBeVisible(); // it is on the screen\n});"
+        },
+        {
+          "file": "tests/lessons/13-dialogs-menus-live-updates.spec.ts",
+          "lang": "ts",
+          "code": "test('a new screen without a page load: new title, focus on the heading', async ({ page, shop }) => {\n  await shop.open('/account');\n  await page.getByRole('link', { name: 'Return this order' }).click();\n  await expect(page).toHaveTitle('Return an order | Grow Shop');\n  await expect(page.getByRole('heading', { name: 'Return an order' })).toBeFocused();\n\n  await shop.open('/account', 'silent-page-change');\n  await page.getByRole('link', { name: 'Return this order' }).click();\n  await expect(page.getByRole('heading', { name: 'Return an order' })).toBeVisible();\n  await expect(page).toHaveTitle('Your account | Grow Shop'); // the old title\n  await expect(page.getByRole('heading', { name: 'Return an order' })).not.toBeFocused();\n});"
+        }
+      ],
+      "qa": [
+        {
+          "q": "Where do you find how a widget should behave?",
+          "a": [
+            "In the ARIA Authoring Practices Guide from the W3C: keys, roles and states for each pattern.",
+            "It gives good patterns, it is not a law."
+          ],
+          "id": "13-1"
+        },
+        {
+          "q": "What do you test on a menu?",
+          "a": [
+            "It opens with Enter or the arrow key, arrows move, Escape closes, focus returns, and aria-expanded follows the state."
+          ],
+          "id": "13-2"
+        },
+        {
+          "q": "What is a live region?",
+          "a": [
+            "A part of the page whose changes are read out without moving focus. role=\"status\" is polite and waits, role=\"alert\" interrupts.",
+            "The region should exist before the text changes."
+          ],
+          "id": "13-3"
+        },
+        {
+          "q": "How do you test that a toast is announced?",
+          "a": [
+            "Check that the text appears inside a live region, and confirm once with a real screen reader.",
+            "A toast that is only visible passes axe."
+          ],
+          "id": "13-4"
+        },
+        {
+          "q": "What is special about single page apps?",
+          "a": [
+            "Nothing tells a screen reader that the page changed.",
+            "The app must update the title and move focus, usually to the new h1."
+          ],
+          "id": "13-5"
+        }
+      ]
+    },
+    {
+      "id": "14",
+      "section": "Accessibility Testing",
+      "title": "Display settings in code",
+      "summary": "Playwright can switch on what users switch on: a **320 px** screen (400% zoom), **reduced motion**, **forced colours** and more text spacing. One loop runs the same checks on every page, plus the 24 px target size.",
+      "code": [
+        {
+          "label": "14-display-settings.spec.ts",
+          "url": "https://github.com/YuneshSh/accessibility-testing-class/blob/main/tests/lessons/14-display-settings.spec.ts"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "tests/lessons/14-display-settings.spec.ts",
+          "lang": "ts",
+          "code": "for (const path of PAGES) {\n  test(`${path} works with the user's display settings`, async ({ page, shop }) => {\n    await shop.open(path);\n    expect.soft(await smallTargets(page), 'targets under 24 px').toEqual([]);\n    expect.soft(await motionLeft(page), 'animations with reduced motion on').toBe(0);\n    expect.soft(await sidewaysScroll(page), 'pixels sticking out at 320 px').toBe(0);\n    expect.soft(await clippedText(page), 'text cut off with more spacing').toEqual([]);\n  });\n}"
+        },
+        {
+          "file": "tests/lessons/14-display-settings.spec.ts",
+          "lang": "ts",
+          "code": "test('forced colours: a focus ring made of shadow disappears', async ({ page, shop }) => {\n  await page.emulateMedia({ forcedColors: 'active' }); // Windows contrast themes\n  await shop.open('/products');\n  await tabTo(page, 'Sort');\n  expect(await focusIsVisible(page)).toBe(true); // an outline survives\n\n  await shop.open('/products', 'shadow-focus');\n  await tabTo(page, 'Sort');\n  expect(await focusIsVisible(page)).toBe(false); // a box-shadow is removed by the browser\n\n  await page.emulateMedia({ forcedColors: 'none' });\n  expect(await focusIsVisible(page)).toBe(true); // in normal colours you would never notice\n});"
+        }
+      ],
+      "qa": [
+        {
+          "q": "Which user settings can Playwright emulate?",
+          "a": [
+            "Reduced motion, forced colours, dark mode and contrast with emulateMedia(), and zoom with a narrow viewport.",
+            "Text spacing needs a small style sheet."
+          ],
+          "id": "14-1"
+        },
+        {
+          "q": "Why 320 pixels?",
+          "a": [
+            "A 1280 px window at 400% zoom has 320 CSS pixels left.",
+            "That is the test for Reflow (WCAG 1.4.10)."
+          ],
+          "id": "14-2"
+        },
+        {
+          "q": "What are forced colours?",
+          "a": [
+            "A mode where the system replaces your colours, such as Windows contrast themes.",
+            "Shadows and backgrounds disappear, so a focus ring made with box-shadow is gone.",
+            "Use outline."
+          ],
+          "id": "14-3"
+        },
+        {
+          "q": "What is the minimum target size?",
+          "a": [
+            "24 by 24 CSS pixels at AA (WCAG 2.5.8), or enough space around it.",
+            "There are exceptions, for example links in a sentence."
+          ],
+          "id": "14-4"
+        }
+      ]
+    },
+    {
+      "id": "15",
+      "section": "Accessibility Testing",
+      "title": "Automating a screen reader",
+      "summary": "A **virtual screen reader** runs inside the page on any machine, so you can check the exact words of the checkout form. For a few key journeys, **Guidepup** drives the real NVDA and VoiceOver.",
+      "code": [
+        {
+          "label": "15-automating-a-screen-reader.spec.ts",
+          "url": "https://github.com/YuneshSh/accessibility-testing-class/blob/main/tests/lessons/15-automating-a-screen-reader.spec.ts"
+        },
+        {
+          "label": "checkout.spec.ts",
+          "url": "https://github.com/YuneshSh/accessibility-testing-class/blob/main/examples/real-screen-reader/checkout.spec.ts"
+        },
+        {
+          "label": "screen-reader.ts",
+          "url": "https://github.com/YuneshSh/accessibility-testing-class/blob/main/framework/screen-reader.ts"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "tests/lessons/15-automating-a-screen-reader.spec.ts",
+          "lang": "ts",
+          "code": "test('after a mistake, the field says what is wrong', async ({ page, shop }) => {\n  await shop.open('/checkout');\n  await page.getByRole('button', { name: 'Place order' }).click();\n  await expect(page.getByRole('heading', { name: /5 problems/ })).toBeFocused();\n  const said = await readAloud(page, 'fieldset');\n  console.log(said.join('\\n'));\n  const name = said.find((phrase) => phrase.startsWith('textbox, Full name'));\n  expect(name).toContain('Enter your full name');\n  expect(name).toContain('invalid');\n});"
+        },
+        {
+          "file": "examples/real-screen-reader/checkout.spec.ts",
+          "lang": "ts",
+          "code": "test('a real screen reader reads the product page', async ({ page, screenReader }) => {\n  await page.goto('/products/1', { waitUntil: 'load' });\n  await page.getByRole('heading', { name: 'Monstera' }).waitFor();\n  await screenReader.navigateToWebContent();\n\n  const isButton = (phrase: string) => /add to cart/i.test(phrase) && /button/i.test(phrase);\n  for (let i = 0; i < 40 && !isButton(await screenReader.lastSpokenPhrase()); i++) await screenReader.next();\n\n  const said = (await screenReader.spokenPhraseLog()).join('\\n');\n  console.log(said);\n  expect(said).toMatch(/Sale price/i);\n  expect(await screenReader.lastSpokenPhrase()).toMatch(/add to cart/i); // the exact words differ between NVDA and VoiceOver\n});"
+        }
+      ],
+      "qa": [
+        {
+          "q": "Can you automate a screen reader?",
+          "a": [
+            "Yes.",
+            "Guidepup drives real NVDA and VoiceOver from code.",
+            "A virtual screen reader simulates the output from the page, on any machine."
+          ],
+          "id": "15-1"
+        },
+        {
+          "q": "What is the limit of a virtual screen reader?",
+          "a": [
+            "It follows the specifications, not the behaviour of one product.",
+            "It is fast and good for regressions.",
+            "It does not show bugs of a real screen reader and browser together."
+          ],
+          "id": "15-2"
+        },
+        {
+          "q": "Should every test use a real screen reader?",
+          "a": [
+            "No.",
+            "They are slow, run one at a time and need a real screen.",
+            "Choose a few key journeys, and use the virtual one for the rest."
+          ],
+          "id": "15-3"
+        },
+        {
+          "q": "Why not assert exact phrases from NVDA?",
+          "a": [
+            "The words differ between products and versions.",
+            "Check the parts that matter: the name, the role and the state."
+          ],
+          "id": "15-4"
+        }
+      ]
+    },
+    {
+      "id": "16",
+      "section": "Accessibility Testing",
+      "title": "Accessibility in CI",
+      "summary": "Three nets: **lint rules** in the editor, **axe on every pull request** that blocks only new problems, and a known issues list that may only get shorter. Then axe, Lighthouse and Pa11y on the same page, and a Lighthouse score of **100 with five barriers left**.",
+      "code": [
+        {
+          "label": "16-accessibility-in-ci.spec.ts",
+          "url": "https://github.com/YuneshSh/accessibility-testing-class/blob/main/tests/lessons/16-accessibility-in-ci.spec.ts"
+        },
+        {
+          "label": "eslint.config.mjs",
+          "url": "https://github.com/YuneshSh/accessibility-testing-class/blob/main/eslint.config.mjs"
+        },
+        {
+          "label": "ProductCard.jsx",
+          "url": "https://github.com/YuneshSh/accessibility-testing-class/blob/main/examples/react/ProductCard.jsx"
+        },
+        {
+          "label": "tool-comparison.json",
+          "url": "https://github.com/YuneshSh/accessibility-testing-class/blob/main/data/tool-comparison.json"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "tests/lessons/16-accessibility-in-ci.spec.ts",
+          "lang": "ts",
+          "code": "test('net 2: a pull request with one old and one new problem', async ({ page, shop }) => {\n  const known: KnownIssue[] = [{ page: '/products/1', rule: 'color-contrast', target: '#note', ticket: 'SHOP-212', until: '2099-12-31' }];\n  await shop.open('/products/1', 'low-contrast');\n  expect(onlyNew('/products/1', await scan(page), known)).toEqual([]); // old: the pull request may go in\n  await shop.open('/products/1', 'low-contrast,no-name');\n  expect(rules(onlyNew('/products/1', await scan(page), known))).toEqual(['button-name']); // new: it stops here\n});"
+        },
+        {
+          "file": "tests/lessons/16-accessibility-in-ci.spec.ts",
+          "lang": "ts",
+          "code": "test('axe, Lighthouse and Pa11y on the same broken page', () => {\n  const { planted, tools, otherFiveOnly } = JSON.parse(readFileSync('data/tool-comparison.json', 'utf8'));\n  for (const { tool, found } of tools) {\n    console.log(`${tool}: ${found.length} of ${planted.length}`);\n    expect(found).toHaveLength(5);\n    expect(found).not.toContain('div-button'); // you cannot buy with a keyboard, and no tool says so\n  }\n  expect(otherFiveOnly.lighthouseScore).toBe(100); // five barriers on the page, and a perfect score\n});"
+        }
+      ],
+      "qa": [
+        {
+          "q": "Where do accessibility checks belong in a pipeline?",
+          "a": [
+            "Lint rules in the editor and on commit, axe with the UI tests on every pull request, longer audits and screen reader runs on a schedule, and checks by hand before a release."
+          ],
+          "id": "16-1"
+        },
+        {
+          "q": "What does eslint-plugin-jsx-a11y find?",
+          "a": [
+            "Problems in the source of a component: missing alt, click handlers on a div, empty headings.",
+            "It cannot see the finished page, such as contrast or a wrong heading order across components."
+          ],
+          "id": "16-2"
+        },
+        {
+          "q": "axe, Lighthouse or Pa11y?",
+          "a": [
+            "Lighthouse uses a part of the axe rules and gives a score.",
+            "Pa11y runs from the command line with HTML_CodeSniffer or axe.",
+            "In a Playwright project, axe is the best fit, because it can scan open states.",
+            "On our test page all three found the same five of ten barriers."
+          ],
+          "id": "16-3"
+        },
+        {
+          "q": "What does a Lighthouse score of 100 mean?",
+          "a": [
+            "That its automated checks passed.",
+            "Our product page scores 100 with five barriers left on it, and you cannot buy anything with a keyboard."
+          ],
+          "id": "16-4"
+        },
+        {
+          "q": "How do you make accessibility block a release without stopping the team?",
+          "a": [
+            "Block only new problems, keep old ones on a dated list, and make the message readable: which page, which element, what to do."
+          ],
+          "id": "16-5"
+        }
+      ]
+    },
+    {
+      "id": "17",
+      "section": "Accessibility Testing",
+      "title": "Bug reports and audits",
+      "summary": "\"button-name, serious\" gets ignored. \"A customer cannot add a plant to the cart\" gets fixed. **Severity** from what the user cannot do, a bug template, choosing pages for an audit, and a **VPAT / ACR** that never says \"Supports\" for something nobody tested.",
+      "code": [
+        {
+          "label": "17-bug-reports-and-audits.spec.ts",
+          "url": "https://github.com/YuneshSh/accessibility-testing-class/blob/main/tests/lessons/17-bug-reports-and-audits.spec.ts"
+        },
+        {
+          "label": "report.ts",
+          "url": "https://github.com/YuneshSh/accessibility-testing-class/blob/main/framework/report.ts"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "framework/report.ts",
+          "lang": "ts",
+          "code": "export function severity({ effect, keyJourney }: Pick<Problem, 'effect' | 'keyJourney'>): Severity {\n  if (effect === 'blocked') return keyJourney ? 'critical' : 'high';\n  if (effect === 'hard') return keyJourney ? 'high' : 'medium';\n  return keyJourney ? 'medium' : 'low';\n}"
+        },
+        {
+          "file": "tests/lessons/17-bug-reports-and-audits.spec.ts",
+          "lang": "ts",
+          "code": "test('a conformance report never says \"Supports\" for something nobody tested', () => {\n  const rows = conformanceReport(['1.1.1', '2.1.1', '1.4.3'], [fakeButton, { title: 'The delivery note is pale grey', wcag: '1.4.3', effect: 'hard' }]);\n  const answer = (id: string) => rows.find((row) => row.id === id)?.answer;\n  expect(rows).toHaveLength(55);\n  expect(answer('1.1.1')).toBe('Supports');\n  expect(answer('1.4.3')).toBe('Partially supports');\n  expect(answer('2.1.1')).toBe('Does not support');\n  expect(answer('1.2.4')).toBe('Not evaluated');\n});"
+        }
+      ],
+      "qa": [
+        {
+          "q": "How do you decide severity?",
+          "a": [
+            "By what the user cannot do, on which journey.",
+            "Blocked at checkout is critical, even if the tool says \"moderate\".",
+            "A small oddity on a page few people need is low."
+          ],
+          "id": "17-1"
+        },
+        {
+          "q": "What belongs in an accessibility bug report?",
+          "a": [
+            "Who is affected, the steps with keyboard or screen reader, expected and actual result, the WCAG criterion, browser and assistive technology, and a suggested fix if you have one."
+          ],
+          "id": "17-2"
+        },
+        {
+          "q": "What is a VPAT, and what is an ACR?",
+          "a": [
+            "A VPAT is the template.",
+            "An ACR (Accessibility Conformance Report) is the filled-in document that buyers ask for.",
+            "Each criterion gets Supports, Partially Supports, Does Not Support or Not Applicable."
+          ],
+          "id": "17-3"
+        },
+        {
+          "q": "How do you choose pages for an audit?",
+          "a": [
+            "Key journeys, one of each page type, shared parts like the header and dialogs, and a few random pages."
+          ],
+          "id": "17-4"
+        },
+        {
+          "q": "What is an accessibility overlay?",
+          "a": [
+            "A script that promises to fix a site automatically.",
+            "It cannot repair missing meaning or broken keyboard support, and it can get in the way of assistive technology.",
+            "Fix the source."
+          ],
+          "id": "17-5"
+        }
+      ]
+    },
+    {
+      "id": "18",
+      "section": "Accessibility Testing",
+      "title": "Capstone: audit Grow Shop",
+      "summary": "Everything together: one **audit** with every check from the course, on every page. It catches **32 of 37** planted barriers, an axe scan alone catches 7. The report lists what it found, and what is still for a person.",
+      "code": [
+        {
+          "label": "18-capstone-audit.spec.ts",
+          "url": "https://github.com/YuneshSh/accessibility-testing-class/blob/main/tests/lessons/18-capstone-audit.spec.ts"
+        },
+        {
+          "label": "audit.ts",
+          "url": "https://github.com/YuneshSh/accessibility-testing-class/blob/main/framework/audit.ts"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "tests/lessons/18-capstone-audit.spec.ts",
+          "lang": "ts",
+          "code": "test('for comparison: an axe scan alone catches 7 of the 37', async ({ page, shop }) => {\n  const caught: string[] = [];\n  const every = [...CAUGHT_BY, ...MISSED];\n  for (const [path, bug] of every) {\n    await shop.open(path, bug);\n    if ((await scan(page)).length) caught.push(bug);\n  }\n  console.log(`audit: ${CAUGHT_BY.length} of ${every.length}, axe alone: ${caught.length} (${caught.join(', ')})`);\n  expect(every).toHaveLength(37);\n  expect(caught).toHaveLength(7);\n});"
+        },
+        {
+          "file": "framework/audit.ts",
+          "lang": "ts",
+          "code": "export async function audit(page: Page, path: string, bug = '', only?: string): Promise<{ findings: AuditFinding[]; review: string[] }> {\n  const open = async () => {\n    await page.emulateMedia({ forcedColors: 'none', reducedMotion: 'no-preference' });\n    await page.setViewportSize({ width: 1280, height: 720 });\n    await page.goto(bug ? `${path}?bug=${bug}` : path);\n    await page.evaluate(() => sessionStorage.clear());\n  };\n  await open();\n  const findings: AuditFinding[] = (await scan(page)).map((f) => ({ page: path, wcag: f.wcag[0] ?? '', check: `axe: ${f.rule}`, detail: `${f.help} (${f.targets.join(', ')})` }));\n  const review = await needsReview(page);\n  for (const check of CHECKS.filter((c) => (!c.on || c.on.includes(path)) && (!only || c.name === only))) {\n    await open();\n    for (const detail of await check.run(page)) findings.push({ page: path, wcag: check.wcag, check: check.name, detail: String(detail) });\n  }\n  return { findings, review };\n}"
+        }
+      ],
+      "qa": [
+        {
+          "q": "How would you audit a site in one week?",
+          "a": [
+            "Day 1: choose pages and journeys, run axe everywhere.",
+            "Days 2 and 3: keyboard, zoom and forms by hand.",
+            "Day 4: screen reader on the key journeys.",
+            "Day 5: write it up, severity first, with quick wins."
+          ],
+          "id": "18-1"
+        },
+        {
+          "q": "What is the first thing you fix after an audit?",
+          "a": [
+            "Blockers on key journeys, then problems in shared components, because one fix repairs many pages."
+          ],
+          "id": "18-2"
+        },
+        {
+          "q": "Why test the audit with planted barriers?",
+          "a": [
+            "To know that each check can fail.",
+            "Our audit catches 32 of 37 barriers, an axe scan alone catches 7, and we know the five the audit misses."
+          ],
+          "id": "18-3"
+        },
+        {
+          "q": "How do you keep it accessible after the audit?",
+          "a": [
+            "Put each finding into a test, add accessibility to the definition of done, use tested components, and include disabled people in user research."
+          ],
+          "id": "18-4"
+        }
+      ]
+    },
+    {
+      "id": "b1",
+      "section": "Build it: your own accessibility test kit",
+      "kind": "build",
+      "step": 1,
+      "title": "Set up the project and open the shop",
+      "summary": "**Playwright Test**, TypeScript and one extra package: `@axe-core/playwright`. The config starts the shop for you, so `npx playwright test` is the only command you need.",
+      "steps": [
+        "`npm init -y`, then `npm i -D @playwright/test @axe-core/playwright axe-core typescript @types/node`.",
+        "Run `npx playwright install chromium`.",
+        "Copy the `app/` folder from the repo and start it: `node app/server.mjs`.",
+        "Write `playwright.config.ts` with `baseURL` and a `webServer` that starts the app.",
+        "Before any code: open `/products/1?bug=div-button` and try to buy the plant with the keyboard."
+      ],
+      "code": [
+        {
+          "label": "playwright.config.ts",
+          "url": "https://github.com/YuneshSh/accessibility-testing-class/blob/main/playwright.config.ts"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "playwright.config.ts",
+          "lang": "ts",
+          "code": "webServer: { command: 'node app/server.mjs', url: 'http://localhost:3600/health', reuseExistingServer: !process.env.CI },"
+        }
+      ],
+      "qa": [
+        {
+          "id": "b1-1",
+          "q": "Why start with the keyboard and not with a tool?",
+          "a": [
+            "It shows what the problem means for a person.",
+            "After that, a rule name in a scan result makes sense."
+          ]
+        },
+        {
+          "id": "b1-2",
+          "q": "Why test against an app with planted barriers?",
+          "a": [
+            "You know what is wrong, so you can see which check finds it.",
+            "A check you have never seen fail is not proven."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b2",
+      "section": "Build it: your own accessibility test kit",
+      "kind": "build",
+      "step": 2,
+      "title": "Your first axe scan",
+      "summary": "Scan one page for **WCAG 2.2 AA** and turn the result into short findings: rule, impact, criterion and the elements.",
+      "steps": [
+        "List the tags: `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`, `wcag22aa`.",
+        "Write `scan(page, part?)`: build, set the tags, include one part of the page if asked, analyze.",
+        "Map each violation to a `Finding`, and turn the tag `wcag143` into `1.4.3`.",
+        "Test it on `/products/1` (no findings) and with `?bug=all` (five findings)."
+      ],
+      "code": [
+        {
+          "label": "a11y.ts",
+          "url": "https://github.com/YuneshSh/accessibility-testing-class/blob/main/framework/a11y.ts"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "framework/a11y.ts",
+          "lang": "ts",
+          "code": "export async function scan(page: Page, part?: string): Promise<Finding[]> {\n  const builder = new AxeBuilder({ page }).withTags(WCAG_AA);\n  if (part) builder.include(part);\n  const { violations } = await builder.analyze();\n  return violations.map((v) => ({\n    rule: v.id, impact: v.impact ?? 'minor', help: v.help, helpUrl: v.helpUrl,\n    wcag: v.tags.map(criterion).filter((c) => c !== undefined),\n    targets: v.nodes.map((node) => node.target.join(' ')),\n  }));\n}"
+        }
+      ],
+      "qa": [
+        {
+          "id": "b2-1",
+          "q": "Why set the WCAG tags yourself?",
+          "a": [
+            "Then the scan matches the standard you promised.",
+            "Without tags you also get best-practice rules, and the WCAG 2.2 target size rule stays off."
+          ]
+        },
+        {
+          "id": "b2-2",
+          "q": "Why turn the raw result into your own type?",
+          "a": [
+            "The raw result is large.",
+            "Your tests, known issues and reports only need the rule, the criterion and the elements."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b3",
+      "section": "Build it: your own accessibility test kit",
+      "kind": "build",
+      "step": 3,
+      "title": "One shared fixture",
+      "summary": "A `shop` fixture with two methods: `open(path, bug?)` and `expectAccessible()`. Every test gets the scan in one line, and the failure message says **what is wrong and where** in plain words.",
+      "steps": [
+        "Extend `test` with a `shop` fixture that remembers the current path.",
+        "`open()` adds `?bug=` when you name a barrier.",
+        "`expectAccessible()` scans, removes known issues, and attaches the findings to the report.",
+        "Write `explain()` so the message shows impact, criterion and element."
+      ],
+      "code": [
+        {
+          "label": "a11y.ts",
+          "url": "https://github.com/YuneshSh/accessibility-testing-class/blob/main/framework/a11y.ts"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "framework/a11y.ts",
+          "lang": "ts",
+          "code": "export const test = base.extend<{ shop: { open(path: string, bug?: string): Promise<void>; expectAccessible(part?: string): Promise<void> } }>({\n  shop: async ({ page }, use, testInfo) => {\n    let path = '/';\n    await use({\n      async open(to, bug) {\n        path = to;\n        await page.goto(bug ? `${to}?bug=${bug}` : to);\n      },\n      async expectAccessible(part) {\n        const found = onlyNew(path, await scan(page, part), knownIssues());\n        await testInfo.attach('axe-findings.json', { body: JSON.stringify(found, null, 2), contentType: 'application/json' });\n        expect(found.length, `new accessibility problems on ${path}:\\n${explain(found)}`).toBe(0);\n      },\n    });\n  },\n});"
+        }
+      ],
+      "qa": [
+        {
+          "id": "b3-1",
+          "q": "Why put the scan in a fixture?",
+          "a": [
+            "One place for tags, known issues and messages.",
+            "If the standard changes, you change one line and not a hundred tests."
+          ]
+        },
+        {
+          "id": "b3-2",
+          "q": "What makes a good failure message for accessibility?",
+          "a": [
+            "The page, the element, the criterion and what to do.",
+            "A developer should be able to fix it without opening the report."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b4",
+      "section": "Build it: your own accessibility test kit",
+      "kind": "build",
+      "step": 4,
+      "title": "Scan every page from a list",
+      "summary": "One array of paths, one loop, **one test per page**. A new page needs one new line.",
+      "steps": [
+        "Export `PAGES` from the framework.",
+        "Loop over it and create a test per page, so one failure does not hide the others.",
+        "For a big site, read the paths from the sitemap and pick one page per template."
+      ],
+      "code": [
+        {
+          "label": "10-scans-that-scale.spec.ts",
+          "url": "https://github.com/YuneshSh/accessibility-testing-class/blob/main/tests/lessons/10-scans-that-scale.spec.ts"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "tests/lessons/10-scans-that-scale.spec.ts",
+          "lang": "ts",
+          "code": "for (const path of PAGES) {\n  test(`${path} has no new accessibility problems`, async ({ shop }) => {\n    await shop.open(path);\n    await shop.expectAccessible();\n  });\n}"
+        }
+      ],
+      "qa": [
+        {
+          "id": "b4-1",
+          "q": "Why one test per page and not one test for all?",
+          "a": [
+            "You see every failing page in one run, they run in parallel, and you can re-run a single page."
+          ]
+        },
+        {
+          "id": "b4-2",
+          "q": "Do you need to scan every page of a large site?",
+          "a": [
+            "No.",
+            "One page per template finds most problems, because pages share components.",
+            "Add the key journeys."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b5",
+      "section": "Build it: your own accessibility test kit",
+      "kind": "build",
+      "step": 5,
+      "title": "Scan dialogs, menus and error states",
+      "summary": "axe only checks **what is on the screen now**. Open the cart, the sort menu and the suggestions, send an empty form, and scan again after each step.",
+      "steps": [
+        "Open one state, wait for it with a web-first assertion, then call `expectAccessible()`.",
+        "Do the same for menu, suggestions, cart and form errors.",
+        "Switch on `cart-no-name` and see the page pass and the open cart fail."
+      ],
+      "code": [
+        {
+          "label": "10-scans-that-scale.spec.ts",
+          "url": "https://github.com/YuneshSh/accessibility-testing-class/blob/main/tests/lessons/10-scans-that-scale.spec.ts"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "tests/lessons/10-scans-that-scale.spec.ts",
+          "lang": "ts",
+          "code": "test('scan the open states: cart, sort menu, suggestions, form errors', async ({ page, shop }) => {\n  await shop.open('/products');\n  await page.getByRole('button', { name: 'Sort' }).click();\n  await expect(page.getByRole('menu')).toBeVisible();\n  await shop.expectAccessible();\n  await page.keyboard.press('Escape');\n\n  await page.getByRole('combobox', { name: 'Search plants' }).fill('p');\n  await expect(page.getByRole('listbox')).toBeVisible();\n  await shop.expectAccessible();\n\n  await page.getByRole('button', { name: 'Add to cart: Monstera' }).click();\n  await page.getByRole('button', { name: 'Cart', exact: true }).click();\n  await shop.expectAccessible();\n\n  await shop.open('/checkout');\n  await page.getByRole('button', { name: 'Place order' }).click();\n  await expect(page.getByRole('heading', { name: /5 problems/ })).toBeVisible();\n  await shop.expectAccessible();\n});"
+        }
+      ],
+      "qa": [
+        {
+          "id": "b5-1",
+          "q": "Which states do teams forget to scan?",
+          "a": [
+            "Error messages, open menus and dialogs, empty states, loading states, and pages after sign in."
+          ]
+        },
+        {
+          "id": "b5-2",
+          "q": "Why wait for the state before you scan?",
+          "a": [
+            "Otherwise you scan the page before the dialog is there, and the test passes for the wrong reason."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b6",
+      "section": "Build it: your own accessibility test kit",
+      "kind": "build",
+      "step": 6,
+      "title": "Keyboard and focus tests",
+      "summary": "Three helpers cover most of it: **`tabOrder()`**, **`focusIsVisible()`** and **`focusIsHidden()`**. Then one check for dialogs: focus goes in, Escape closes, focus comes back.",
+      "steps": [
+        "`focused()` returns the role and name of the element with focus.",
+        "`tabOrder()` presses Tab in a loop and writes down every stop.",
+        "`focusIsVisible()` compares the style with and without focus.",
+        "`cartProblems()` opens the cart with Enter and returns a list of what went wrong."
+      ],
+      "code": [
+        {
+          "label": "keyboard.ts",
+          "url": "https://github.com/YuneshSh/accessibility-testing-class/blob/main/framework/keyboard.ts"
+        },
+        {
+          "label": "checks.ts",
+          "url": "https://github.com/YuneshSh/accessibility-testing-class/blob/main/framework/checks.ts"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "framework/keyboard.ts",
+          "lang": "ts",
+          "code": "export async function focusIsVisible(page: Page): Promise<boolean> {\n  return page.evaluate(() => {\n    const el = document.activeElement as HTMLElement;\n    const look = () => {\n      const s = getComputedStyle(el);\n      const outline = s.outlineStyle === 'none' || s.outlineWidth === '0px' ? 'none' : `${s.outlineStyle} ${s.outlineWidth} ${s.outlineColor}`;\n      if (matchMedia('(forced-colors: active)').matches) return outline; // shadows and backgrounds are not painted there\n      return [outline, s.boxShadow, s.backgroundColor, s.borderColor, s.textDecorationLine].join('|');\n    };\n    const withFocus = look();\n    el.blur();\n    const without = look();\n    el.focus({ preventScroll: true });\n    return withFocus !== without;\n  });\n}"
+        },
+        {
+          "file": "framework/checks.ts",
+          "lang": "ts",
+          "code": "export async function cartProblems(page: Page): Promise<string[]> {\n  const problems: string[] = [];\n  const cart = page.getByRole('dialog', { name: 'Your cart' });\n  const opener = page.locator('#cart'); // by id: this check must also work when the button has lost its name\n  await opener.focus();\n  await page.keyboard.press('Enter');\n  await cart.waitFor();\n  if (!(await cart.evaluate((el) => el.contains(document.activeElement)))) problems.push('focus stays behind the dialog');\n  await page.keyboard.press('Escape');\n  if (await cart.isVisible()) problems.push('Escape does not close the dialog');\n  else if (!(await opener.evaluate((el) => el === document.activeElement))) problems.push('focus does not return to the Cart button');\n  return problems;\n}"
+        }
+      ],
+      "qa": [
+        {
+          "id": "b6-1",
+          "q": "Why should a check return a list of problems and not true or false?",
+          "a": [
+            "The test can show what is wrong, the audit can put it in a report, and you can expect an exact problem when a barrier is on."
+          ]
+        },
+        {
+          "id": "b6-2",
+          "q": "Why press real keys instead of calling focus()?",
+          "a": [
+            "Tab follows the real order and skips what cannot be reached.",
+            "Calling focus() can hide the very problem you are looking for."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b7",
+      "section": "Build it: your own accessibility test kit",
+      "kind": "build",
+      "step": 7,
+      "title": "ARIA snapshots for the key pages",
+      "summary": "Save the structure of a product card and the cart as a **snapshot of the accessibility tree**. New colours do not break it. A lost heading or a changed name does.",
+      "steps": [
+        "Print `ariaSnapshot()` of the part you care about and copy it into the test.",
+        "Remove lines that do not matter, and use patterns such as `/\\$\\d+/` for prices.",
+        "Switch on `dropped-heading` and make sure the snapshot fails."
+      ],
+      "code": [
+        {
+          "label": "12-names-roles-aria-snapshots.spec.ts",
+          "url": "https://github.com/YuneshSh/accessibility-testing-class/blob/main/tests/lessons/12-names-roles-aria-snapshots.spec.ts"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "tests/lessons/12-names-roles-aria-snapshots.spec.ts",
+          "lang": "ts",
+          "code": "test('names can be patterns, so prices may change', async ({ page, shop }) => {\n  await shop.open('/products');\n  await page.getByRole('button', { name: 'Add to cart: Monstera' }).click();\n  await page.getByRole('button', { name: 'Cart', exact: true }).click();\n  await expect(page.getByRole('dialog')).toMatchAriaSnapshot(`\n    - dialog \"Your cart\":\n      - heading \"Your cart\" [level=2]\n      - list:\n        - listitem:\n          - text: /Monstera \\\\$\\\\d+\\\\.00/\n          - button \"Remove Monstera\"\n      - paragraph:\n        - text: Total\n        - strong: /\\\\$\\\\d+\\\\.00/\n      - link \"Go to checkout\"\n      - button \"Close\"\n  `);\n});"
+        }
+      ],
+      "qa": [
+        {
+          "id": "b7-1",
+          "q": "How big should an ARIA snapshot be?",
+          "a": [
+            "One component or one part of the page.",
+            "A snapshot of a whole page fails for every small change, and people stop reading it."
+          ]
+        },
+        {
+          "id": "b7-2",
+          "q": "Can snapshots replace axe?",
+          "a": [
+            "No.",
+            "A snapshot keeps the structure as it was, even if it was wrong. axe tells you about rules.",
+            "Use both."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b8",
+      "section": "Build it: your own accessibility test kit",
+      "kind": "build",
+      "step": 8,
+      "title": "Zoom, motion and target size",
+      "summary": "Each user setting becomes a small function: **`sidewaysScroll()`** at 320 px, **`motionLeft()`** with reduced motion, **`clippedText()`** with more spacing, **`smallTargets()`** under 24 px.",
+      "steps": [
+        "Set the viewport to 320 px and compare `scrollWidth` with `clientWidth`.",
+        "`emulateMedia({ reducedMotion: 'reduce' })`, then count the running animations.",
+        "Add the spacing styles of WCAG 1.4.12 and look for text that is cut off.",
+        "Use `expect.soft()`, so one page shows all its problems in one run."
+      ],
+      "code": [
+        {
+          "label": "display.ts",
+          "url": "https://github.com/YuneshSh/accessibility-testing-class/blob/main/framework/display.ts"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "framework/display.ts",
+          "lang": "ts",
+          "code": "export async function sidewaysScroll(page: Page, width = 320): Promise<number> {\n  await page.setViewportSize({ width, height: 256 });\n  return page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);\n}"
+        },
+        {
+          "file": "framework/display.ts",
+          "lang": "ts",
+          "code": "export async function clippedText(page: Page): Promise<string[]> {\n  await page.addStyleTag({ content: '*{line-height:1.5!important;letter-spacing:.12em!important;word-spacing:.16em!important} p{margin-bottom:2em!important}' });\n  return page.evaluate(() =>\n    [...document.querySelectorAll<HTMLElement>('main *')]\n      .filter((el) => el.textContent?.trim() && getComputedStyle(el).overflowY === 'hidden' && el.scrollHeight > el.clientHeight + 1)\n      .map((el) => el.textContent!.trim()));\n}"
+        }
+      ],
+      "qa": [
+        {
+          "id": "b8-1",
+          "q": "Why use soft assertions here?",
+          "a": [
+            "The checks do not depend on each other.",
+            "With expect.soft you see every problem of the page at once."
+          ]
+        },
+        {
+          "id": "b8-2",
+          "q": "Can a machine decide every small target?",
+          "a": [
+            "No.",
+            "The rule has exceptions, such as links inside a sentence or enough space around the target.",
+            "Treat the list as things to look at."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b9",
+      "section": "Build it: your own accessibility test kit",
+      "kind": "build",
+      "step": 9,
+      "title": "Known issues, so only new ones fail",
+      "summary": "A real site starts with a long list. Write today's problems into `known-issues.json` with a **ticket** and an **end date**, and fail only on what is new.",
+      "steps": [
+        "One entry: page, rule, element, ticket, until.",
+        "`onlyNew()` removes entries that match and are still in date.",
+        "Write a test for the list itself: every entry has a ticket and is not out of date.",
+        "Set a maximum length, and lower it each time you fix one."
+      ],
+      "code": [
+        {
+          "label": "a11y.ts",
+          "url": "https://github.com/YuneshSh/accessibility-testing-class/blob/main/framework/a11y.ts"
+        },
+        {
+          "label": "10-scans-that-scale.spec.ts",
+          "url": "https://github.com/YuneshSh/accessibility-testing-class/blob/main/tests/lessons/10-scans-that-scale.spec.ts"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": "framework/a11y.ts",
+          "lang": "ts",
+          "code": "export function onlyNew(path: string, findings: Finding[], known: KnownIssue[], today = new Date()): Finding[] {\n  const active = known.filter((k) => k.page === path && new Date(k.until) >= today);\n  return findings\n    .map((f) => ({ ...f, targets: f.targets.filter((t) => !active.some((k) => k.rule === f.rule && k.target === t)) }))\n    .filter((f) => f.targets.length > 0);\n}"
+        },
+        {
+          "file": "tests/lessons/10-scans-that-scale.spec.ts",
+          "lang": "ts",
+          "code": "test('a known issue is hidden until its date, and only that one', async ({ page, shop }) => {\n  await shop.open('/products/1', 'low-contrast,no-alt');\n  const found = await scan(page);\n  expect(rules(found)).toEqual(['color-contrast', 'image-alt']);\n\n  const known: KnownIssue[] = [{ page: '/products/1', rule: 'color-contrast', target: '#note', ticket: 'SHOP-212', until: '2027-03-31' }];\n  expect(rules(onlyNew('/products/1', found, known, new Date('2027-01-15')))).toEqual(['image-alt']);\n  expect(rules(onlyNew('/products/1', found, known, new Date('2027-04-01')))).toEqual(['color-contrast', 'image-alt']); // time is up\n});"
+        }
+      ],
+      "qa": [
+        {
+          "id": "b9-1",
+          "q": "What is the risk of a known issues list?",
+          "a": [
+            "It becomes a place to hide things.",
+            "End dates, tickets and a maximum length keep it honest."
+          ]
+        },
+        {
+          "id": "b9-2",
+          "q": "Why match the element and not only the rule?",
+          "a": [
+            "If you match only the rule, a new problem of the same kind on that page goes through unseen."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b10",
+      "section": "Build it: your own accessibility test kit",
+      "kind": "build",
+      "step": 10,
+      "title": "GitHub Actions, with a report people can read",
+      "summary": "Run everything on **each pull request**, and keep the HTML report with the findings attached. Then add your audit as the last test, with the list of what a person still has to check.",
+      "steps": [
+        "Install, type check, run the tests, and upload `playwright-report/` even when tests fail.",
+        "Make the job a required check in the branch rules.",
+        "Attach `audit-report.md` to the report with `testInfo.attach()`.",
+        "Start the real screen reader job by hand or on a schedule. It is slow."
+      ],
+      "code": [
+        {
+          "label": "tests.yml",
+          "url": "https://github.com/YuneshSh/accessibility-testing-class/blob/main/.github/workflows/tests.yml"
+        }
+      ],
+      "video": null,
+      "snippets": [
+        {
+          "file": ".github/workflows/tests.yml",
+          "lang": "yaml",
+          "code": "steps:\n  - uses: actions/checkout@v7\n  - uses: actions/setup-node@v7\n    with:\n      node-version: 22\n      cache: npm\n  - run: npm ci\n  - run: npx playwright install --with-deps chromium\n  - run: npm run typecheck\n  - run: npx playwright test\n  - uses: actions/upload-artifact@v7\n    if: ${{ !cancelled() }}\n    with:\n      name: playwright-report\n      path: playwright-report/\n      retention-days: 14"
+        }
+      ],
+      "qa": [
+        {
+          "id": "b10-1",
+          "q": "Which accessibility checks should block a pull request?",
+          "a": [
+            "Fast and reliable ones: lint, axe on changed pages, keyboard tests on key journeys.",
+            "Slow or uncertain checks run on a schedule and create tickets."
+          ]
+        },
+        {
+          "id": "b10-2",
+          "q": "What must a report say besides the findings?",
+          "a": [
+            "What was tested, with which tools, and what still needs a person.",
+            "Otherwise an empty report looks like a clean product."
+          ]
+        }
+      ]
+    }
+  ]
+}
